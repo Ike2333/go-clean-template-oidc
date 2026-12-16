@@ -25,48 +25,48 @@ type (
 
 	// App -.
 	app struct {
-		Name    string `env:"APP_NAME,required"`
-		Version string `env:"APP_VERSION,required"`
+		Name    string `env:"APP_NAME" envDefault:"go-clean-template"`
+		Version string `env:"APP_VERSION" envDefault:"1.0.0"`
 	}
 
 	// HTTP -.
 	http struct {
-		Port           string `env:"HTTP_PORT,required"`
+		Port           string `env:"HTTP_PORT" envDefault:"8080"`
 		UsePreforkMode bool   `env:"HTTP_USE_PREFORK_MODE" envDefault:"false"`
 	}
 
 	// Log -.
 	log struct {
-		Level string `env:"LOG_LEVEL,required"`
+		Level string `env:"LOG_LEVEL" envDefault:"debug"`
 	}
 
 	// PG -.
 	pg struct {
-		PoolMax int    `env:"PG_POOL_MAX,required"`
-		URL     string `env:"PG_URL,required"`
+		PoolMax int    `env:"PG_POOL_MAX" envDefault:"2"`
+		URL     string `env:"PG_URL" envDefault:"postgres://user:myAwEsOm3pa55%40w0rd@localhost:5432/db"`
 	}
 
 	// GRPC -.
 	grpc struct {
-		Port string `env:"GRPC_PORT,required"`
+		Port string `env:"GRPC_PORT" envDefault:"8081"`
 	}
 
 	// RMQ -.
 	rmq struct {
-		ServerExchange string `env:"RMQ_RPC_SERVER,required"`
-		ClientExchange string `env:"RMQ_RPC_CLIENT,required"`
-		URL            string `env:"RMQ_URL,required"`
+		ServerExchange string `env:"RMQ_RPC_SERVER" envDefault:"rpc_server"`
+		ClientExchange string `env:"RMQ_RPC_CLIENT" envDefault:"rpc_client"`
+		URL            string `env:"RMQ_URL" envDefault:"amqp://guest:guest@localhost:5672/"`
 	}
 
 	// NATS -.
 	nats struct {
-		ServerExchange string `env:"NATS_RPC_SERVER,required"`
-		URL            string `env:"NATS_URL,required"`
+		ServerExchange string `env:"NATS_RPC_SERVER" envDefault:"rpc_server"`
+		URL            string `env:"NATS_URL" envDefault:"nats://guest:guest@localhost:4222/"`
 	}
 
 	// JWT -.
 	jwt struct {
-		Secret      string        `env:"JWT_SECRET,required"`
+		Secret      string        `env:"JWT_SECRET" envDefault:"your-secret-key-change-in-production"`
 		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"24h"`
 	}
 
