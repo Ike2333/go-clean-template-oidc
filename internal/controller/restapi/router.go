@@ -10,10 +10,8 @@ import (
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/pkg/jwt"
 	"github.com/evrone/go-clean-template/pkg/logger"
-	otelfiber "github.com/gofiber/contrib/v3/otel"
-	fiberprometheus "github.com/gofiber/contrib/v3/prometheus"
-	swagger "github.com/gofiber/contrib/v3/swaggo"
-	"github.com/gofiber/fiber/v3"
+	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 )
 
 // NewRouter -.
@@ -27,32 +25,31 @@ import (
 //	@securityDefinitions.apikey BearerAuth
 //	@in header
 //	@name Authorization
-func NewRouter(app *fiber.App, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, jwtManager *jwt.Manager, l logger.Interface) {
+func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, jwtManager *jwt.Manager, l logger.Interface) {
 	// Options
 	app.Use(middleware.Logger(l))
 	app.Use(middleware.Recovery(l))
 
 	// Prometheus metrics
 	if cfg.Metrics.Enabled {
-		app.Use(fiberprometheus.New(fiberprometheus.Config{
-			ServiceName: cfg.App.Name,
-			MetricsPath: "/metrics",
-		}))
+		prom := middleware.NewPrometheus(cfg.App.Name)
+		app.Use(prom.Middleware())
+		app.GET("/metrics", prom.Handler())
 	}
 
 	// Swagger
 	if cfg.Swagger.Enabled {
-		app.Get("/swagger/*", swagger.HandlerDefault)
+		app.GET("/swagger/*any", newSwaggerHandler())
 	}
 
 	// K8s probe
-	app.Get("/healthz", func(ctx fiber.Ctx) error { return ctx.SendStatus(http.StatusOK) })
+	app.GET("/healthz", func(ctx *gin.Context) { ctx.Status(http.StatusOK) })
 
 	// Routers
 	apiV1Group := app.Group("/v1")
 	{
 		if cfg.Tracing.Enabled {
-			apiV1Group.Use(otelfiber.New())
+			apiV1Group.Use(otelgin.Middleware(cfg.App.Name))
 		}
 
 		v1.NewRoutes(apiV1Group, t, u, tk, jwtManager, l)

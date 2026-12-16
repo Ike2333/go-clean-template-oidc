@@ -12,14 +12,14 @@
 [![License](https://img.shields.io/badge/License-MIT-success)](https://github.com/evrone/go-clean-template/blob/master/LICENSE)
 [![codecov](https://codecov.io/gh/evrone/go-clean-template/branch/master/graph/badge.svg?token=XE3E0X3EVQ)](https://codecov.io/gh/evrone/go-clean-template)
 
-[![Web Framework](https://img.shields.io/badge/Fiber-Web%20Framework-blue)](https://github.com/gofiber/fiber)
+[![Web Framework](https://img.shields.io/badge/Gin-Web%20Framework-blue)](https://github.com/gin-gonic/gin)
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
 [![Query Builder](https://img.shields.io/badge/Squirrel-SQL%20Query%20Builder-blue)](https://github.com/Masterminds/squirrel)
 [![Database Migrations](https://img.shields.io/badge/Migrations-Seamless%20Schema%20Updates-blue)](https://github.com/golang-migrate/migrate)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
-[![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/ansrivas/fiberprometheus)
+[![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
 [![Testing](https://img.shields.io/badge/Testify-Testing%20Framework-blue)](https://github.com/stretchr/testify)
 [![Mocking](https://img.shields.io/badge/Mock-Mocking%20Library-blue)](https://go.uber.org/mock)
@@ -44,7 +44,7 @@
 - MQ RPC（以 NATS 作為[傳輸層](https://github.com/nats-io/nats.go)，
   採用[請求-回覆模式（Request-Reply pattern）](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)）
 - gRPC（以 protobuf 為基礎的 [gRPC](https://grpc.io/) 框架）
-- REST API（[Fiber](https://github.com/gofiber/fiber) 框架）
+- REST API（[Gin](https://github.com/gin-gonic/gin) 框架）
 
 範本包含三個領域，用來示範多服務架構：
 
@@ -166,7 +166,7 @@ make compose-up-all
 collector — 在 Docker 環境中是 [Jaeger](https://www.jaegertracing.io/)。
 
 - **Context 傳遞** — 使用 W3C `traceparent` + `baggage`，讓同一條 trace 能橫跨四種傳輸方式。REST 使用
-  [otelfiber](https://github.com/gofiber/contrib/tree/main/otelfiber) 中介軟體，gRPC 使用
+  [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中介軟體，gRPC 使用
   [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler，而 AMQP RPC / NATS RPC 則透過自訂的 carrier，
   將 trace context 放在訊息標頭中傳遞（`pkg/rabbitmq/rmq_rpc/otel_carrier.go`、
   `pkg/nats/nats_rpc/otel_carrier.go`）。
@@ -250,7 +250,7 @@ go run -tags migrate ./cmd/app
 - AMQP RPC（以 RabbitMQ 作為傳輸層）
 - NATS RPC（以 NATS 作為傳輸層）
 - gRPC（以 protobuf 為基礎的 [gRPC](https://grpc.io/) 框架）
-- REST API（[Fiber](https://github.com/gofiber/fiber) 框架）
+- REST API（[Gin](https://github.com/gin-gonic/gin) 框架）
 
 各伺服器的路由器（router）採用相同的寫法：
 
@@ -334,7 +334,7 @@ apiV2Group := app.Group("/v2")
 }
 ```
 
-你可以用任何其他 HTTP 框架來取代 [Fiber](https://github.com/gofiber/fiber)。
+你可以用任何其他 HTTP 框架來取代 [Gin](https://github.com/gin-gonic/gin)。
 
 在 `router.go` 以及各處理常式方法的上方，有用來產生 Swagger 文件的註解，
 由 [swag](https://github.com/swaggo/swag) 使用。

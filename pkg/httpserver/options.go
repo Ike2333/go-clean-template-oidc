@@ -15,24 +15,12 @@ func Port(port string) Option {
 	}
 }
 
-// Prefork -.
-func Prefork(prefork bool) Option {
+// Mode -.
+func Mode(mode string) Option {
 	return func(s *Server) {
-		s.prefork = prefork
-	}
-}
-
-// ReadTimeout -.
-func ReadTimeout(timeout time.Duration) Option {
-	return func(s *Server) {
-		s.readTimeout = timeout
-	}
-}
-
-// WriteTimeout -.
-func WriteTimeout(timeout time.Duration) Option {
-	return func(s *Server) {
-		s.writeTimeout = timeout
+		if mode != "" {
+			s.mode = mode
+		}
 	}
 }
 

@@ -4,33 +4,32 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/evrone/go-clean-template/pkg/logger"
-	"github.com/goccy/go-json"
-	"github.com/gofiber/fiber/v3"
+	"github.com/gin-gonic/gin"
 	"golang.org/x/sync/errgroup"
 )
 
 const (
 	_defaultAddr            = ":80"
-	_defaultReadTimeout     = 5 * time.Second
-	_defaultWriteTimeout    = 5 * time.Second
+	_defaultMode            = gin.DebugMode
 	_defaultShutdownTimeout = 3 * time.Second
 )
 
 // Server -.
 type Server struct {
-	ctx context.Context
-	eg  *errgroup.Group
+	eg *errgroup.Group
 
-	App    *fiber.App
+	App    *gin.Engine
+	server *http.Server
 	notify chan error
 
 	address         string
-	prefork         bool
-	readTimeout     time.Duration
-	writeTimeout    time.Duration
+	mode            string
 	shutdownTimeout time.Duration
 
 	logger logger.Interface
@@ -38,17 +37,15 @@ type Server struct {
 
 // New -.
 func New(l logger.Interface, opts ...Option) *Server {
-	group, ctx := errgroup.WithContext(context.Background())
-	group.SetLimit(1) // Run only one goroutine
+	var eg errgroup.Group
+	eg.SetLimit(1) // Run only one goroutine
 
 	s := &Server{
-		ctx:             ctx,
-		eg:              group,
+		eg:              &eg,
 		App:             nil,
 		notify:          make(chan error, 1),
 		address:         _defaultAddr,
-		readTimeout:     _defaultReadTimeout,
-		writeTimeout:    _defaultWriteTimeout,
+		mode:            os.Getenv(gin.EnvGinMode),
 		shutdownTimeout: _defaultShutdownTimeout,
 		logger:          l,
 	}
@@ -58,14 +55,19 @@ func New(l logger.Interface, opts ...Option) *Server {
 		opt(s)
 	}
 
-	app := fiber.New(fiber.Config{
-		ReadTimeout:  s.readTimeout,
-		WriteTimeout: s.writeTimeout,
-		JSONDecoder:  json.Unmarshal,
-		JSONEncoder:  json.Marshal,
-	})
+	mode := strings.ToLower(strings.TrimSpace(s.mode))
+	if mode == "" {
+		mode = _defaultMode
+	}
 
+	gin.SetMode(mode)
+
+	app := gin.New()
 	s.App = app
+	s.server = &http.Server{ //nolint:gosec // G112: read/write timeouts are intentionally not configured.
+		Addr:    s.address,
+		Handler: app,
+	}
 
 	return s
 }
@@ -73,8 +75,8 @@ func New(l logger.Interface, opts ...Option) *Server {
 // Start -.
 func (s *Server) Start() {
 	s.eg.Go(func() error {
-		err := s.App.Listen(s.address, fiber.ListenConfig{EnablePrefork: s.prefork})
-		if err != nil {
+		err := s.server.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.notify <- err
 
 			close(s.notify)
@@ -97,9 +99,12 @@ func (s *Server) Notify() <-chan error {
 func (s *Server) Shutdown() error {
 	var shutdownErrors []error
 
-	err := s.App.ShutdownWithTimeout(s.shutdownTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), s.shutdownTimeout)
+	defer cancel()
+
+	err := s.server.Shutdown(ctx)
 	if err != nil && !errors.Is(err, context.Canceled) {
-		s.logger.Error(err, "restapi server - Server - Shutdown - s.App.ShutdownWithTimeout")
+		s.logger.Error(err, "restapi server - Server - Shutdown - s.server.Shutdown")
 
 		shutdownErrors = append(shutdownErrors, err)
 	}

@@ -2,37 +2,36 @@ package middleware
 
 import (
 	"fmt"
+	"net/http"
 	"runtime/debug"
 	"strings"
 
 	"github.com/evrone/go-clean-template/pkg/logger"
-	"github.com/gofiber/fiber/v3"
-	fiberRecover "github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/gin-gonic/gin"
 )
 
-func buildPanicMessage(ctx fiber.Ctx, err any) string {
+func buildPanicMessage(ctx *gin.Context, err any) string {
 	var result strings.Builder
 
-	result.WriteString(ctx.IP())
+	result.WriteString(ctx.ClientIP())
 	result.WriteString(" - ")
-	result.WriteString(ctx.Method())
+	result.WriteString(ctx.Request.Method)
 	result.WriteString(" ")
-	result.WriteString(ctx.OriginalURL())
+	result.WriteString(ctx.Request.URL.RequestURI())
 	result.WriteString(" PANIC DETECTED: ")
 	fmt.Fprintf(&result, "%v\n%s\n", err, debug.Stack())
 
 	return result.String()
 }
 
-func logPanic(l logger.Interface) func(c fiber.Ctx, err any) {
-	return func(ctx fiber.Ctx, err any) {
+func logPanic(l logger.Interface) gin.RecoveryFunc {
+	return func(ctx *gin.Context, err any) {
 		l.Error(buildPanicMessage(ctx, err))
+		ctx.AbortWithStatus(http.StatusInternalServerError)
 	}
 }
 
-func Recovery(l logger.Interface) func(c fiber.Ctx) error {
-	return fiberRecover.New(fiberRecover.Config{
-		EnableStackTrace:  true,
-		StackTraceHandler: logPanic(l),
-	})
+// Recovery returns a panic recovery middleware for Gin.
+func Recovery(l logger.Interface) gin.HandlerFunc {
+	return gin.CustomRecoveryWithWriter(nil, logPanic(l))
 }

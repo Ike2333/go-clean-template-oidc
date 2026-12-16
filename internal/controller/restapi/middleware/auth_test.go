@@ -1,33 +1,40 @@
 package middleware_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/pkg/jwt"
-	"github.com/gofiber/fiber/v3"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func newTestApp(t *testing.T) (*fiber.App, *jwt.Manager) {
+func TestMain(m *testing.M) {
+	gin.SetMode(gin.TestMode)
+	os.Exit(m.Run())
+}
+
+func newTestApp(t *testing.T) (*gin.Engine, *jwt.Manager) {
 	t.Helper()
 
 	jwtManager := jwt.New("test-secret", time.Hour)
 
-	app := fiber.New()
+	app := gin.New()
 	app.Use(middleware.Auth(jwtManager))
-	app.Get("/test", func(c fiber.Ctx) error {
-		userID, ok := c.Locals("userID").(string)
+	app.GET("/test", func(c *gin.Context) {
+		userID, ok := middleware.UserIDFromContext(c)
 		if !ok {
-			return c.SendStatus(http.StatusUnauthorized)
+			c.Status(http.StatusUnauthorized)
+
+			return
 		}
 
-		return c.SendString(userID)
+		c.String(http.StatusOK, userID)
 	})
 
 	return app, jwtManager
@@ -71,28 +78,33 @@ func TestAuthMiddleware(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		localTc := tc
-
-		t.Run(localTc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/test", http.NoBody)
-			if localTc.authHeader != "" {
-				req.Header.Set("Authorization", localTc.authHeader)
+			if tc.authHeader != "" {
+				req.Header.Set("Authorization", tc.authHeader)
 			}
 
-			resp, err := app.Test(req)
-			require.NoError(t, err)
+			rec := httptest.NewRecorder()
+			app.ServeHTTP(rec, req)
 
-			defer resp.Body.Close()
+			assert.Equal(t, tc.expectedStatus, rec.Code)
 
-			assert.Equal(t, localTc.expectedStatus, resp.StatusCode)
-
-			if localTc.expectedBody != "" {
-				body, readErr := io.ReadAll(resp.Body)
-				require.NoError(t, readErr)
-				assert.Equal(t, localTc.expectedBody, string(body))
+			if tc.expectedBody != "" {
+				assert.Equal(t, tc.expectedBody, rec.Body.String())
 			}
 		})
 	}
+}
+
+func TestUserIDFromContext_WithoutValue(t *testing.T) {
+	t.Parallel()
+
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+
+	userID, ok := middleware.UserIDFromContext(ctx)
+	assert.False(t, ok)
+	assert.Empty(t, userID)
 }

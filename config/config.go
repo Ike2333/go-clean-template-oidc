@@ -31,8 +31,8 @@ type (
 
 	// HTTP -.
 	http struct {
-		Port           string `env:"HTTP_PORT" envDefault:"8080"`
-		UsePreforkMode bool   `env:"HTTP_USE_PREFORK_MODE" envDefault:"false"`
+		Port    string `env:"HTTP_PORT" envDefault:"8080"`
+		GinMode string `env:"GIN_MODE" envDefault:"debug"`
 	}
 
 	// Log -.
