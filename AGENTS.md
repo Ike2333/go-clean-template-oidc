@@ -12,36 +12,32 @@ different settings than CI. Use the target, not the tool.
 
 | Task | Use this | Not this |
 | --- | --- | --- |
-| Install tool binaries (`swag`, `mockgen`, `migrate`, linters) | `make bin-deps` | `go install ...` |
+| Install external CLI plugins (`protoc-gen-go*`, `migrate`) | `make bin-deps` | `go install ...` (`swag`, `mockgen`, `golangci-lint` run via `go tool`) |
 | Unit tests | `make test` | `go test ./...` — the target adds `-race -covermode atomic` and scopes to `./internal/... ./pkg/...` |
-| Integration tests | `make compose-up-integration-test` | `make integration-test` — see below |
-| Lint | `make linter-golangci` | `golangci-lint run` |
-| Format | `make format` | `gofmt` — the target runs `go fix`, `gofumpt`, and `gci` with the repo's import grouping |
-| Regenerate mocks | `make mock` | `mockgen ...` |
+| Integration tests | `make compose-up-integration-test` | `go test ./integration-test/...` — the suite runs inside the Docker network |
+| Lint | `make linter-golangci` | `golangci-lint run` — the target uses the pinned `go tool golangci-lint` |
+| Format | `make format` | `gofmt` — the target runs `go fix` and `golangci-lint fmt` (`gci`, `gofmt`, `gofumpt`, `goimports`) |
+| Regenerate mocks | `make mock` | `mockgen ...` — the target runs `go generate` with `go tool mockgen` |
 | Regenerate Swagger | `make swag-v1` | `swag init` — the target passes `--parseDependency -g internal/controller/restapi/router.go` |
 | Regenerate protobuf | `make proto-v1` | `protoc ...` |
 | Tidy / verify modules | `make deps` | `go mod tidy` |
-| Vulnerability scan | `make deps-audit` | `govulncheck ./...` |
 | Start dependencies (Postgres, RabbitMQ, NATS) | `make compose-up` | `docker compose up` |
 | Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
 | Tear down | `make compose-down` | `docker compose down` |
-| Run the app locally | `make run` | `go run ./cmd/app` — the target regenerates docs and builds with `-tags migrate` |
+| Run the app locally | `make run` | `go run ./cmd/app` — the target builds with `-tags migrate` |
 | Create a migration | `make migrate-create <name>` | `migrate create ...` |
 | Apply migrations | `make migrate-up` | `migrate -path ... up` |
 | Full check before pushing | `make pre-commit` | running the steps by hand |
 
 `make help` lists every target.
 
-Three traps in these targets:
+Two traps in these targets:
 
-- **`make integration-test` is not the one you want.** It runs `go test ./integration-test/...` on
-  the host, where the suite cannot resolve the container hostnames it needs, so it always fails.
-  `make compose-up-integration-test` is the real entry point.
 - **`make migrate-create <name>` prints an error after it succeeds.** The target reads the name via
   `$(word 2,$(MAKECMDGOALS))`, so `make` then tries to build `<name>` as a target and reports
   `No rule to make target`. The migration files are already created; ignore that line.
-- **`make run` and `make pre-commit` depend on `swag-v1` and `proto-v1`**, so they need `swag` and
-  `protoc` on `PATH`. Run `make bin-deps` first (`protoc` itself is not installed by it).
+- **`make proto-v1` and `make pre-commit` need `protoc` on `PATH`** (plus `make bin-deps` for
+  `protoc-gen-go` and `protoc-gen-go-grpc`; `protoc` itself is not installed by `bin-deps`).
 
 Never claim a change is done without `make format`, `make linter-golangci` and `make test` passing.
 
