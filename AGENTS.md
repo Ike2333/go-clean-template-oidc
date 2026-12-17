@@ -12,7 +12,7 @@ different settings than CI. Use the target, not the tool.
 
 | Task | Use this | Not this |
 | --- | --- | --- |
-| Install external CLI plugins (`protoc-gen-go*`, `migrate`) | `make bin-deps` | `go install ...` (`swag`, `mockgen`, `golangci-lint` run via `go tool`) |
+| Install external CLI plugins (`protoc-gen-go*`) | `make bin-deps` | `go install ...` (`swag`, `mockgen`, `golangci-lint` run via `go tool`) |
 | Unit tests | `make test` | `go test ./...` — the target adds `-race -covermode atomic` and scopes to `./internal/... ./pkg/...` |
 | Integration tests | `make compose-up-integration-test` | `go test ./integration-test/...` — the suite runs inside the Docker network |
 | Lint | `make linter-golangci` | `golangci-lint run` — the target uses the pinned `go tool golangci-lint` |
@@ -25,17 +25,12 @@ different settings than CI. Use the target, not the tool.
 | Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
 | Tear down | `make compose-down` | `docker compose down` |
 | Run the app locally | `make run` | `go run ./cmd/app` — the target builds with `-tags migrate` |
-| Create a migration | `make migrate-create <name>` | `migrate create ...` |
-| Apply migrations | `make migrate-up` | `migrate -path ... up` |
 | Full check before pushing | `make pre-commit` | running the steps by hand |
 
 `make help` lists every target.
 
-Two traps in these targets:
+One trap in these targets:
 
-- **`make migrate-create <name>` prints an error after it succeeds.** The target reads the name via
-  `$(word 2,$(MAKECMDGOALS))`, so `make` then tries to build `<name>` as a target and reports
-  `No rule to make target`. The migration files are already created; ignore that line.
 - **`make proto-v1` and `make pre-commit` need `protoc` on `PATH`** (plus `make bin-deps` for
   `protoc-gen-go` and `protoc-gen-go-grpc`; `protoc` itself is not installed by `bin-deps`).
 
@@ -209,12 +204,14 @@ before writing.
 
 1. **Entity** — `internal/entity/<domain>.go` with the type and its invariants; new sentinel errors
    go in `internal/entity/errors.go`.
-2. **Migration** — `make migrate-create create_<table>`, then fill both the `.up.sql` and the
-   `.down.sql`. A missing down-migration is a review failure.
+2. **Model** — add the GORM persistence model under `internal/repo/persistent/model/<domain>.go` and
+   register it in `model.All()` (parent tables before foreign-key dependents). Do not put GORM tags
+   or associations on `internal/entity`.
 3. **Repo contract** — add the interface to `internal/repo/contracts.go`.
 4. **Repo implementation** — `internal/repo/persistent/<domain>/<domain>.go` (`package <domain>`,
-   Squirrel queries, driver errors mapped to sentinels) plus `tracing.go` next to it, and a `New`
-   returning the interface wrapped in `newTraced`.
+   GORM queries via `gorm.G[T](r.DB)`, `gorm.Err*` errors mapped to sentinels, mapping between
+   `model.*` and `entity.*`) plus `tracing.go` next to it, and a `New` returning the interface
+   wrapped in `newTraced`.
 5. **Use-case contract** — add the interface to `internal/usecase/contracts.go`.
 6. **Use-case implementation** — `internal/usecase/<domain>/<domain>.go` plus its `tracing.go`,
    same `New` pattern.
@@ -240,11 +237,16 @@ with worked examples per transport; follow it rather than inventing a scheme.
 
 ## Database
 
-`migrations/` holds golang-migrate pairs (`<timestamp>_<name>.up.sql` / `.down.sql`). Create with
-`make migrate-create <name>`, apply with `make migrate-up`. The app applies them itself at startup
-only when built with the `migrate` build tag (`internal/app/migrate.go`) — that is what `make run`
-and the Dockerfile do. Queries are built with Squirrel via the embedded `*postgres.Postgres`;
-there is no ORM and no raw string concatenation.
+Persistence uses **GORM** in a model-first setup on top of `*pgxpool.Pool` (bridged via
+`pgx/v5/stdlib.OpenDBFromPool` so `otelpgx` tracing and `pgxpool` sizing remain active) with
+`TranslateError: true` in `pkg/postgres/postgres.go`. GORM persistence models live in
+`internal/repo/persistent/model/` and are registered in `model.All()`. Keep `internal/entity` free
+of GORM imports and tags, and convert between `model.*` and `entity.*` inside each repository. The
+app runs `model.AutoMigrate` at startup only when built with the `migrate` build tag
+(`internal/app/migrate.go`, with `internal/app/migrate_noop.go` as the `!migrate` stub) — that is
+what `make run` and the Dockerfile do. Prefer the GORM generics API (`gorm.G[T](r.DB)`) via the
+embedded `*postgres.Postgres`, use explicit `Select(...)` when updating nullable/zero-value fields,
+and never use raw string concatenation in queries.
 
 ## Tests
 

@@ -177,6 +177,10 @@ func Run(cfg *config.Config) {
 	}
 	defer pg.Close()
 
+	if err := runAutoMigrate(ctx, pg.DB); err != nil {
+		l.Fatal(fmt.Errorf("app - Run - runAutoMigrate: %w", err))
+	}
+
 	// JWT
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 

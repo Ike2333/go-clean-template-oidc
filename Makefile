@@ -11,7 +11,7 @@ INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
 .PHONY: help compose-up compose-up-all compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run linter-golangci test mock \
-	migrate-create migrate-up bin-deps pre-commit
+	bin-deps pre-commit
 
 help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -58,15 +58,8 @@ test: ## Run unit tests
 mock: ## Generate mocks
 	go generate ./internal/repo/... ./internal/usecase/...
 
-migrate-create: ## Create new migration
-	migrate create -ext sql -dir migrations "$(word 2,$(MAKECMDGOALS))"
-
-migrate-up: ## Run database migrations up
-	migrate -path migrations -database "$(PG_URL)?sslmode=disable" up
-
-bin-deps: ## Install external CLI plugins (protoc plugins and migrate)
+bin-deps: ## Install external CLI plugins (protoc plugins)
 	go install google.golang.org/protobuf/cmd/protoc-gen-go
 	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc
-	go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate
 
 pre-commit: deps swag-v1 proto-v1 mock format linter-golangci test ## Run pre-commit checks

@@ -12,8 +12,7 @@
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
-[![Query Builder](https://img.shields.io/badge/Squirrel-SQL%20Query%20Builder-blue)](https://github.com/Masterminds/squirrel)
-[![Database Migrations](https://img.shields.io/badge/Migrations-Seamless%20Schema%20Updates-blue)](https://github.com/golang-migrate/migrate)
+[![ORM](https://img.shields.io/badge/GORM-ORM%20%26%20AutoMigrate-blue)](https://gorm.io/)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
@@ -232,8 +231,9 @@ _main_.
 
 Если зависимостей много, то для удобства можно использовать [wire](https://github.com/google/wire).
 
-Файл `migrate.go` используется для автоматической миграции базы данных.
-Он включается в компиляцию только при указании тега _migrate_.
+Файл `migrate.go` запускает автоматические model-first миграции базы данных через [GORM](https://gorm.io/)
+`AutoMigrate` для моделей из `internal/repo/persistent/model/`.
+Он включается в компиляцию только при указании тега _migrate_ (иначе используется заглушка `migrate_noop.go`).
 Пример:
 
 ```sh

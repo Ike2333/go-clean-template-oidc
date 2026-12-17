@@ -12,8 +12,7 @@ golang服务的整洁架构模板
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
-[![Query Builder](https://img.shields.io/badge/Squirrel-SQL%20Query%20Builder-blue)](https://github.com/Masterminds/squirrel)
-[![Database Migrations](https://img.shields.io/badge/Migrations-Seamless%20Schema%20Updates-blue)](https://github.com/golang-migrate/migrate)
+[![ORM](https://img.shields.io/badge/GORM-ORM%20%26%20AutoMigrate-blue)](https://gorm.io/)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
@@ -226,8 +225,9 @@ Protobuf 文件。它们用于为 gRPC 服务生成 Go 代码。
 
 对于大量的依赖，可以使用[wire](https://github.com/google/wire)
 
-`migrate.go` 文件用于是数据库自动构建
-它显示的包扣了 _migrate_ 标签
+`migrate.go` 文件用于基于 [GORM](https://gorm.io/) `AutoMigrate` 执行 Model-First 数据库自动迁移（模型定义位于
+`internal/repo/persistent/model/`）。
+只有在构建时显式指定 _migrate_ 标签才会被编译（否则使用空实现 `migrate_noop.go`），例如：
 
 ```sh
 go run -tags migrate ./cmd/app

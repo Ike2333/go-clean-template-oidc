@@ -6,12 +6,11 @@ import (
 	"errors"
 	"fmt"
 
-	sq "github.com/Masterminds/squirrel"
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
+	"github.com/evrone/go-clean-template/internal/repo/persistent/model"
 	"github.com/evrone/go-clean-template/pkg/postgres"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
+	"gorm.io/gorm"
 )
 
 // Repo -.
@@ -26,23 +25,22 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 
 // Store -.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
-	sql, args, err := r.Builder.
-		Insert("users").
-		Columns("id, username, email, password_hash, created_at, updated_at").
-		Values(user.ID, user.Username, user.Email, user.PasswordHash, user.CreatedAt, user.UpdatedAt).
-		ToSql()
-	if err != nil {
-		return fmt.Errorf("UserRepo - Store - r.Builder: %w", err)
+	record := model.User{
+		ID:           user.ID,
+		Username:     user.Username,
+		Email:        user.Email,
+		PasswordHash: user.PasswordHash,
+		CreatedAt:    user.CreatedAt,
+		UpdatedAt:    user.UpdatedAt,
 	}
 
-	_, err = r.Pool.Exec(ctx, sql, args...)
+	err := gorm.G[model.User](r.DB).Create(ctx, &record)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return entity.ErrUserAlreadyExists
 		}
 
-		return fmt.Errorf("UserRepo - Store - r.Pool.Exec: %w", err)
+		return fmt.Errorf("UserRepo - Store - gorm.Create: %w", err)
 	}
 
 	return nil
@@ -50,35 +48,34 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 
 // GetByID -.
 func (r *Repo) GetByID(ctx context.Context, id string) (entity.User, error) {
-	return r.getUser(ctx, "id", id)
+	return r.getUser(ctx, "id = ?", id)
 }
 
 // GetByEmail -.
 func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error) {
-	return r.getUser(ctx, "email", email)
+	return r.getUser(ctx, "email = ?", email)
 }
 
-func (r *Repo) getUser(ctx context.Context, column, value string) (entity.User, error) {
-	sql, args, err := r.Builder.
-		Select("id, username, email, password_hash, created_at, updated_at").
-		From("users").
-		Where(sq.Eq{column: value}).
-		ToSql()
+func (r *Repo) getUser(ctx context.Context, query, value string) (entity.User, error) {
+	record, err := gorm.G[model.User](r.DB).Where(query, value).First(ctx)
 	if err != nil {
-		return entity.User{}, fmt.Errorf("UserRepo - getUser - r.Builder: %w", err)
-	}
-
-	var user entity.User
-
-	err = r.Pool.QueryRow(ctx, sql, args...).
-		Scan(&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.CreatedAt, &user.UpdatedAt)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return entity.User{}, entity.ErrUserNotFound
 		}
 
-		return entity.User{}, fmt.Errorf("UserRepo - getUser - r.Pool.QueryRow: %w", err)
+		return entity.User{}, fmt.Errorf("UserRepo - getUser - gorm.First: %w", err)
 	}
 
-	return user, nil
+	return toEntity(&record), nil
+}
+
+func toEntity(record *model.User) entity.User {
+	return entity.User{
+		ID:           record.ID,
+		Username:     record.Username,
+		Email:        record.Email,
+		PasswordHash: record.PasswordHash,
+		CreatedAt:    record.CreatedAt,
+		UpdatedAt:    record.UpdatedAt,
+	}
 }

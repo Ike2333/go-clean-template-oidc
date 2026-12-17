@@ -16,8 +16,7 @@
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
-[![Query Builder](https://img.shields.io/badge/Squirrel-SQL%20Query%20Builder-blue)](https://github.com/Masterminds/squirrel)
-[![Database Migrations](https://img.shields.io/badge/Migrations-Seamless%20Schema%20Updates-blue)](https://github.com/golang-migrate/migrate)
+[![ORM](https://img.shields.io/badge/GORM-ORM%20%26%20AutoMigrate-blue)](https://gorm.io/)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
@@ -235,8 +234,9 @@ Protobuf 檔案，用來產生 gRPC 服務的 Go 程式碼。
 
 需要注入的相依物件很多時，可以使用 [wire](https://github.com/google/wire)。
 
-`migrate.go` 檔案用於資料庫的自動遷移（migration）。
-只有在指定了 _migrate_ 標籤（tag）的參數時才會被包含進來。
+`migrate.go` 檔案用於透過 [GORM](https://gorm.io/) `AutoMigrate` 執行 Model-First 資料庫自動遷移（模型定義位於
+`internal/repo/persistent/model/`）。
+只有在建置時指定了 _migrate_ 標籤（tag）才會被編譯（否則會使用空實作 `migrate_noop.go`）。
 例如：
 
 ```sh
