@@ -41,7 +41,7 @@ type servers struct {
 	http *httpserver.Server
 }
 
-func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
+func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string) useCases {
 	translationRepo := persistTranslationRepo.New(pg)
 	taskRepo := persistTaskRepo.New(pg)
 	userRepo := persistUserRepo.New(pg)
@@ -49,7 +49,7 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager) useCases {
 	return useCases{
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
-		translation: translation.New(translationRepo, webapi.New()),
+		translation: translation.New(translationRepo, webapi.New(proxy)),
 	}
 }
 
@@ -146,7 +146,7 @@ func Run(cfg *config.Config) {
 	// JWT
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
-	uc := initUseCases(pg, jwtManager)
+	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy)
 	s := initServers(cfg, uc, jwtManager, l)
 	s.startServers()
 	s.waitForShutdown(l)

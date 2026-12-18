@@ -15,8 +15,9 @@ type TranslationWebAPI struct {
 }
 
 // New returns a Translation web API client instrumented with OpenTelemetry tracing spans.
-func New() repo.TranslationWebAPI {
+func New(proxy string) repo.TranslationWebAPI {
 	conf := translator.Config{
+		Proxy:       proxy,
 		UserAgent:   []string{"Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:15.0) Gecko/20100101 Firefox/15.0.1"},
 		ServiceUrls: []string{"translate.google.com"},
 	}

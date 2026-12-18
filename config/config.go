@@ -10,15 +10,16 @@ import (
 type (
 	// Config -.
 	Config struct {
-		App     app
-		HTTP    http
-		Log     log
-		PG      pg
-		GRPC    grpc
-		JWT     jwt
-		Metrics metrics
-		Swagger swagger
-		Tracing tracing
+		App              app
+		TranslationProxy string `env:"TRANSLATION_PROXY" envDefault:"http://127.0.0.1:7897"`
+		HTTP             http
+		Log              log
+		PG               pg
+		GRPC             grpc
+		JWT              jwt
+		Metrics          metrics
+		Swagger          swagger
+		Tracing          tracing
 	}
 
 	// App -.

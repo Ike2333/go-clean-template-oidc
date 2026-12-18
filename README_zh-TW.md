@@ -174,6 +174,8 @@ collector — 在 Docker 環境中是 [Jaeger](https://www.jaegertracing.io/)。
 
 ### `config`
 
+Google 翻譯使用 `TRANSLATION_PROXY`，預設值為 `http://127.0.0.1:7897`。在 Docker 中請指定應用程式容器可存取的代理位址。
+
 Twelve-factor app 把設定存放在環境變數中（常簡稱為 `env vars` 或 `env`）。環境變數很容易在不同部署之間更換，
 完全不必修改程式碼；與設定檔不同，它們被意外提交到程式碼儲存庫的機率很低；而且相較於自訂的設定檔，
 或是 Java System Properties 這類其他設定機制，它們是不受語言與作業系統限制的通用標準。

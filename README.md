@@ -176,6 +176,8 @@ Configuration and logger initialization. Then the main function "continues" in
 
 ### `config`
 
+Google Translate uses `TRANSLATION_PROXY` (default `http://127.0.0.1:7897`). In Docker, set it to a proxy reachable from the app container.
+
 The twelve-factor app stores config in environment variables (often shortened to `env vars` or `env`). Env vars are easy
 to change between deploys without changing any code; unlike config files, there is little chance of them being checked
 into the code repo accidentally; and unlike custom config files, or other config mechanisms such as Java System
