@@ -11,6 +11,14 @@ import (
 
 type (
 	RBAC interface {
+		Authorize(ctx context.Context, actor entity.Actor) (*entity.Access, error)
+		Users(ctx context.Context, a *entity.Access, q *entity.Query) (*entity.Page[entity.Account], error)
+		User(ctx context.Context, a *entity.Access, id int64) (*entity.Account, error)
+		Logs(ctx context.Context, q *entity.Query) (*entity.Page[entity.LoginLog], error)
+		Organization(ctx context.Context, actor entity.Actor, in *entity.OrganizationChange) (*entity.Organization, error)
+		Role(ctx context.Context, actor entity.Actor, in *entity.Role) (*entity.Role, error)
+		Account(ctx context.Context, actor entity.Actor, in *entity.AccountChange) (*entity.Account, error)
+		Remove(ctx context.Context, actor entity.Actor, ids []int64) error
 		Initialize(ctx context.Context) (string, error)
 	}
 

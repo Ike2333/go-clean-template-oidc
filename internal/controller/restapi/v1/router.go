@@ -9,8 +9,8 @@ import (
 )
 
 // NewRoutes -.
-func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, l logger.Interface) {
-	r := &V1{t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
+func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, l logger.Interface) {
+	r := &V1{rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
 
 	// Public routes
 	authGroup := apiV1Group.Group("/auth")
@@ -26,6 +26,9 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	protected := apiV1Group.Group("", middleware.Auth(u.Authenticate))
 
 	protected.POST("/me", r.changePassword)
+	protected.GET("/me", r.me)
+	protected.PUT("/me", r.updateMe)
+	protected.POST("/me/organization", r.switchOrganization)
 	r.managementRoutes(protected)
 
 	userGroup := protected.Group("/user")

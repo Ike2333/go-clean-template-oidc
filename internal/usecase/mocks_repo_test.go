@@ -42,6 +42,51 @@ func (m *MockRBACRepo) EXPECT() *MockRBACRepoMockRecorder {
 	return m.recorder
 }
 
+// Account mocks base method.
+func (m *MockRBACRepo) Account(ctx context.Context, id int64) (*entity.Account, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Account", ctx, id)
+	ret0, _ := ret[0].(*entity.Account)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Account indicates an expected call of Account.
+func (mr *MockRBACRepoMockRecorder) Account(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Account", reflect.TypeOf((*MockRBACRepo)(nil).Account), ctx, id)
+}
+
+// Accounts mocks base method.
+func (m *MockRBACRepo) Accounts(ctx context.Context, query *entity.Query) (*entity.Page[entity.Account], error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Accounts", ctx, query)
+	ret0, _ := ret[0].(*entity.Page[entity.Account])
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Accounts indicates an expected call of Accounts.
+func (mr *MockRBACRepoMockRecorder) Accounts(ctx, query any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Accounts", reflect.TypeOf((*MockRBACRepo)(nil).Accounts), ctx, query)
+}
+
+// Directory mocks base method.
+func (m *MockRBACRepo) Directory(ctx context.Context) (*entity.Directory, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Directory", ctx)
+	ret0, _ := ret[0].(*entity.Directory)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Directory indicates an expected call of Directory.
+func (mr *MockRBACRepoMockRecorder) Directory(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Directory", reflect.TypeOf((*MockRBACRepo)(nil).Directory), ctx)
+}
+
 // Initialize mocks base method.
 func (m *MockRBACRepo) Initialize(ctx context.Context, hash string, codes []string) (bool, error) {
 	m.ctrl.T.Helper()
@@ -55,6 +100,91 @@ func (m *MockRBACRepo) Initialize(ctx context.Context, hash string, codes []stri
 func (mr *MockRBACRepoMockRecorder) Initialize(ctx, hash, codes any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Initialize", reflect.TypeOf((*MockRBACRepo)(nil).Initialize), ctx, hash, codes)
+}
+
+// Logs mocks base method.
+func (m *MockRBACRepo) Logs(ctx context.Context, query *entity.Query) (*entity.Page[entity.LoginLog], error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Logs", ctx, query)
+	ret0, _ := ret[0].(*entity.Page[entity.LoginLog])
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Logs indicates an expected call of Logs.
+func (mr *MockRBACRepoMockRecorder) Logs(ctx, query any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logs", reflect.TypeOf((*MockRBACRepo)(nil).Logs), ctx, query)
+}
+
+// Mutate mocks base method.
+func (m *MockRBACRepo) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Mutate", ctx, fn)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Mutate indicates an expected call of Mutate.
+func (mr *MockRBACRepoMockRecorder) Mutate(ctx, fn any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Mutate", reflect.TypeOf((*MockRBACRepo)(nil).Mutate), ctx, fn)
+}
+
+// Remove mocks base method.
+func (m *MockRBACRepo) Remove(ctx context.Context, kind string, ids []int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Remove", ctx, kind, ids)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Remove indicates an expected call of Remove.
+func (mr *MockRBACRepoMockRecorder) Remove(ctx, kind, ids any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Remove", reflect.TypeOf((*MockRBACRepo)(nil).Remove), ctx, kind, ids)
+}
+
+// SaveAccount mocks base method.
+func (m *MockRBACRepo) SaveAccount(ctx context.Context, account *entity.Account, hash, creator string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveAccount", ctx, account, hash, creator)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveAccount indicates an expected call of SaveAccount.
+func (mr *MockRBACRepoMockRecorder) SaveAccount(ctx, account, hash, creator any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveAccount", reflect.TypeOf((*MockRBACRepo)(nil).SaveAccount), ctx, account, hash, creator)
+}
+
+// SaveOrganization mocks base method.
+func (m *MockRBACRepo) SaveOrganization(ctx context.Context, org *entity.Organization, cascade bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveOrganization", ctx, org, cascade)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveOrganization indicates an expected call of SaveOrganization.
+func (mr *MockRBACRepoMockRecorder) SaveOrganization(ctx, org, cascade any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveOrganization", reflect.TypeOf((*MockRBACRepo)(nil).SaveOrganization), ctx, org, cascade)
+}
+
+// SaveRole mocks base method.
+func (m *MockRBACRepo) SaveRole(ctx context.Context, role *entity.Role) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveRole", ctx, role)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveRole indicates an expected call of SaveRole.
+func (mr *MockRBACRepoMockRecorder) SaveRole(ctx, role any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveRole", reflect.TypeOf((*MockRBACRepo)(nil).SaveRole), ctx, role)
 }
 
 // MockTranslationRepo is a mock of TranslationRepo interface.

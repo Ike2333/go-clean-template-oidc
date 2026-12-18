@@ -11,6 +11,15 @@ import (
 
 type (
 	RBACRepo interface {
+		Directory(ctx context.Context) (*entity.Directory, error)
+		Account(ctx context.Context, id int64) (*entity.Account, error)
+		Accounts(ctx context.Context, query *entity.Query) (*entity.Page[entity.Account], error)
+		Logs(ctx context.Context, query *entity.Query) (*entity.Page[entity.LoginLog], error)
+		Mutate(ctx context.Context, fn func(RBACRepo) error) error
+		SaveOrganization(ctx context.Context, org *entity.Organization, cascade bool) error
+		SaveRole(ctx context.Context, role *entity.Role) error
+		SaveAccount(ctx context.Context, account *entity.Account, hash, creator string) error
+		Remove(ctx context.Context, kind string, ids []int64) error
 		Initialize(ctx context.Context, hash string, codes []string) (bool, error)
 	}
 

@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 
+	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
@@ -29,4 +30,76 @@ func (t *tracedRepo) Initialize(ctx context.Context, hash string, grants []strin
 	endSpan(span, err)
 
 	return result, err
+}
+
+func (t *tracedRepo) Directory(ctx context.Context) (*entity.Directory, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Directory")
+	result, err := t.next.Directory(ctx)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Account(ctx context.Context, id int64) (*entity.Account, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Account")
+	result, err := t.next.Account(ctx, id)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Accounts(ctx context.Context, query *entity.Query) (*entity.Page[entity.Account], error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Accounts")
+	result, err := t.next.Accounts(ctx, query)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Logs(ctx context.Context, query *entity.Query) (*entity.Page[entity.LoginLog], error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Logs")
+	result, err := t.next.Logs(ctx, query)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Mutate")
+	err := t.next.Mutate(ctx, fn)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) SaveOrganization(ctx context.Context, org *entity.Organization, cascade bool) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.SaveOrganization")
+	err := t.next.SaveOrganization(ctx, org, cascade)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) SaveRole(ctx context.Context, role *entity.Role) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.SaveRole")
+	err := t.next.SaveRole(ctx, role)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) SaveAccount(ctx context.Context, account *entity.Account, hash, creator string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.SaveAccount")
+	err := t.next.SaveAccount(ctx, account, hash, creator)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) Remove(ctx context.Context, kind string, ids []int64) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Remove")
+	err := t.next.Remove(ctx, kind, ids)
+	endSpan(span, err)
+
+	return err
 }

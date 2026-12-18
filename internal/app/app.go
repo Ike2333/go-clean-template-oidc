@@ -72,7 +72,7 @@ func initServers(cfg *config.Config, uc useCases, l logger.Interface) servers {
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, l)
 
 	return servers{
 		grpc: grpcServer,

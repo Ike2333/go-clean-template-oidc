@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 
+	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
@@ -29,4 +30,68 @@ func (t *tracedUseCase) Initialize(ctx context.Context) (string, error) {
 	endSpan(span, err)
 
 	return result, err
+}
+
+func (t *tracedUseCase) Authorize(ctx context.Context, actor entity.Actor) (*entity.Access, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Authorize")
+	result, err := t.next.Authorize(ctx, actor)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Users(ctx context.Context, a *entity.Access, q *entity.Query) (*entity.Page[entity.Account], error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Users")
+	result, err := t.next.Users(ctx, a, q)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) User(ctx context.Context, a *entity.Access, id int64) (*entity.Account, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.User")
+	result, err := t.next.User(ctx, a, id)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Logs(ctx context.Context, q *entity.Query) (*entity.Page[entity.LoginLog], error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Logs")
+	result, err := t.next.Logs(ctx, q)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Organization(ctx context.Context, actor entity.Actor, in *entity.OrganizationChange) (*entity.Organization, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Organization")
+	result, err := t.next.Organization(ctx, actor, in)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Role(ctx context.Context, actor entity.Actor, in *entity.Role) (*entity.Role, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Role")
+	result, err := t.next.Role(ctx, actor, in)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Account(ctx context.Context, actor entity.Actor, in *entity.AccountChange) (*entity.Account, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Account")
+	result, err := t.next.Account(ctx, actor, in)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Remove(ctx context.Context, actor entity.Actor, ids []int64) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Remove")
+	err := t.next.Remove(ctx, actor, ids)
+	endSpan(span, err)
+
+	return err
 }
