@@ -300,9 +300,10 @@ export interface MonitorRuntime {
   systemCpuUsage: number;
   systemLoadAverage: number;
   heapUsedBytes: number;
-  heapMaxBytes: number;
-  nonHeapUsedBytes: number;
-  liveThreads: number;
+  heapGoalBytes: number;
+  stackBytes: number;
+  goroutines: number;
+  gcCycles: number;
   uptimeSeconds: number;
   availableProcessors: number;
   capturedAt: string;

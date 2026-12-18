@@ -17,8 +17,8 @@ export function RuntimePanel({ runtime }: { runtime: MonitorRuntime | undefined 
   }
 
   const heapRatio =
-    runtime.heapMaxBytes > 0
-      ? Math.max(0, Math.min(1, runtime.heapUsedBytes / runtime.heapMaxBytes))
+    runtime.heapGoalBytes > 0
+      ? Math.max(0, Math.min(1, runtime.heapUsedBytes / runtime.heapGoalBytes))
       : 0;
 
   return (
@@ -66,18 +66,18 @@ export function RuntimePanel({ runtime }: { runtime: MonitorRuntime | undefined 
           aria-label='堆内存使用率'
         />
         <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 0.7 }}>
-          {formatBytes(runtime.heapUsedBytes)} / {formatBytes(runtime.heapMaxBytes)} · 非堆{' '}
-          {formatBytes(runtime.nonHeapUsedBytes)}
+          {formatBytes(runtime.heapUsedBytes)} / {formatBytes(runtime.heapGoalBytes)} · 栈内存{' '}
+          {formatBytes(runtime.stackBytes)}
         </Typography>
       </Box>
 
       <Divider />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.6 }}>
-        <RuntimeDetail label='存活线程' value={runtime.liveThreads.toLocaleString('zh-CN')} />
+        <RuntimeDetail label='Goroutine 数' value={runtime.goroutines.toLocaleString('zh-CN')} />
         <RuntimeDetail label='运行时长' value={formatUptime(runtime.uptimeSeconds)} />
-        <RuntimeDetail label='CPU 核数' value={String(runtime.availableProcessors)} />
-        <RuntimeDetail label='指标来源' value='Actuator · Micrometer' />
+        <RuntimeDetail label='Go 并行度' value={String(runtime.availableProcessors)} />
+        <RuntimeDetail label='GC 次数' value={runtime.gcCycles.toLocaleString('zh-CN')} />
       </Box>
     </Stack>
   );

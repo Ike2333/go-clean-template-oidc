@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/evrone/go-clean-template/config"
 	"github.com/evrone/go-clean-template/internal/cache"
@@ -14,12 +15,14 @@ import (
 	grpcmw "github.com/evrone/go-clean-template/internal/controller/grpc/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
 	restv1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
+	monitorRepo "github.com/evrone/go-clean-template/internal/repo/persistent/monitor"
 	rbacRepo "github.com/evrone/go-clean-template/internal/repo/persistent/rbac"
 	persistTaskRepo "github.com/evrone/go-clean-template/internal/repo/persistent/task"
 	persistTranslationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 	persistUserRepo "github.com/evrone/go-clean-template/internal/repo/persistent/user"
 	"github.com/evrone/go-clean-template/internal/repo/webapi"
 	"github.com/evrone/go-clean-template/internal/usecase"
+	"github.com/evrone/go-clean-template/internal/usecase/monitor"
 	"github.com/evrone/go-clean-template/internal/usecase/rbac"
 	"github.com/evrone/go-clean-template/internal/usecase/task"
 	"github.com/evrone/go-clean-template/internal/usecase/translation"
@@ -36,6 +39,7 @@ import (
 )
 
 type useCases struct {
+	monitor     usecase.Monitor
 	rbac        usecase.RBAC
 	translation usecase.Translation
 	user        usecase.User
@@ -53,6 +57,7 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, 
 	userRepo := store.Users(persistUserRepo.New(pg))
 
 	return useCases{
+		monitor:     monitor.New(store.Monitor(monitorRepo.New(pg))),
 		rbac:        rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions()),
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
@@ -60,7 +65,7 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, 
 	}
 }
 
-func initServers(cfg *config.Config, uc useCases, l logger.Interface) servers {
+func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
 	// gRPC Server
 	grpcServer := grpcserver.New(
 		l,
@@ -74,7 +79,7 @@ func initServers(cfg *config.Config, uc useCases, l logger.Interface) servers {
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, l)
 
 	return servers{
 		grpc: grpcServer,
@@ -163,7 +168,18 @@ func Run(cfg *config.Config) {
 	store := cache.New(client, cfg.Redis.TTL, l)
 	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy, store)
 
-	password, err := uc.rbac.Initialize(ctx)
+	initialize(ctx, uc.rbac, l)
+
+	stopArchive := scheduleArchive(ctx, uc.monitor, l)
+	defer stopArchive()
+
+	s := initServers(cfg, &uc, l)
+	s.startServers()
+	s.waitForShutdown(l)
+}
+
+func initialize(ctx context.Context, rb usecase.RBAC, l logger.Interface) {
+	password, err := rb.Initialize(ctx)
 	if err != nil {
 		l.Fatal(fmt.Errorf("app - Run - RBAC.Initialize: %w", err))
 	}
@@ -171,8 +187,30 @@ func Run(cfg *config.Config) {
 	if password != "" {
 		l.Warn("Initialized admin user [admin]. Temporary password: [%s]", password)
 	}
+}
 
-	s := initServers(cfg, uc, l)
-	s.startServers()
-	s.waitForShutdown(l)
+func scheduleArchive(parent context.Context, mon usecase.Monitor, l logger.Interface) func() {
+	ctx, cancel := context.WithCancel(parent)
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		const delay = 5 * time.Minute
+
+		for {
+			if err := mon.Archive(ctx); err != nil && ctx.Err() == nil {
+				l.Warn("Visitor archive: %v", err)
+			}
+
+			next := time.Now().UTC().Truncate(time.Hour).Add(time.Hour + delay)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Until(next)):
+			}
+		}
+	}()
+
+	return func() { cancel(); <-done }
 }

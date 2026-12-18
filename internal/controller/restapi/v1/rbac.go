@@ -22,6 +22,12 @@ type managementRoute struct {
 
 func managementCatalog() []managementRoute {
 	return []managementRoute{
+		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/overview", true, (*V1).overview},
+		{"monitor:visitor-history", "查看访客趋势", http.MethodGet, "/monitor/history", true, (*V1).visitorHistory},
+		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/api-frequency", true, (*V1).apiFrequency},
+		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/api-frequency/hotspots", true, (*V1).hotspots},
+		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/runtime", true, (*V1).runtime},
+
 		{"organization:query", "查询组织", http.MethodGet, "/organization", false, (*V1).listOrganizations},
 		{"organization:query", "查询组织", http.MethodGet, "/organization/tree", false, (*V1).organizationTree},
 		{"organization:query", "查询组织", http.MethodGet, "/organization/:id", false, (*V1).getOrganization},

@@ -12,11 +12,192 @@ package usecase_test
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	entity "github.com/evrone/go-clean-template/internal/entity"
 	repo "github.com/evrone/go-clean-template/internal/repo"
 	gomock "go.uber.org/mock/gomock"
 )
+
+// MockMonitorRepo is a mock of MonitorRepo interface.
+type MockMonitorRepo struct {
+	ctrl     *gomock.Controller
+	recorder *MockMonitorRepoMockRecorder
+	isgomock struct{}
+}
+
+// MockMonitorRepoMockRecorder is the mock recorder for MockMonitorRepo.
+type MockMonitorRepoMockRecorder struct {
+	mock *MockMonitorRepo
+}
+
+// NewMockMonitorRepo creates a new mock instance.
+func NewMockMonitorRepo(ctrl *gomock.Controller) *MockMonitorRepo {
+	mock := &MockMonitorRepo{ctrl: ctrl}
+	mock.recorder = &MockMonitorRepoMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockMonitorRepo) EXPECT() *MockMonitorRepoMockRecorder {
+	return m.recorder
+}
+
+// Archive mocks base method.
+func (m *MockMonitorRepo) Archive(ctx context.Context, hours []entity.Visit) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Archive", ctx, hours)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Archive indicates an expected call of Archive.
+func (mr *MockMonitorRepoMockRecorder) Archive(ctx, hours any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Archive", reflect.TypeOf((*MockMonitorRepo)(nil).Archive), ctx, hours)
+}
+
+// Counters mocks base method.
+func (m *MockMonitorRepo) Counters(ctx context.Context, now time.Time) (*entity.Overview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Counters", ctx, now)
+	ret0, _ := ret[0].(*entity.Overview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Counters indicates an expected call of Counters.
+func (mr *MockMonitorRepoMockRecorder) Counters(ctx, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Counters", reflect.TypeOf((*MockMonitorRepo)(nil).Counters), ctx, now)
+}
+
+// Frequency mocks base method.
+func (m *MockMonitorRepo) Frequency(ctx context.Context, now time.Time) ([]entity.Frequency, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Frequency", ctx, now)
+	ret0, _ := ret[0].([]entity.Frequency)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Frequency indicates an expected call of Frequency.
+func (mr *MockMonitorRepoMockRecorder) Frequency(ctx, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Frequency", reflect.TypeOf((*MockMonitorRepo)(nil).Frequency), ctx, now)
+}
+
+// Hotspots mocks base method.
+func (m *MockMonitorRepo) Hotspots(ctx context.Context, start time.Time) ([]entity.Hotspot, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Hotspots", ctx, start)
+	ret0, _ := ret[0].([]entity.Hotspot)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Hotspots indicates an expected call of Hotspots.
+func (mr *MockMonitorRepoMockRecorder) Hotspots(ctx, start any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hotspots", reflect.TypeOf((*MockMonitorRepo)(nil).Hotspots), ctx, start)
+}
+
+// Hours mocks base method.
+func (m *MockMonitorRepo) Hours(ctx context.Context, from, to time.Time) ([]entity.Visit, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Hours", ctx, from, to)
+	ret0, _ := ret[0].([]entity.Visit)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Hours indicates an expected call of Hours.
+func (mr *MockMonitorRepoMockRecorder) Hours(ctx, from, to any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hours", reflect.TypeOf((*MockMonitorRepo)(nil).Hours), ctx, from, to)
+}
+
+// Record mocks base method.
+func (m *MockMonitorRepo) Record(ctx context.Context, event entity.Sample) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Record", ctx, event)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Record indicates an expected call of Record.
+func (mr *MockMonitorRepoMockRecorder) Record(ctx, event any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Record", reflect.TypeOf((*MockMonitorRepo)(nil).Record), ctx, event)
+}
+
+// Window mocks base method.
+func (m *MockMonitorRepo) Window(ctx context.Context, to time.Time) (*entity.Window, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Window", ctx, to)
+	ret0, _ := ret[0].(*entity.Window)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Window indicates an expected call of Window.
+func (mr *MockMonitorRepoMockRecorder) Window(ctx, to any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Window", reflect.TypeOf((*MockMonitorRepo)(nil).Window), ctx, to)
+}
+
+// MockVisitorRepo is a mock of VisitorRepo interface.
+type MockVisitorRepo struct {
+	ctrl     *gomock.Controller
+	recorder *MockVisitorRepoMockRecorder
+	isgomock struct{}
+}
+
+// MockVisitorRepoMockRecorder is the mock recorder for MockVisitorRepo.
+type MockVisitorRepoMockRecorder struct {
+	mock *MockVisitorRepo
+}
+
+// NewMockVisitorRepo creates a new mock instance.
+func NewMockVisitorRepo(ctrl *gomock.Controller) *MockVisitorRepo {
+	mock := &MockVisitorRepo{ctrl: ctrl}
+	mock.recorder = &MockVisitorRepoMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockVisitorRepo) EXPECT() *MockVisitorRepoMockRecorder {
+	return m.recorder
+}
+
+// Archive mocks base method.
+func (m *MockVisitorRepo) Archive(ctx context.Context, hours []entity.Visit) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Archive", ctx, hours)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Archive indicates an expected call of Archive.
+func (mr *MockVisitorRepoMockRecorder) Archive(ctx, hours any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Archive", reflect.TypeOf((*MockVisitorRepo)(nil).Archive), ctx, hours)
+}
+
+// Hours mocks base method.
+func (m *MockVisitorRepo) Hours(ctx context.Context, from, to time.Time) ([]entity.Visit, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Hours", ctx, from, to)
+	ret0, _ := ret[0].([]entity.Visit)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Hours indicates an expected call of Hours.
+func (mr *MockVisitorRepoMockRecorder) Hours(ctx, from, to any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hours", reflect.TypeOf((*MockVisitorRepo)(nil).Hours), ctx, from, to)
+}
 
 // MockRBACRepo is a mock of RBACRepo interface.
 type MockRBACRepo struct {

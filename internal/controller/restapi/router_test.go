@@ -34,7 +34,7 @@ func newTestRouter(t *testing.T) *gin.Engine {
 	jwtManager := jwt.New("test-secret", time.Hour)
 	l := logger.New("error")
 
-	restapi.NewRouter(app, cfg, nil, user.New(nil, jwtManager), nil, nil, l)
+	restapi.NewRouter(app, cfg, nil, user.New(nil, jwtManager), nil, nil, nil, l)
 
 	return app
 }

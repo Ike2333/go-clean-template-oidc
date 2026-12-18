@@ -48,9 +48,10 @@ const overview: MonitorOverviewResp = {
     systemCpuUsage: 0.25,
     systemLoadAverage: 0.8,
     heapUsedBytes: 128 * 1024 * 1024,
-    heapMaxBytes: 512 * 1024 * 1024,
-    nonHeapUsedBytes: 64 * 1024 * 1024,
-    liveThreads: 42,
+    heapGoalBytes: 512 * 1024 * 1024,
+    stackBytes: 64 * 1024 * 1024,
+    goroutines: 42,
+    gcCycles: 123,
     uptimeSeconds: 3600,
     availableProcessors: 8,
     capturedAt: '2026-01-01T10:00:00Z',
@@ -145,6 +146,8 @@ describe('MonitorPage', () => {
     expect((await screen.findAllByText('56')).length).toBeGreaterThan(0);
     expect(screen.getByText('9,876')).toBeInTheDocument();
     expect(screen.getAllByText('12.0%').length).toBeGreaterThan(0);
+    expect(screen.getByText('Goroutine 数')).toBeInTheDocument();
+    expect(screen.getByText('GC 次数')).toBeInTheDocument();
     expect(screen.getByText('128 MB')).toBeInTheDocument();
     expect(screen.getByText('Redis 运行状态')).toBeInTheDocument();
     expect(screen.getByText('16.0 MB')).toBeInTheDocument();
@@ -157,6 +160,8 @@ describe('MonitorPage', () => {
     vi.mocked(api.getMonitorOverview).mockResolvedValue({ ...overview, redis: null });
     renderPage();
     expect(await screen.findByText('暂时无法读取 Redis 运行指标。')).toBeInTheDocument();
+    expect(screen.getByText('Goroutine 数')).toBeInTheDocument();
+    expect(screen.getByText('GC 次数')).toBeInTheDocument();
     expect(screen.getByText('128 MB')).toBeInTheDocument();
   });
 

@@ -345,6 +345,39 @@ definitions:
       path:
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_entity.Frequency:
+    properties:
+      bucketStart:
+        type: string
+      requests:
+        type: integer
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.History:
+    properties:
+      from:
+        type: string
+      to:
+        type: string
+      visitorHistory:
+        items:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Visit'
+        type: array
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.Hotspot:
+    properties:
+      method:
+        type: string
+      p50Ms:
+        type: number
+      p95Ms:
+        type: number
+      p99Ms:
+        type: number
+      path:
+        type: string
+      requests:
+        type: integer
+    type: object
   github_com_evrone_go-clean-template_internal_entity.LoginLog:
     properties:
       id:
@@ -382,6 +415,31 @@ definitions:
         type: string
       updatedAt:
         type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.Overview:
+    properties:
+      capturedAt:
+        type: string
+      redis:
+        $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.RedisRuntime'
+      requests:
+        properties:
+          todayRequests:
+            type: integer
+          totalRequests:
+            type: integer
+          trackedApis:
+            type: integer
+        type: object
+      runtime:
+        $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Runtime'
+      visitors:
+        properties:
+          last24HoursVisitors:
+            type: integer
+          totalVisitors:
+            type: integer
+        type: object
     type: object
   ? github_com_evrone_go-clean-template_internal_entity.Page-github_com_evrone_go-clean-template_internal_controller_restapi_v1_response_Account
   : properties:
@@ -436,6 +494,25 @@ definitions:
       scopeType:
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_entity.RedisRuntime:
+    properties:
+      connectedClients:
+        type: integer
+      maxMemoryBytes:
+        type: integer
+      opsPerSecond:
+        type: integer
+      peakMemoryBytes:
+        type: integer
+      startedAt:
+        type: string
+      uptimeSeconds:
+        type: integer
+      usedMemoryBytes:
+        type: integer
+      version:
+        type: string
+    type: object
   github_com_evrone_go-clean-template_internal_entity.Role:
     properties:
       code:
@@ -464,6 +541,40 @@ definitions:
         type: string
       updatedAt:
         type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.Runtime:
+    properties:
+      availableProcessors:
+        type: integer
+      capturedAt:
+        type: string
+      gcCycles:
+        type: integer
+      goroutines:
+        type: integer
+      heapGoalBytes:
+        type: integer
+      heapUsedBytes:
+        type: integer
+      processCpuUsage:
+        type: number
+      stackBytes:
+        type: integer
+      systemCpuUsage:
+        type: number
+      systemLoadAverage:
+        type: number
+      uptimeSeconds:
+        type: integer
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.Visit:
+    properties:
+      bucketStart:
+        type: string
+      totalVisitors:
+        type: integer
+      visits:
+        type: integer
     type: object
   v1.CreateTask:
     properties:
@@ -897,6 +1008,205 @@ paths:
       summary: Select current organization
       tags:
       - user
+  /monitor/api-frequency:
+    get:
+      parameters:
+      - description: Current organization
+        in: header
+        name: X-Organization-Id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Frequency'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: 查看仪表盘 (apiFrequency)
+      tags:
+      - monitor
+  /monitor/api-frequency/hotspots:
+    get:
+      parameters:
+      - description: Current organization
+        in: header
+        name: X-Organization-Id
+        type: integer
+      - description: UTC bucket start (RFC 3339)
+        in: query
+        name: bucketStart
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Hotspot'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: 查看仪表盘 (hotspots)
+      tags:
+      - monitor
+  /monitor/history:
+    get:
+      parameters:
+      - description: Current organization
+        in: header
+        name: X-Organization-Id
+        type: integer
+      - default: 24
+        description: Window in hours, zero for all
+        in: query
+        name: hours
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.History'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: 查看访客趋势 (visitorHistory)
+      tags:
+      - monitor
+  /monitor/overview:
+    get:
+      parameters:
+      - description: Current organization
+        in: header
+        name: X-Organization-Id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Overview'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: 查看仪表盘 (overview)
+      tags:
+      - monitor
+  /monitor/runtime:
+    get:
+      parameters:
+      - description: Current organization
+        in: header
+        name: X-Organization-Id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Runtime'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: 查看仪表盘 (runtime)
+      tags:
+      - monitor
   /organization:
     delete:
       parameters:

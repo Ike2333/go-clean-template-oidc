@@ -12,10 +12,138 @@ package usecase_test
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	entity "github.com/evrone/go-clean-template/internal/entity"
 	gomock "go.uber.org/mock/gomock"
 )
+
+// MockMonitor is a mock of Monitor interface.
+type MockMonitor struct {
+	ctrl     *gomock.Controller
+	recorder *MockMonitorMockRecorder
+	isgomock struct{}
+}
+
+// MockMonitorMockRecorder is the mock recorder for MockMonitor.
+type MockMonitorMockRecorder struct {
+	mock *MockMonitor
+}
+
+// NewMockMonitor creates a new mock instance.
+func NewMockMonitor(ctrl *gomock.Controller) *MockMonitor {
+	mock := &MockMonitor{ctrl: ctrl}
+	mock.recorder = &MockMonitorMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockMonitor) EXPECT() *MockMonitorMockRecorder {
+	return m.recorder
+}
+
+// Archive mocks base method.
+func (m *MockMonitor) Archive(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Archive", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Archive indicates an expected call of Archive.
+func (mr *MockMonitorMockRecorder) Archive(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Archive", reflect.TypeOf((*MockMonitor)(nil).Archive), ctx)
+}
+
+// Frequency mocks base method.
+func (m *MockMonitor) Frequency(ctx context.Context) ([]entity.Frequency, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Frequency", ctx)
+	ret0, _ := ret[0].([]entity.Frequency)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Frequency indicates an expected call of Frequency.
+func (mr *MockMonitorMockRecorder) Frequency(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Frequency", reflect.TypeOf((*MockMonitor)(nil).Frequency), ctx)
+}
+
+// History mocks base method.
+func (m *MockMonitor) History(ctx context.Context, hours int) (*entity.History, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "History", ctx, hours)
+	ret0, _ := ret[0].(*entity.History)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// History indicates an expected call of History.
+func (mr *MockMonitorMockRecorder) History(ctx, hours any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "History", reflect.TypeOf((*MockMonitor)(nil).History), ctx, hours)
+}
+
+// Hotspots mocks base method.
+func (m *MockMonitor) Hotspots(ctx context.Context, start time.Time) ([]entity.Hotspot, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Hotspots", ctx, start)
+	ret0, _ := ret[0].([]entity.Hotspot)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Hotspots indicates an expected call of Hotspots.
+func (mr *MockMonitorMockRecorder) Hotspots(ctx, start any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hotspots", reflect.TypeOf((*MockMonitor)(nil).Hotspots), ctx, start)
+}
+
+// Overview mocks base method.
+func (m *MockMonitor) Overview(ctx context.Context, tracked int) (*entity.Overview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Overview", ctx, tracked)
+	ret0, _ := ret[0].(*entity.Overview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Overview indicates an expected call of Overview.
+func (mr *MockMonitorMockRecorder) Overview(ctx, tracked any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Overview", reflect.TypeOf((*MockMonitor)(nil).Overview), ctx, tracked)
+}
+
+// Record mocks base method.
+func (m *MockMonitor) Record(ctx context.Context, event entity.Sample) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Record", ctx, event)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Record indicates an expected call of Record.
+func (mr *MockMonitorMockRecorder) Record(ctx, event any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Record", reflect.TypeOf((*MockMonitor)(nil).Record), ctx, event)
+}
+
+// Runtime mocks base method.
+func (m *MockMonitor) Runtime(ctx context.Context) (*entity.Runtime, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Runtime", ctx)
+	ret0, _ := ret[0].(*entity.Runtime)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Runtime indicates an expected call of Runtime.
+func (mr *MockMonitorMockRecorder) Runtime(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Runtime", reflect.TypeOf((*MockMonitor)(nil).Runtime), ctx)
+}
 
 // MockRBAC is a mock of RBAC interface.
 type MockRBAC struct {

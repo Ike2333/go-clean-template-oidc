@@ -494,6 +494,321 @@
                 ]
             }
         },
+        "/monitor/api-frequency": {
+            "get": {
+                "tags": [
+                    "monitor"
+                ],
+                "summary": "查看仪表盘 (apiFrequency)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Current organization",
+                        "name": "X-Organization-Id",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Frequency"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/monitor/api-frequency/hotspots": {
+            "get": {
+                "tags": [
+                    "monitor"
+                ],
+                "summary": "查看仪表盘 (hotspots)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Current organization",
+                        "name": "X-Organization-Id",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "UTC bucket start (RFC 3339)",
+                        "name": "bucketStart",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Hotspot"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/monitor/history": {
+            "get": {
+                "tags": [
+                    "monitor"
+                ],
+                "summary": "查看访客趋势 (visitorHistory)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Current organization",
+                        "name": "X-Organization-Id",
+                        "in": "header"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 24,
+                        "description": "Window in hours, zero for all",
+                        "name": "hours",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.History"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/monitor/overview": {
+            "get": {
+                "tags": [
+                    "monitor"
+                ],
+                "summary": "查看仪表盘 (overview)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Current organization",
+                        "name": "X-Organization-Id",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Overview"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/monitor/runtime": {
+            "get": {
+                "tags": [
+                    "monitor"
+                ],
+                "summary": "查看仪表盘 (runtime)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Current organization",
+                        "name": "X-Organization-Id",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Runtime"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
         "/organization": {
             "get": {
                 "tags": [
@@ -3127,6 +3442,57 @@
                 }
             }
         },
+        "github_com_evrone_go-clean-template_internal_entity.Frequency": {
+            "type": "object",
+            "properties": {
+                "bucketStart": {
+                    "type": "string"
+                },
+                "requests": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.History": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "visitorHistory": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Visit"
+                    }
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.Hotspot": {
+            "type": "object",
+            "properties": {
+                "method": {
+                    "type": "string"
+                },
+                "p50Ms": {
+                    "type": "number"
+                },
+                "p95Ms": {
+                    "type": "number"
+                },
+                "p99Ms": {
+                    "type": "number"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "requests": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_evrone_go-clean-template_internal_entity.LoginLog": {
             "type": "object",
             "properties": {
@@ -3182,6 +3548,45 @@
                 },
                 "updatedAt": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.Overview": {
+            "type": "object",
+            "properties": {
+                "capturedAt": {
+                    "type": "string"
+                },
+                "redis": {
+                    "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.RedisRuntime"
+                },
+                "requests": {
+                    "type": "object",
+                    "properties": {
+                        "todayRequests": {
+                            "type": "integer"
+                        },
+                        "totalRequests": {
+                            "type": "integer"
+                        },
+                        "trackedApis": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "runtime": {
+                    "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.Runtime"
+                },
+                "visitors": {
+                    "type": "object",
+                    "properties": {
+                        "last24HoursVisitors": {
+                            "type": "integer"
+                        },
+                        "totalVisitors": {
+                            "type": "integer"
+                        }
+                    }
                 }
             }
         },
@@ -3267,6 +3672,35 @@
                 }
             }
         },
+        "github_com_evrone_go-clean-template_internal_entity.RedisRuntime": {
+            "type": "object",
+            "properties": {
+                "connectedClients": {
+                    "type": "integer"
+                },
+                "maxMemoryBytes": {
+                    "type": "integer"
+                },
+                "opsPerSecond": {
+                    "type": "integer"
+                },
+                "peakMemoryBytes": {
+                    "type": "integer"
+                },
+                "startedAt": {
+                    "type": "string"
+                },
+                "uptimeSeconds": {
+                    "type": "integer"
+                },
+                "usedMemoryBytes": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_evrone_go-clean-template_internal_entity.Role": {
             "type": "object",
             "properties": {
@@ -3308,6 +3742,58 @@
                 },
                 "updatedAt": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.Runtime": {
+            "type": "object",
+            "properties": {
+                "availableProcessors": {
+                    "type": "integer"
+                },
+                "capturedAt": {
+                    "type": "string"
+                },
+                "gcCycles": {
+                    "type": "integer"
+                },
+                "goroutines": {
+                    "type": "integer"
+                },
+                "heapGoalBytes": {
+                    "type": "integer"
+                },
+                "heapUsedBytes": {
+                    "type": "integer"
+                },
+                "processCpuUsage": {
+                    "type": "number"
+                },
+                "stackBytes": {
+                    "type": "integer"
+                },
+                "systemCpuUsage": {
+                    "type": "number"
+                },
+                "systemLoadAverage": {
+                    "type": "number"
+                },
+                "uptimeSeconds": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.Visit": {
+            "type": "object",
+            "properties": {
+                "bucketStart": {
+                    "type": "string"
+                },
+                "totalVisitors": {
+                    "type": "integer"
+                },
+                "visits": {
+                    "type": "integer"
                 }
             }
         },

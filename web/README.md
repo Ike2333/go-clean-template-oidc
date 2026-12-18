@@ -74,7 +74,7 @@ Vite 已配置开发代理，浏览器请求保持同源，Cookie 的 `Path=/v1/
 | --- | --- | --- |
 | `/login` | 登录 | `POST /v1/auth/login`、`GET /v1/me` |
 | `/register` | 注册（登录后可先使用概览与资料） | `POST /v1/auth/register` |
-| `/` | 仪表盘：访客趋势、API 频次、JVM 与 Redis 运行指标 | `GET /v1/monitor/overview`、`GET /v1/monitor/history`、`GET /v1/monitor/api-frequency` |
+| `/` | 仪表盘：访客趋势、API 频次、Go 与 Redis 运行指标 | `GET /v1/monitor/overview`、`GET /v1/monitor/history`、`GET /v1/monitor/api-frequency` |
 | `/profile` | 个人资料与修改密码 | `GET /v1/me`、`PUT /v1/me`、`POST /v1/me`、`POST /v1/me/avatar/presign`、`POST /v1/me/avatar/confirm`、`DELETE /v1/me/avatar` |
 | `/organization` | 当前组织基本信息（名称、Logo、简介，按 `organization:modify` 展示编辑入口） | `GET /v1/me`、`PUT /v1/organization/{id}`、`POST /v1/organization/{id}/logo`、`POST /v1/organization/{id}/logo/confirm`、`DELETE /v1/organization/{id}/logo` |
 | `/organizations` | 组织树结构、名称与启停状态 | `GET/POST /v1/organization`、`GET /v1/organization/tree`、`PUT /v1/organization/{id}`、`PATCH /v1/organization/{id}/status`、`DELETE /v1/organization` |

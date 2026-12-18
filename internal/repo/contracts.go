@@ -3,6 +3,7 @@ package repo
 
 import (
 	"context"
+	"time"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 )
@@ -10,6 +11,20 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=../usecase/mocks_repo_test.go -package=usecase_test
 
 type (
+	MonitorRepo interface {
+		VisitorRepo
+		Record(ctx context.Context, event entity.Sample) error
+		Window(ctx context.Context, to time.Time) (*entity.Window, error)
+		Counters(ctx context.Context, now time.Time) (*entity.Overview, error)
+		Frequency(ctx context.Context, now time.Time) ([]entity.Frequency, error)
+		Hotspots(ctx context.Context, start time.Time) ([]entity.Hotspot, error)
+	}
+
+	VisitorRepo interface {
+		Archive(ctx context.Context, hours []entity.Visit) error
+		Hours(ctx context.Context, from, to time.Time) ([]entity.Visit, error)
+	}
+
 	RBACRepo interface {
 		Directory(ctx context.Context) (*entity.Directory, error)
 		Account(ctx context.Context, id int64) (*entity.Account, error)

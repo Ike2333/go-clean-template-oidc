@@ -3,6 +3,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 )
@@ -10,6 +11,16 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=./mocks_usecase_test.go -package=usecase_test
 
 type (
+	Monitor interface {
+		Record(ctx context.Context, event entity.Sample) error
+		Archive(ctx context.Context) error
+		History(ctx context.Context, hours int) (*entity.History, error)
+		Overview(ctx context.Context, tracked int) (*entity.Overview, error)
+		Runtime(ctx context.Context) (*entity.Runtime, error)
+		Frequency(ctx context.Context) ([]entity.Frequency, error)
+		Hotspots(ctx context.Context, start time.Time) ([]entity.Hotspot, error)
+	}
+
 	RBAC interface {
 		Authorize(ctx context.Context, actor entity.Actor) (*entity.Access, error)
 		Users(ctx context.Context, a *entity.Access, q *entity.Query) (*entity.Page[entity.Account], error)

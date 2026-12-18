@@ -173,14 +173,14 @@ export default function MonitorPage() {
         <MetricCard
           label='进程 CPU'
           value={runtime ? formatPercent(runtime.processCpuUsage) : '—'}
-          caption={runtime ? `系统 ${formatPercent(runtime.systemCpuUsage)}` : 'Actuator 运行时指标'}
+          caption={runtime ? `系统 ${formatPercent(runtime.systemCpuUsage)}` : 'Go 进程指标'}
           icon={<SpeedOutlined />}
           tone={runtime && runtime.processCpuUsage > 0.8 ? 'error' : 'success'}
         />
         <MetricCard
           label='堆内存'
           value={runtime ? formatBytes(runtime.heapUsedBytes) : '—'}
-          caption={runtime ? `上限 ${formatBytes(runtime.heapMaxBytes)}` : 'JVM 运行时'}
+          caption={runtime ? `下一次 GC 目标 ${formatBytes(runtime.heapGoalBytes)}` : 'Go 运行时'}
           icon={<MemoryOutlined />}
           tone='warning'
         />
@@ -215,7 +215,7 @@ export default function MonitorPage() {
         </SectionCard>}
         {showOverview && <SectionCard
           title='后端运行时'
-          description='来自 spring-boot-actuator 的 JVM / 进程指标'
+          description='Go 运行时与主机负载，堆内存按下一次 GC 目标计算。'
           action={
             <Chip
               label={runtime ? '运行中' : '加载中'}

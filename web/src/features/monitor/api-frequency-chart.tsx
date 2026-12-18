@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, usePlotArea, useXAxisInverseDataSnapScale, XAxis, YAxis } from 'recharts';
 import { getApiHotspots } from '../../lib/api';
@@ -14,7 +14,7 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
   const active = buckets?.find((bucket) => bucket.bucketStart === selected);
   const hotspots = useQuery({
     queryKey: ['monitor', 'api-hotspots', active?.bucketStart],
-    queryFn: active ? () => getApiHotspots(active.bucketStart) : undefined,
+    queryFn: active ? () => getApiHotspots(active.bucketStart) : skipToken,
     enabled: Boolean(active),
   });
 

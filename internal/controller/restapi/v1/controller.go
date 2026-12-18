@@ -8,10 +8,12 @@ import (
 
 // V1 -.
 type V1 struct {
-	rb usecase.RBAC
-	t  usecase.Translation
-	u  usecase.User
-	tk usecase.Task
-	l  logger.Interface
-	v  *validator.Validate
+	monitor usecase.Monitor
+	tracked int
+	rb      usecase.RBAC
+	t       usecase.Translation
+	u       usecase.User
+	tk      usecase.Task
+	l       logger.Interface
+	v       *validator.Validate
 }

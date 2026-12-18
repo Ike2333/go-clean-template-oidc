@@ -47,11 +47,13 @@ The service exposes the following domains.
 - **Task Management** — CRUD operations with status transitions (todo, in_progress, done)
 - **Translation** — text translation with history tracking
 - **Access management** — RBAC, REST
+- **Monitoring** — authentication activity, request rates, latency and runtime statistics
 
 ## Content
 
 - [Domains](#domains)
   - [Access management](#access-management)
+  - [Monitoring](#monitoring)
 - [Quick start](#quick-start)
 - [Observability](#observability)
 - [Project structure](#project-structure)
@@ -60,7 +62,7 @@ The service exposes the following domains.
 
 ## Domains
 
-All three domains share the same use cases across REST and gRPC.
+User, task and translation operations share use cases across REST and gRPC. The administration console uses REST.
 
 ### User Authentication
 
@@ -122,6 +124,18 @@ Both task lists and translation history accept `limit` (default `10`) and `offse
 | Login logs | `GET/DELETE /v1/login-log` |
 
 Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warning for the temporary password. It rotates on restart until you change it.
+
+### Monitoring
+
+| Grant in the global organization | REST |
+|---|---|
+| `monitor:query` | `GET /v1/monitor/overview`, `GET /v1/monitor/runtime` |
+| `monitor:query` | `GET /v1/monitor/api-frequency`, `GET /v1/monitor/api-frequency/hotspots?bucketStart=<RFC3339>` |
+| `monitor:visitor-history` | `GET /v1/monitor/history?hours=24` |
+
+Each successful REST login or refresh counts as one visit. Redis holds 48 hours of UTC counters. On startup and five minutes after each hour the service archives completed hours to PostgreSQL. Longer windows merge live and archived data into up to 12 points. Use `hours=0` for all retained history.
+
+Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
 
 ## Quick start
 
