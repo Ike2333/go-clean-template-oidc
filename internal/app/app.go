@@ -12,11 +12,14 @@ import (
 	"github.com/evrone/go-clean-template/internal/controller/grpc"
 	grpcmw "github.com/evrone/go-clean-template/internal/controller/grpc/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
+	restv1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
+	rbacRepo "github.com/evrone/go-clean-template/internal/repo/persistent/rbac"
 	persistTaskRepo "github.com/evrone/go-clean-template/internal/repo/persistent/task"
 	persistTranslationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 	persistUserRepo "github.com/evrone/go-clean-template/internal/repo/persistent/user"
 	"github.com/evrone/go-clean-template/internal/repo/webapi"
 	"github.com/evrone/go-clean-template/internal/usecase"
+	"github.com/evrone/go-clean-template/internal/usecase/rbac"
 	"github.com/evrone/go-clean-template/internal/usecase/task"
 	"github.com/evrone/go-clean-template/internal/usecase/translation"
 	"github.com/evrone/go-clean-template/internal/usecase/user"
@@ -31,6 +34,7 @@ import (
 )
 
 type useCases struct {
+	rbac        usecase.RBAC
 	translation usecase.Translation
 	user        usecase.User
 	task        usecase.Task
@@ -47,6 +51,7 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string) 
 	userRepo := persistUserRepo.New(pg)
 
 	return useCases{
+		rbac:        rbac.New(rbacRepo.New(pg), restv1.Permissions()),
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
 		translation: translation.New(translationRepo, webapi.New(proxy)),
@@ -147,6 +152,16 @@ func Run(cfg *config.Config) {
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
 	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy)
+
+	password, err := uc.rbac.Initialize(ctx)
+	if err != nil {
+		l.Fatal(fmt.Errorf("app - Run - RBAC.Initialize: %w", err))
+	}
+
+	if password != "" {
+		l.Warn("Initialized admin user [admin]. Temporary password: [%s]", password)
+	}
+
 	s := initServers(cfg, uc, jwtManager, l)
 	s.startServers()
 	s.waitForShutdown(l)

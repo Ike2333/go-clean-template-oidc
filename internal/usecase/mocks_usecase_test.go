@@ -17,6 +17,45 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockRBAC is a mock of RBAC interface.
+type MockRBAC struct {
+	ctrl     *gomock.Controller
+	recorder *MockRBACMockRecorder
+	isgomock struct{}
+}
+
+// MockRBACMockRecorder is the mock recorder for MockRBAC.
+type MockRBACMockRecorder struct {
+	mock *MockRBAC
+}
+
+// NewMockRBAC creates a new mock instance.
+func NewMockRBAC(ctrl *gomock.Controller) *MockRBAC {
+	mock := &MockRBAC{ctrl: ctrl}
+	mock.recorder = &MockRBACMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockRBAC) EXPECT() *MockRBACMockRecorder {
+	return m.recorder
+}
+
+// Initialize mocks base method.
+func (m *MockRBAC) Initialize(ctx context.Context) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Initialize", ctx)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Initialize indicates an expected call of Initialize.
+func (mr *MockRBACMockRecorder) Initialize(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Initialize", reflect.TypeOf((*MockRBAC)(nil).Initialize), ctx)
+}
+
 // MockTranslation is a mock of Translation interface.
 type MockTranslation struct {
 	ctrl     *gomock.Controller

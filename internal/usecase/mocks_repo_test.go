@@ -18,6 +18,45 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockRBACRepo is a mock of RBACRepo interface.
+type MockRBACRepo struct {
+	ctrl     *gomock.Controller
+	recorder *MockRBACRepoMockRecorder
+	isgomock struct{}
+}
+
+// MockRBACRepoMockRecorder is the mock recorder for MockRBACRepo.
+type MockRBACRepoMockRecorder struct {
+	mock *MockRBACRepo
+}
+
+// NewMockRBACRepo creates a new mock instance.
+func NewMockRBACRepo(ctrl *gomock.Controller) *MockRBACRepo {
+	mock := &MockRBACRepo{ctrl: ctrl}
+	mock.recorder = &MockRBACRepoMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockRBACRepo) EXPECT() *MockRBACRepoMockRecorder {
+	return m.recorder
+}
+
+// Initialize mocks base method.
+func (m *MockRBACRepo) Initialize(ctx context.Context, hash string, codes []string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Initialize", ctx, hash, codes)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Initialize indicates an expected call of Initialize.
+func (mr *MockRBACRepoMockRecorder) Initialize(ctx, hash, codes any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Initialize", reflect.TypeOf((*MockRBACRepo)(nil).Initialize), ctx, hash, codes)
+}
+
 // MockTranslationRepo is a mock of TranslationRepo interface.
 type MockTranslationRepo struct {
 	ctrl     *gomock.Controller

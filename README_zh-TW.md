@@ -115,6 +115,8 @@
 | 權限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
 | 登入紀錄 | `GET/DELETE /v1/login-log` |
 
+啟動時同步 `global`、`role_admin` 和 `admin`。暫時密碼會顯示在啟動警告中，修改密碼前每次重新啟動都會重新產生。
+
 ## 快速開始
 
 ### 本機開發

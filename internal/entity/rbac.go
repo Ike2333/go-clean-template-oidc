@@ -1,6 +1,10 @@
 package entity
 
 const (
+	AdminUsername = "admin"
+	AdminRole     = "role_admin"
+	GlobalCode    = "global"
+
 	RoleScope       = "ROLE"
 	PrivilegedScope = "PRIVILEGED"
 )

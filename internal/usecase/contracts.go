@@ -10,6 +10,10 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=./mocks_usecase_test.go -package=usecase_test
 
 type (
+	RBAC interface {
+		Initialize(ctx context.Context) (string, error)
+	}
+
 	// Translation -.
 	Translation interface {
 		Translate(ctx context.Context, userID int64, t entity.Translation) (entity.Translation, error)

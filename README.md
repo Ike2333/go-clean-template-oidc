@@ -115,6 +115,8 @@ Both task lists and translation history accept `limit` (default `10`) and `offse
 | Permissions | `GET /v1/permission`, `GET /v1/permission/{id}` |
 | Login logs | `GET/DELETE /v1/login-log` |
 
+Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warning for the temporary password. It rotates on restart until you change it.
+
 ## Quick start
 
 ### Local development

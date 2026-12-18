@@ -111,6 +111,8 @@ CRUD 操作，支持状态状态机。
 | 权限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
 | 登录日志 | `GET/DELETE /v1/login-log` |
 
+启动时同步 `global`、`role_admin` 和 `admin`。临时密码会打印在启动警告中，修改密码前每次重启都会重新生成。
+
 ## Quick start
 
 ### Local development

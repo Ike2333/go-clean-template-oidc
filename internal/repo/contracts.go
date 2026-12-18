@@ -10,6 +10,10 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=../usecase/mocks_repo_test.go -package=usecase_test
 
 type (
+	RBACRepo interface {
+		Initialize(ctx context.Context, hash string, codes []string) (bool, error)
+	}
+
 	// TranslationRepo -.
 	TranslationRepo interface {
 		Store(ctx context.Context, userID int64, t entity.Translation) error
