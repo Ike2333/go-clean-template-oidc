@@ -11,7 +11,10 @@ import (
 // All returns all GORM models ordered so parent tables precede foreign-key dependents.
 func All() []any {
 	return []any{
-		&User{},
+		&APIPermission{},
+		&SysOrganization{},
+		&SysRole{},
+		&SysUser{},
 		&Task{},
 		&History{},
 	}

@@ -36,7 +36,7 @@ func TestTaskCreate(t *testing.T) {
 		uc, mockRepo := newTaskUseCase(t)
 		mockRepo.EXPECT().Store(gomock.Any(), gomock.Any()).Return(nil)
 
-		t2, err := uc.Create(context.Background(), "user-id-123", "My Task", "Task description")
+		t2, err := uc.Create(context.Background(), _testUserID, "My Task", "Task description")
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, t2.ID)
@@ -50,7 +50,7 @@ func TestTaskGet(t *testing.T) {
 
 	expectedTask := entity.Task{
 		ID:     "task-id-123",
-		UserID: "user-id-123",
+		UserID: _testUserID,
 		Title:  "My Task",
 		Status: entity.TaskStatusTodo,
 	}
@@ -59,9 +59,9 @@ func TestTaskGet(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-123").Return(expectedTask, nil)
+		mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-123").Return(expectedTask, nil)
 
-		t2, err := uc.Get(context.Background(), "user-id-123", "task-id-123")
+		t2, err := uc.Get(context.Background(), _testUserID, "task-id-123")
 
 		require.NoError(t, err)
 		assert.Equal(t, expectedTask, t2)
@@ -71,9 +71,9 @@ func TestTaskGet(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "missing-id").Return(entity.Task{}, entity.ErrTaskNotFound)
+		mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "missing-id").Return(entity.Task{}, entity.ErrTaskNotFound)
 
-		_, err := uc.Get(context.Background(), "user-id-123", "missing-id")
+		_, err := uc.Get(context.Background(), _testUserID, "missing-id")
 
 		require.ErrorIs(t, err, entity.ErrTaskNotFound)
 	})
@@ -82,16 +82,16 @@ func TestTaskGet(t *testing.T) {
 func TestTaskList(t *testing.T) {
 	t.Parallel()
 
-	task1 := entity.Task{ID: "task-1", UserID: "user-id-123", Title: "Task 1", Status: entity.TaskStatusTodo}
-	task2 := entity.Task{ID: "task-2", UserID: "user-id-123", Title: "Task 2", Status: entity.TaskStatusInProgress}
+	task1 := entity.Task{ID: "task-1", UserID: _testUserID, Title: "Task 1", Status: entity.TaskStatusTodo}
+	task2 := entity.Task{ID: "task-2", UserID: _testUserID, Title: "Task 2", Status: entity.TaskStatusInProgress}
 
 	t.Run("list success", func(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().List(gomock.Any(), "user-id-123", repo.TaskFilter{Limit: 10}).Return([]entity.Task{task1, task2}, 2, nil)
+		mockRepo.EXPECT().List(gomock.Any(), _testUserID, repo.TaskFilter{Limit: 10}).Return([]entity.Task{task1, task2}, 2, nil)
 
-		tasks, total, err := uc.List(context.Background(), "user-id-123", nil, 10, 0)
+		tasks, total, err := uc.List(context.Background(), _testUserID, nil, 10, 0)
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, total)
@@ -102,13 +102,13 @@ func TestTaskList(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().List(gomock.Any(), "user-id-123", repo.TaskFilter{
+		mockRepo.EXPECT().List(gomock.Any(), _testUserID, repo.TaskFilter{
 			Status: nil,
 			Limit:  10,
 			Offset: 0,
 		}).Return([]entity.Task{task1, task2}, 2, nil)
 
-		tasks, total, err := uc.List(context.Background(), "user-id-123", nil, 0, -1)
+		tasks, total, err := uc.List(context.Background(), _testUserID, nil, 0, -1)
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, total)
@@ -121,13 +121,13 @@ func TestTaskListFilteredPage(t *testing.T) {
 
 	status := entity.TaskStatusDone
 	filter := repo.TaskFilter{Status: &status, Limit: 1, Offset: 2}
-	want := entity.Task{ID: "task-3", UserID: "user-1", Status: status}
+	want := entity.Task{ID: "task-3", UserID: _testUserID, Status: status}
 	uc, mockRepo := newTaskUseCase(t)
 	mockRepo.EXPECT().List(gomock.Any(), want.UserID, filter).Return([]entity.Task{want}, 4, nil)
 
 	tasks, total, err := uc.List(t.Context(), want.UserID, &status, 1, 2)
 	if err != nil || total != 4 || len(tasks) != 1 || tasks[0] != want {
-		t.Errorf("List(%q, %s, 1, 2) = (%v, %d, %v), want ([%v], 4, nil)", want.UserID, status, tasks, total, err, want)
+		t.Errorf("List(%d, %s, 1, 2) = (%v, %d, %v), want ([%v], 4, nil)", want.UserID, status, tasks, total, err, want)
 	}
 }
 
@@ -141,15 +141,15 @@ func TestTaskUpdate(t *testing.T) {
 
 		existingTask := entity.Task{
 			ID:     "task-id-123",
-			UserID: "user-id-123",
+			UserID: _testUserID,
 			Title:  "Old Title",
 			Status: entity.TaskStatusTodo,
 		}
 
-		mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-123").Return(existingTask, nil)
+		mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-123").Return(existingTask, nil)
 		mockRepo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
 
-		updated, err := uc.Update(context.Background(), "user-id-123", "task-id-123", "New Title", "New description")
+		updated, err := uc.Update(context.Background(), _testUserID, "task-id-123", "New Title", "New description")
 
 		require.NoError(t, err)
 		assert.Equal(t, "New Title", updated.Title)
@@ -166,15 +166,15 @@ func TestTaskTransition(t *testing.T) {
 
 		todoTask := entity.Task{
 			ID:     "task-id-123",
-			UserID: "user-id-123",
+			UserID: _testUserID,
 			Title:  "My Task",
 			Status: entity.TaskStatusTodo,
 		}
 
-		mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-123").Return(todoTask, nil)
+		mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-123").Return(todoTask, nil)
 		mockRepo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
 
-		updated, err := uc.Transition(context.Background(), "user-id-123", "task-id-123", entity.TaskStatusInProgress)
+		updated, err := uc.Transition(context.Background(), _testUserID, "task-id-123", entity.TaskStatusInProgress)
 
 		require.NoError(t, err)
 		assert.Equal(t, entity.TaskStatusInProgress, updated.Status)
@@ -187,14 +187,14 @@ func TestTaskTransition(t *testing.T) {
 
 		doneTask := entity.Task{
 			ID:     "task-id-456",
-			UserID: "user-id-123",
+			UserID: _testUserID,
 			Title:  "Done Task",
 			Status: entity.TaskStatusDone,
 		}
 
-		mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-456").Return(doneTask, nil)
+		mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-456").Return(doneTask, nil)
 
-		_, err := uc.Transition(context.Background(), "user-id-123", "task-id-456", entity.TaskStatusTodo)
+		_, err := uc.Transition(context.Background(), _testUserID, "task-id-456", entity.TaskStatusTodo)
 
 		require.ErrorIs(t, err, entity.ErrInvalidTransition)
 	})
@@ -207,9 +207,9 @@ func TestTaskDelete(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().Delete(gomock.Any(), "user-id-123", "task-id-123").Return(nil)
+		mockRepo.EXPECT().Delete(gomock.Any(), _testUserID, "task-id-123").Return(nil)
 
-		err := uc.Delete(context.Background(), "user-id-123", "task-id-123")
+		err := uc.Delete(context.Background(), _testUserID, "task-id-123")
 
 		require.NoError(t, err)
 	})
@@ -218,9 +218,9 @@ func TestTaskDelete(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().Delete(gomock.Any(), "user-id-123", "missing-id").Return(entity.ErrTaskNotFound)
+		mockRepo.EXPECT().Delete(gomock.Any(), _testUserID, "missing-id").Return(entity.ErrTaskNotFound)
 
-		err := uc.Delete(context.Background(), "user-id-123", "missing-id")
+		err := uc.Delete(context.Background(), _testUserID, "missing-id")
 
 		require.ErrorIs(t, err, entity.ErrTaskNotFound)
 	})
@@ -233,7 +233,7 @@ func TestTaskCreate_RepoError(t *testing.T) {
 
 	mockRepo.EXPECT().Store(gomock.Any(), gomock.Any()).Return(errRepoGeneric)
 
-	_, err := uc.Create(context.Background(), "user-id-123", "title", "desc")
+	_, err := uc.Create(context.Background(), _testUserID, "title", "desc")
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errRepoGeneric)
@@ -244,9 +244,9 @@ func TestTaskGet_Forbidden(t *testing.T) {
 
 	uc, mockRepo := newTaskUseCase(t)
 
-	mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-999").Return(entity.Task{}, entity.ErrTaskForbidden)
+	mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-999").Return(entity.Task{}, entity.ErrTaskForbidden)
 
-	_, err := uc.Get(context.Background(), "user-id-123", "task-id-999")
+	_, err := uc.Get(context.Background(), _testUserID, "task-id-999")
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, entity.ErrTaskForbidden)
@@ -259,15 +259,15 @@ func TestTaskUpdate_RepoError(t *testing.T) {
 
 	existing := entity.Task{
 		ID:     "task-id-123",
-		UserID: "user-id-123",
+		UserID: _testUserID,
 		Title:  "Old Title",
 		Status: entity.TaskStatusTodo,
 	}
 
-	mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-123").Return(existing, nil)
+	mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-123").Return(existing, nil)
 	mockRepo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(errRepoGeneric)
 
-	_, err := uc.Update(context.Background(), "user-id-123", "task-id-123", "New Title", "desc")
+	_, err := uc.Update(context.Background(), _testUserID, "task-id-123", "New Title", "desc")
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errRepoGeneric)
@@ -278,9 +278,9 @@ func TestTaskUpdate_NotFound(t *testing.T) {
 
 	uc, mockRepo := newTaskUseCase(t)
 
-	mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "missing-id").Return(entity.Task{}, entity.ErrTaskNotFound)
+	mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "missing-id").Return(entity.Task{}, entity.ErrTaskNotFound)
 
-	_, err := uc.Update(context.Background(), "user-id-123", "missing-id", "title", "desc")
+	_, err := uc.Update(context.Background(), _testUserID, "missing-id", "title", "desc")
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, entity.ErrTaskNotFound)
@@ -293,15 +293,15 @@ func TestTaskTransition_UpdateError(t *testing.T) {
 
 	todoTask := entity.Task{
 		ID:     "task-id-123",
-		UserID: "user-id-123",
+		UserID: _testUserID,
 		Title:  "My Task",
 		Status: entity.TaskStatusTodo,
 	}
 
-	mockRepo.EXPECT().GetByID(gomock.Any(), "user-id-123", "task-id-123").Return(todoTask, nil)
+	mockRepo.EXPECT().GetByID(gomock.Any(), _testUserID, "task-id-123").Return(todoTask, nil)
 	mockRepo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(errRepoGeneric)
 
-	_, err := uc.Transition(context.Background(), "user-id-123", "task-id-123", entity.TaskStatusInProgress)
+	_, err := uc.Transition(context.Background(), _testUserID, "task-id-123", entity.TaskStatusInProgress)
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errRepoGeneric)
@@ -312,9 +312,9 @@ func TestTaskDelete_GenericError(t *testing.T) {
 
 	uc, mockRepo := newTaskUseCase(t)
 
-	mockRepo.EXPECT().Delete(gomock.Any(), "user-id-123", "task-id-123").Return(errRepoGeneric)
+	mockRepo.EXPECT().Delete(gomock.Any(), _testUserID, "task-id-123").Return(errRepoGeneric)
 
-	err := uc.Delete(context.Background(), "user-id-123", "task-id-123")
+	err := uc.Delete(context.Background(), _testUserID, "task-id-123")
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errRepoGeneric)
@@ -326,10 +326,10 @@ func TestTaskList_RepoError(t *testing.T) {
 	uc, mockRepo := newTaskUseCase(t)
 
 	mockRepo.EXPECT().
-		List(gomock.Any(), "user-id-123", repo.TaskFilter{Limit: 10}).
+		List(gomock.Any(), _testUserID, repo.TaskFilter{Limit: 10}).
 		Return(nil, 0, errRepoGeneric)
 
-	_, _, err := uc.List(context.Background(), "user-id-123", nil, 10, 0)
+	_, _, err := uc.List(context.Background(), _testUserID, nil, 10, 0)
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errRepoGeneric)
@@ -341,10 +341,10 @@ func TestTaskTransition_NotFound(t *testing.T) {
 	uc, mockRepo := newTaskUseCase(t)
 
 	mockRepo.EXPECT().
-		GetByID(gomock.Any(), "user-id-123", "task-id-123").
+		GetByID(gomock.Any(), _testUserID, "task-id-123").
 		Return(entity.Task{}, entity.ErrTaskNotFound)
 
-	_, err := uc.Transition(context.Background(), "user-id-123", "task-id-123", entity.TaskStatusInProgress)
+	_, err := uc.Transition(context.Background(), _testUserID, "task-id-123", entity.TaskStatusInProgress)
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, entity.ErrTaskNotFound)

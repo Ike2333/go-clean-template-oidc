@@ -2,6 +2,7 @@ package response
 
 import (
 	"math"
+	"strconv"
 
 	v1 "github.com/evrone/go-clean-template/docs/proto/v1"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -11,7 +12,7 @@ import (
 func NewTaskResponse(task *entity.Task) *v1.TaskResponse {
 	return &v1.TaskResponse{
 		Id:          task.ID,
-		UserId:      task.UserID,
+		UserId:      strconv.FormatInt(task.UserID, 10),
 		Title:       task.Title,
 		Description: task.Description,
 		Status:      string(task.Status),

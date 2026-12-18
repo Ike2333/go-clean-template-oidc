@@ -39,7 +39,7 @@ func endSpan(span trace.Span, err error) {
 func (r *tracedRepo) Store(ctx context.Context, task *entity.Task) error {
 	ctx, span := startSpan(
 		ctx, "TaskRepo.Store",
-		attribute.String("user.id", task.UserID),
+		attribute.Int64("user.id", task.UserID),
 		attribute.String("task.id", task.ID),
 	)
 
@@ -49,10 +49,10 @@ func (r *tracedRepo) Store(ctx context.Context, task *entity.Task) error {
 	return err
 }
 
-func (r *tracedRepo) GetByID(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (r *tracedRepo) GetByID(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	ctx, span := startSpan(
 		ctx, "TaskRepo.GetByID",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 	)
 
@@ -62,9 +62,9 @@ func (r *tracedRepo) GetByID(ctx context.Context, userID, taskID string) (entity
 	return result, err
 }
 
-func (r *tracedRepo) List(ctx context.Context, userID string, filter repo.TaskFilter) ([]entity.Task, int, error) {
+func (r *tracedRepo) List(ctx context.Context, userID int64, filter repo.TaskFilter) ([]entity.Task, int, error) {
 	attrs := []attribute.KeyValue{
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.Int("task.limit", filter.Limit),
 		attribute.Int("task.offset", filter.Offset),
 	}
@@ -83,7 +83,7 @@ func (r *tracedRepo) List(ctx context.Context, userID string, filter repo.TaskFi
 func (r *tracedRepo) Update(ctx context.Context, task *entity.Task) error {
 	ctx, span := startSpan(
 		ctx, "TaskRepo.Update",
-		attribute.String("user.id", task.UserID),
+		attribute.Int64("user.id", task.UserID),
 		attribute.String("task.id", task.ID),
 	)
 
@@ -93,10 +93,10 @@ func (r *tracedRepo) Update(ctx context.Context, task *entity.Task) error {
 	return err
 }
 
-func (r *tracedRepo) Delete(ctx context.Context, userID, taskID string) error {
+func (r *tracedRepo) Delete(ctx context.Context, userID int64, taskID string) error {
 	ctx, span := startSpan(
 		ctx, "TaskRepo.Delete",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 	)
 

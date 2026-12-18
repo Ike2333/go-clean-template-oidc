@@ -15,8 +15,6 @@ type (
 		Log     log
 		PG      pg
 		GRPC    grpc
-		RMQ     rmq
-		NATS    nats
 		JWT     jwt
 		Metrics metrics
 		Swagger swagger
@@ -49,19 +47,6 @@ type (
 	// GRPC -.
 	grpc struct {
 		Port string `env:"GRPC_PORT" envDefault:"8081"`
-	}
-
-	// RMQ -.
-	rmq struct {
-		ServerExchange string `env:"RMQ_RPC_SERVER" envDefault:"rpc_server"`
-		ClientExchange string `env:"RMQ_RPC_CLIENT" envDefault:"rpc_client"`
-		URL            string `env:"RMQ_URL" envDefault:"amqp://guest:guest@localhost:5672/"`
-	}
-
-	// NATS -.
-	nats struct {
-		ServerExchange string `env:"NATS_RPC_SERVER" envDefault:"rpc_server"`
-		URL            string `env:"NATS_URL" envDefault:"nats://guest:guest@localhost:4222/"`
 	}
 
 	// JWT -.

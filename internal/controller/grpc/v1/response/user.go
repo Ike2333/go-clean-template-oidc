@@ -1,6 +1,8 @@
 package response
 
 import (
+	"strconv"
+
 	v1 "github.com/evrone/go-clean-template/docs/proto/v1"
 	"github.com/evrone/go-clean-template/internal/entity"
 )
@@ -8,7 +10,7 @@ import (
 // NewRegisterResponse -.
 func NewRegisterResponse(user *entity.User) *v1.RegisterResponse {
 	return &v1.RegisterResponse{
-		Id:        user.ID,
+		Id:        strconv.FormatInt(user.ID, 10),
 		Username:  user.Username,
 		Email:     user.Email,
 		CreatedAt: user.CreatedAt.Format("2006-01-02T15:04:05Z"),
@@ -19,7 +21,7 @@ func NewRegisterResponse(user *entity.User) *v1.RegisterResponse {
 // NewGetProfileResponse -.
 func NewGetProfileResponse(user *entity.User) *v1.GetProfileResponse {
 	return &v1.GetProfileResponse{
-		Id:        user.ID,
+		Id:        strconv.FormatInt(user.ID, 10),
 		Username:  user.Username,
 		Email:     user.Email,
 		CreatedAt: user.CreatedAt.Format("2006-01-02T15:04:05Z"),

@@ -36,12 +36,8 @@ Using the principles of Robert Martin (aka Uncle Bob).
 [Go-clean-template](https://evrone.com/go-clean-template?utm_source=github&utm_campaign=go-clean-template) is created &
 supported by [Evrone](https://evrone.com/?utm_source=github&utm_campaign=go-clean-template).
 
-This template implements four types of servers:
+The service exposes REST and gRPC APIs.
 
-- AMQP RPC (based on RabbitMQ as [transport](https://github.com/rabbitmq/amqp091-go)
-  and [Request-Reply pattern](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html))
-- MQ RPC (based on NATS as [transport](https://github.com/nats-io/nats.go)
-  and [Request-Reply pattern](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html))
 - gRPC ([gRPC](https://grpc.io/) framework based on protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) framework)
 
@@ -50,8 +46,6 @@ The template includes three domains to demonstrate multi-service architecture:
 - **User Authentication** — registration, login, JWT-based authorization
 - **Task Management** — CRUD operations with status transitions (todo, in_progress, done)
 - **Translation** — text translation with history tracking
-
-All domains are available across all four transports (REST, gRPC, AMQP RPC, NATS RPC).
 
 ## Content
 
@@ -64,7 +58,7 @@ All domains are available across all four transports (REST, gRPC, AMQP RPC, NATS
 
 ## Domains
 
-The template includes three fully implemented domains, each available across all four transports (REST, gRPC, AMQP RPC, NATS RPC).
+All three domains share the same use cases across REST and gRPC.
 
 ### User Authentication
 
@@ -77,6 +71,7 @@ Registration, login, and JWT-based authorization.
 | Get profile | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Passwords hashed with bcrypt
+- PostgreSQL assigns integer user IDs. API responses and the JWT `sub` claim use decimal strings such as `"123"`. Task IDs remain UUIDs.
 - JWT tokens with configurable expiry
 - Auth middleware on all transports
 
@@ -113,9 +108,9 @@ Both task lists and translation history accept `limit` (default `10`) and `offse
 ### Local development
 
 ```sh
-# Postgres, RabbitMQ, NATS
+# PostgreSQL
 make compose-up
-# Run app with migrations
+# In another terminal, start the app and create the schema
 make run
 ```
 
@@ -134,13 +129,6 @@ make compose-up-all
 
 Check services:
 
-- AMQP RPC:
-  - URL: `amqp://guest:guest@127.0.0.1:5672/`
-  - Client Exchange: `rpc_client`
-  - Server Exchange: `rpc_server`
-- NATS RPC:
-  - URL: `nats://guest:guest@127.0.0.1:4222/`
-  - Server Exchange: `rpc_server`
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -152,12 +140,6 @@ Check services:
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- RabbitMQ:
-  - http://rabbitmq.lvh.me | http://127.0.0.1:15672
-  - Credentials: `guest` / `guest`
-- NATS monitoring:
-  - http://nats.lvh.me | http://127.0.0.1:8222/
-  - Credentials: `guest` / `guest`
 - Jaeger (traces UI):
   - http://jaeger.lvh.me | http://127.0.0.1:16686
 
@@ -166,11 +148,7 @@ Check services:
 Distributed tracing is provided by [OpenTelemetry](https://opentelemetry.io/). Spans are exported over OTLP/gRPC to a
 collector — [Jaeger](https://www.jaegertracing.io/) in the docker stack.
 
-- **Context propagation** — W3C `traceparent` + `baggage`, so a single trace spans all four transports. REST uses
-  the [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) middleware, gRPC uses the
-  [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler, and AMQP RPC / NATS RPC carry the
-  trace context in message headers via custom carriers (`pkg/rabbitmq/rmq_rpc/otel_carrier.go`,
-  `pkg/nats/nats_rpc/otel_carrier.go`).
+- **Context propagation** — REST and gRPC propagate W3C `traceparent` and `baggage` through the [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) middleware and the [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler, respectively.
 - **Instrumented layers** — use cases and repositories are wrapped in tracing decorators (`*/tracing.go`), so a trace
   shows the full path: controller → usecase → repo / webapi.
 - **No-op when disabled** — with `TRACING_ENABLED=false` a no-op tracer provider is installed, so instrumentation runs
@@ -250,10 +228,8 @@ go run -tags migrate ./cmd/app
 
 ### `internal/controller`
 
-Server handler layer (MVC controllers). The template shows 4 servers:
+The controller layer handles REST and gRPC requests.
 
-- AMQP RPC (based on RabbitMQ as transport)
-- NATS RPC (based on NATS as transport)
 - gRPC ([gRPC](https://grpc.io/) framework based on protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) framework)
 
@@ -262,24 +238,6 @@ Server routers are written in the same style:
 - Handlers are grouped by area of application (by a common basis)
 - For each group, its own router structure is created, the methods of which process paths
 - The structure of the business logic is injected into the router structure, which will be called by the handlers
-
-#### `internal/controller/amqp_rpc`
-
-Simple RPC versioning.
-For v2, we will need to add the `amqp_rpc/v2` folder with the same content.
-And in the file `internal/controller/amqp_rpc/router.go` add the line:
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
-```
 
 #### `internal/controller/grpc`
 
@@ -302,24 +260,6 @@ And in the file `internal/controller/grpc/router.go` add the line:
 }
 
 reflection.Register(app)
-```
-
-#### `internal/controller/nats_rpc`
-
-Simple RPC versioning.
-For v2, we will need to add the `nats_rpc/v2` folder with the same content.
-And in the file `internal/controller/nats_rpc/router.go` add the line:
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
 ```
 
 #### `internal/controller/restapi`
@@ -357,7 +297,7 @@ Business logic.
 - Each group has its own structure
 - One file - one structure
 
-Repositories, webapi, rpc, and other business logic structures are injected into business logic structures
+Repositories, webapi, and other business logic structures are injected into business logic structures
 (see [Dependency Injection](#dependency-injection)).
 
 #### `internal/repo/persistent`
@@ -369,14 +309,6 @@ A repository is an abstract storage (database) that business logic works with.
 It is an abstract web API that business logic works with.
 For example, it could be another microservice that business logic accesses via the REST API.
 The package name changes depending on the purpose.
-
-### `pkg/rabbitmq`
-
-RabbitMQ RPC pattern:
-
-- There is no routing inside RabbitMQ
-- Exchange fanout is used, to which 1 exclusive queue is bound, this is the most productive config
-- Reconnect on the loss of connection
 
 ### `pkg/tracing`
 
@@ -441,9 +373,19 @@ Due to this, business logic and entities remain independent from other parts of 
 So, the application is divided into 2 layers, internal and external:
 
 1. **Business logic** (Go standard library).
-2. **Tools** (databases, servers, message brokers, any other packages and frameworks).
+2. **Tools** (databases, servers, any other packages and frameworks).
 
-![Clean Architecture](docs/img/layers-1.png)
+```mermaid
+flowchart LR
+    REST["REST (Gin)"] --> UC
+    GRPC["gRPC"] --> UC
+    subgraph Core["Business logic"]
+        UC["Use cases"] --> Entities
+        UC --> Ports["Repository interfaces"]
+    end
+    PG["PostgreSQL (GORM)"] -. implements .-> Ports
+    API["Translation API client"] -. implements .-> Ports
+```
 
 **The inner layer** with business logic should be clean. It should:
 
@@ -475,7 +417,19 @@ The communication between them is carried out through `usecase` (business logic)
 The symbols > and < show the intersection of layer boundaries through Interfaces.
 The same is shown in the picture:
 
-![Example](docs/img/example-http-db.png)
+```mermaid
+sequenceDiagram
+    participant REST as REST controller
+    participant Tasks as Task use case
+    participant Repo as Task repository
+    participant DB as PostgreSQL
+    REST->>Tasks: Get(ctx, userID, taskID)
+    Tasks->>Repo: GetByID(ctx, userID, taskID)
+    Repo->>DB: Query task by ID
+    DB-->>Repo: Task row
+    Repo-->>Tasks: entity.Task
+    Tasks-->>REST: entity.Task
+```
 
 Or more complex business logic:
 
@@ -485,8 +439,6 @@ Or more complex business logic:
            usecase < repository
            usecase > webapi
            usecase < webapi
-           usecase > RPC
-           usecase < RPC
            usecase > repository
            usecase < repository
     HTTP < usecase

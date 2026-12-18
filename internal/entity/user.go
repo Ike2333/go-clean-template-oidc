@@ -4,7 +4,7 @@ import "time"
 
 // User -.
 type User struct {
-	ID           string    `json:"id"         example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID           int64     `json:"id,string" swaggertype:"string" example:"123"`
 	Username     string    `json:"username"    example:"johndoe"`
 	Email        string    `json:"email"       example:"john@example.com"`
 	PasswordHash string    `json:"-"`

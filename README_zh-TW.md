@@ -36,12 +36,8 @@
 [Go-clean-template](https://evrone.com/go-clean-template?utm_source=github&utm_campaign=go-clean-template) 由
 [Evrone](https://evrone.com/?utm_source=github&utm_campaign=go-clean-template) 建立並維護。
 
-這個範本實作了四種伺服器：
+服務提供 REST 和 gRPC 兩種介面。
 
-- AMQP RPC（以 RabbitMQ 作為[傳輸層](https://github.com/rabbitmq/amqp091-go)，
-  採用[請求-回覆模式（Request-Reply pattern）](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)）
-- MQ RPC（以 NATS 作為[傳輸層](https://github.com/nats-io/nats.go)，
-  採用[請求-回覆模式（Request-Reply pattern）](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)）
 - gRPC（以 protobuf 為基礎的 [gRPC](https://grpc.io/) 框架）
 - REST API（[Gin](https://github.com/gin-gonic/gin) 框架）
 
@@ -50,8 +46,6 @@
 - **使用者驗證** — 註冊、登入、以 JWT 為基礎的授權
 - **任務管理** — 含狀態轉換（todo、in_progress、done）的 CRUD 操作
 - **翻譯** — 文字翻譯，並記錄翻譯歷史
-
-所有領域都可透過四種傳輸方式使用（REST、gRPC、AMQP RPC、NATS RPC）。
 
 ## 目錄
 
@@ -64,7 +58,7 @@
 
 ## 領域
 
-範本內含三個完整實作的領域，每個領域都可透過四種傳輸方式使用（REST、gRPC、AMQP RPC、NATS RPC）。
+三個領域的 REST 與 gRPC 介面共用同一套業務邏輯。
 
 ### 使用者驗證
 
@@ -77,6 +71,7 @@
 | 取得個人資料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密碼以 bcrypt 雜湊
+- PostgreSQL 為使用者指派自動遞增的整數 ID。API 回應與 JWT 的 `sub` 欄位使用十進位字串，例如 `"123"`。任務 ID 仍為 UUID。
 - JWT 權杖的有效期限可設定
 - 所有傳輸方式都有驗證中介軟體（middleware）
 
@@ -113,9 +108,9 @@
 ### 本機開發
 
 ```sh
-# Postgres, RabbitMQ, NATS
+# PostgreSQL
 make compose-up
-# Run app with migrations
+# In another terminal, start the app and create the schema
 make run
 ```
 
@@ -134,13 +129,6 @@ make compose-up-all
 
 檢查各項服務：
 
-- AMQP RPC：
-  - URL：`amqp://guest:guest@127.0.0.1:5672/`
-  - Client Exchange：`rpc_client`
-  - Server Exchange：`rpc_server`
-- NATS RPC：
-  - URL：`nats://guest:guest@127.0.0.1:4222/`
-  - Server Exchange：`rpc_server`
 - REST API：
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -152,12 +140,6 @@ make compose-up-all
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
 - PostgreSQL：
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- RabbitMQ：
-  - http://rabbitmq.lvh.me | http://127.0.0.1:15672
-  - 帳號密碼：`guest` / `guest`
-- NATS 監控：
-  - http://nats.lvh.me | http://127.0.0.1:8222/
-  - 帳號密碼：`guest` / `guest`
 - Jaeger（追蹤介面）：
   - http://jaeger.lvh.me | http://127.0.0.1:16686
 
@@ -166,11 +148,7 @@ make compose-up-all
 分散式追蹤（distributed tracing）由 [OpenTelemetry](https://opentelemetry.io/) 提供。Span 會透過 OTLP/gRPC 匯出到
 collector — 在 Docker 環境中是 [Jaeger](https://www.jaegertracing.io/)。
 
-- **Context 傳遞** — 使用 W3C `traceparent` + `baggage`，讓同一條 trace 能橫跨四種傳輸方式。REST 使用
-  [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中介軟體，gRPC 使用
-  [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler，而 AMQP RPC / NATS RPC 則透過自訂的 carrier，
-  將 trace context 放在訊息標頭中傳遞（`pkg/rabbitmq/rmq_rpc/otel_carrier.go`、
-  `pkg/nats/nats_rpc/otel_carrier.go`）。
+- **上下文傳遞** — REST 使用 [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中介軟體，gRPC 使用 [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) 統計處理常式，兩者都傳遞 W3C `traceparent` 和 `baggage`。
 - **已插入追蹤的層** — use case 與 repository 都以追蹤用的裝飾器（decorator）包裝（`*/tracing.go`），因此一條 trace
   能呈現完整路徑：controller → usecase → repo / webapi。
 - **停用時為 no-op** — 設定 `TRACING_ENABLED=false` 時會安裝 no-op 的 tracer provider，因此追蹤程式碼可無條件執行，
@@ -247,10 +225,8 @@ go run -tags migrate ./cmd/app
 
 ### `internal/controller`
 
-伺服器處理常式（handler）層（MVC 的 controller）。範本示範了 4 種伺服器：
+控制器層負責處理 REST 與 gRPC 請求。
 
-- AMQP RPC（以 RabbitMQ 作為傳輸層）
-- NATS RPC（以 NATS 作為傳輸層）
 - gRPC（以 protobuf 為基礎的 [gRPC](https://grpc.io/) 框架）
 - REST API（[Gin](https://github.com/gin-gonic/gin) 框架）
 
@@ -259,24 +235,6 @@ go run -tags migrate ./cmd/app
 - 處理常式依應用領域（共同的基礎）分組
 - 每個群組各自建立一個路由器結構，其方法負責處理各個路徑
 - 商業邏輯的結構會被注入到路由器結構中，由處理常式呼叫
-
-#### `internal/controller/amqp_rpc`
-
-簡單的 RPC 版本管理。
-若要新增 v2，需要加入內容相同的 `amqp_rpc/v2` 資料夾，
-並在 `internal/controller/amqp_rpc/router.go` 檔案中加入這幾行：
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
-```
 
 #### `internal/controller/grpc`
 
@@ -299,24 +257,6 @@ routes := make(map[string]server.CallHandler)
 }
 
 reflection.Register(app)
-```
-
-#### `internal/controller/nats_rpc`
-
-簡單的 RPC 版本管理。
-若要新增 v2，需要加入內容相同的 `nats_rpc/v2` 資料夾。
-並在 `internal/controller/nats_rpc/router.go` 檔案中加入這幾行：
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
 ```
 
 #### `internal/controller/restapi`
@@ -354,7 +294,7 @@ apiV2Group := app.Group("/v2")
 - 每個群組都有自己的結構
 - 一個檔案對應一個結構
 
-Repository、webapi、rpc，以及其他商業邏輯結構，都會被注入到商業邏輯的結構中
+Repository、webapi，以及其他商業邏輯結構，都會被注入到商業邏輯的結構中
 （請參閱[相依性注入](#相依性注入)）。
 
 #### `internal/repo/persistent`
@@ -366,14 +306,6 @@ Repository 是商業邏輯所操作的抽象儲存空間（資料庫）。
 它是商業邏輯所操作的抽象 Web API。
 例如，它可能是商業邏輯透過 REST API 存取的另一個微服務。
 套件名稱會依用途而變。
-
-### `pkg/rabbitmq`
-
-RabbitMQ RPC 模式：
-
-- RabbitMQ 內部沒有路由
-- 使用 fanout exchange，並綁定 1 個獨佔佇列（exclusive queue），這是效能最好的設定
-- 連線中斷時會自動重新連線
 
 ### `pkg/tracing`
 
@@ -438,9 +370,19 @@ func (uc *UseCase) Do() {
 於是，應用程式被分為內層與外層兩層：
 
 1. **商業邏輯**（Go 標準函式庫）。
-2. **工具**（資料庫、伺服器、訊息代理（message broker）、任何其他套件與框架）。
+2. **工具**（資料庫、伺服器、任何其他套件與框架）。
 
-![Clean Architecture](docs/img/layers-1.png)
+```mermaid
+flowchart LR
+    REST["REST (Gin)"] --> UC
+    GRPC["gRPC"] --> UC
+    subgraph Core["Business logic"]
+        UC["Use cases"] --> Entities
+        UC --> Ports["Repository interfaces"]
+    end
+    PG["PostgreSQL (GORM)"] -. implements .-> Ports
+    API["Translation API client"] -. implements .-> Ports
+```
 
 **內層**是商業邏輯，應該保持乾淨。它應該：
 
@@ -472,7 +414,19 @@ HTTP 與資料庫都位於外層，也就是說它們彼此互不相識。
 符號 > 與 < 表示透過介面跨越層與層的邊界。
 圖片中呈現的是同樣的內容：
 
-![Example](docs/img/example-http-db.png)
+```mermaid
+sequenceDiagram
+    participant REST as REST controller
+    participant Tasks as Task use case
+    participant Repo as Task repository
+    participant DB as PostgreSQL
+    REST->>Tasks: Get(ctx, userID, taskID)
+    Tasks->>Repo: GetByID(ctx, userID, taskID)
+    Repo->>DB: Query task by ID
+    DB-->>Repo: Task row
+    Repo-->>Tasks: entity.Task
+    Tasks-->>REST: entity.Task
+```
 
 或是更複雜的商業邏輯：
 
@@ -482,8 +436,6 @@ HTTP 與資料庫都位於外層，也就是說它們彼此互不相識。
            usecase < repository
            usecase > webapi
            usecase < webapi
-           usecase > RPC
-           usecase < RPC
            usecase > repository
            usecase < repository
     HTTP < usecase

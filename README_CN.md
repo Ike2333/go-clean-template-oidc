@@ -32,10 +32,8 @@ golang服务的整洁架构模板
 [Go 整洁模板](https://evrone.com/go-clean-template?utm_source=github&utm_campaign=go-clean-template) 由
 [Evrone](https://evrone.com/?utm_source=github&utm_campaign=go-clean-template) 创建和提供支持.
 
-此模板实现了四种类型的服务器：
+服务提供 REST 和 gRPC 两种接口。
 
-- AMQP RPC（基于 RabbitMQ 作为传输）
-- NATS RPC（基于 NATS 作为传输）
 - gRPC（基于 protobuf 的 [gRPC](https://grpc.io/) 框架）
 - REST API（基于 [Gin](https://github.com/gin-gonic/gin) 框架）
 
@@ -44,8 +42,6 @@ golang服务的整洁架构模板
 - **用户认证** — 注册、登录、基于 JWT 的授权
 - **任务管理** — CRUD 操作，支持状态转换（todo、in_progress、done）
 - **翻译** — 文本翻译与历史记录
-
-所有领域在四种传输协议（REST、gRPC、AMQP RPC、NATS RPC）上均可用。
 
 ## 内容
 
@@ -58,7 +54,7 @@ golang服务的整洁架构模板
 
 ## 领域
 
-模板包含三个完整实现的领域，每个领域均可通过所有四种传输协议（REST、gRPC、AMQP RPC、NATS RPC）访问。
+三个领域的 REST 和 gRPC 接口共用同一套业务逻辑。
 
 ### 用户认证
 
@@ -71,6 +67,7 @@ golang服务的整洁架构模板
 | 获取资料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密码使用 bcrypt 加密
+- PostgreSQL 为用户分配自增整数 ID。API 响应和 JWT 的 `sub` 字段使用十进制字符串，例如 `"123"`。任务 ID 仍为 UUID。
 - JWT 令牌支持可配置的过期时间
 - 所有传输协议均有认证中间件
 
@@ -107,9 +104,9 @@ CRUD 操作，支持状态状态机。
 ### Local development
 
 ```sh
-# Postgres, RabbitMQ, NATS
+# PostgreSQL
 make compose-up
-# Run app with migrations
+# In another terminal, start the app and create the schema
 make run
 ```
 
@@ -128,13 +125,6 @@ make compose-up-all
 
 Check services:
 
-- AMQP RPC:
-  - URL: `amqp://guest:guest@127.0.0.1:5672/`
-  - Client Exchange: `rpc_client`
-  - Server Exchange: `rpc_server`
-- NATS RPC:
-  - URL: `nats://guest:guest@127.0.0.1:4222/`
-  - Server Exchange: `rpc_server`
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -146,12 +136,6 @@ Check services:
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- RabbitMQ:
-  - http://rabbitmq.lvh.me | http://127.0.0.1:15672
-  - Credentials: `guest` / `guest`
-- NATS monitoring:
-  - http://nats.lvh.me | http://127.0.0.1:8222/
-  - Credentials: `guest` / `guest`
 - Jaeger (链路追踪 UI):
   - http://jaeger.lvh.me | http://127.0.0.1:16686
 
@@ -160,11 +144,7 @@ Check services:
 分布式链路追踪由 [OpenTelemetry](https://opentelemetry.io/) 提供。Span 通过 OTLP/gRPC 导出到收集器 —— docker 栈中为
 [Jaeger](https://www.jaegertracing.io/)。
 
-- **上下文传播** —— W3C `traceparent` + `baggage`，因此单条链路可贯穿全部四种传输协议。REST 使用
-  [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中间件，gRPC 使用
-  [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler，AMQP RPC / NATS RPC 则通过自定义
-  carrier 将 trace 上下文携带在消息头中（`pkg/rabbitmq/rmq_rpc/otel_carrier.go`、
-  `pkg/nats/nats_rpc/otel_carrier.go`）。
+- **上下文传播** —— REST 使用 [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中间件，gRPC 使用 [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) 统计处理器，两者都传递 W3C `traceparent` 和 `baggage`。
 - **已插桩的层** —— use case 与 repository 都被包裹在链路追踪装饰器中（`*/tracing.go`），因此一条链路能展示完整路径：
   controller → usecase → repo / webapi。
 - **禁用时为 No-op** —— 当 `TRACING_ENABLED=false` 时会安装 no-op tracer provider，因此插桩代码可无条件执行且无额外开销。
@@ -237,10 +217,8 @@ go run -tags migrate ./cmd/app
 
 ### `internal/controller`
 
-服务器处理层（MVC 控制器）。模板展示了 4 种服务器：
+控制器层负责处理 REST 和 gRPC 请求。
 
-- AMQP RPC（基于 RabbitMQ 作为传输）
-- NATS RPC（基于 NATS 作为传输）
 - gRPC（基于 protobuf 的 [gRPC](https://grpc.io/) 框架）
 - REST API（基于 [Gin](https://github.com/gin-gonic/gin) 框架）
 
@@ -249,24 +227,6 @@ go run -tags migrate ./cmd/app
 - 处理程序按应用领域分组（基于共同的基础）
 - 为每个组创建自己的路由器结构，其方法处理路径
 - 业务逻辑的结构被注入到路由器结构中，处理程序将调用它
-
-#### `internal/controller/amqp_rpc`
-
-简单的 RPC 版本控制。  
-对于 v2，我们需要添加 `amqp_rpc/v2` 文件夹，内容相同。  
-并在文件 `internal/controller/amqp_rpc/router.go` 中添加以下行：
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
-```
 
 #### `internal/controller/grpc`
 
@@ -289,24 +249,6 @@ routes := make(map[string]server.CallHandler)
 }
 
 reflection.Register(app)
-```
-
-#### `internal/controller/nats_rpc`
-
-简单的 RPC 版本控制。  
-对于 v2，我们需要添加 `nats_rpc/v2` 文件夹，内容相同。  
-并在文件 `internal/controller/nats_rpc/router.go` 中添加以下行：
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
 ```
 
 #### `internal/controller/restapi`
@@ -341,7 +283,7 @@ apiV2Group := app.Group("/v2")
 - 方法按应用领域分组（在共同的基础上）
 - 每个组都有自己的结构
 - 一个文件对应一个结构
-  Repositories、webapi、rpc等业务逻辑结构被注入到业务逻辑结构中
+  Repositories、webapi 等业务逻辑结构被注入到业务逻辑结构中
   (阅读 [依赖注入](#dependency-injection)).
 
 #### `internal/repo/persistent`
@@ -353,14 +295,6 @@ apiV2Group := app.Group("/v2")
 是webapi业务逻辑使用的抽象.
 例如，它可能是业务逻辑通过 REST API 访问的另一个微服务。
 包名称根据业务的实际用途进行命名
-
-### `pkg/rabbitmq`
-
-RabbitMQ RPC 模式：
-
-- RabbitMQ 中没有路由
-- 使用Exchange fanout出并绑定 1 个独占队列，这么配置是最高效的
-- 在连接丢失时重新连接
 
 ### `pkg/tracing`
 
@@ -420,9 +354,19 @@ func (uc *UseCase) Do() {
 因此，应用程序分为 2 层，内部和外部：
 
 1. **业务逻辑**（Go标准库）
-2. **工具**（数据库、服务器、消息代理、任何其他包和框架）
+2. **工具**（数据库、服务器、任何其他包和框架）
 
-![Clean Architecture](docs/img/layers-1.png)
+```mermaid
+flowchart LR
+    REST["REST (Gin)"] --> UC
+    GRPC["gRPC"] --> UC
+    subgraph Core["Business logic"]
+        UC["Use cases"] --> Entities
+        UC --> Ports["Repository interfaces"]
+    end
+    PG["PostgreSQL (GORM)"] -. implements .-> Ports
+    API["Translation API client"] -. implements .-> Ports
+```
 
 **带有业务逻辑的内层**应该是干净的，它应该有如下特征：
 
@@ -444,14 +388,27 @@ HTTP 和数据库都在外层，这意味着他们彼此无法感知
 
 ```
     HTTP > usecase
-           usecase > repository (repo)
-           usecase < repository (repo)
+           usecase > repository (Postgres)
+           usecase < repository (Postgres)
     HTTP < usecase
 ```
 
 符号 > 和 < 通过接口显示层边界的交集
 如图所示
-![Example](docs/img/example-http-db.png)
+
+```mermaid
+sequenceDiagram
+    participant REST as REST controller
+    participant Tasks as Task use case
+    participant Repo as Task repository
+    participant DB as PostgreSQL
+    REST->>Tasks: Get(ctx, userID, taskID)
+    Tasks->>Repo: GetByID(ctx, userID, taskID)
+    Repo->>DB: Query task by ID
+    DB-->>Repo: Task row
+    Repo-->>Tasks: entity.Task
+    Tasks-->>REST: entity.Task
+```
 
 更加复杂的业务逻辑
 
@@ -461,8 +418,6 @@ HTTP 和数据库都在外层，这意味着他们彼此无法感知
            usecase < repository
            usecase > webapi
            usecase < webapi
-           usecase > RPC
-           usecase < RPC
            usecase > repository
            usecase < repository
     HTTP < usecase

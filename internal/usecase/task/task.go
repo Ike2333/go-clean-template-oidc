@@ -22,7 +22,7 @@ func New(r repo.TaskRepo) usecase.Task {
 }
 
 // Create -.
-func (uc *UseCase) Create(ctx context.Context, userID, title, description string) (entity.Task, error) {
+func (uc *UseCase) Create(ctx context.Context, userID int64, title, description string) (entity.Task, error) {
 	now := time.Now().UTC()
 
 	task := entity.Task{
@@ -44,7 +44,7 @@ func (uc *UseCase) Create(ctx context.Context, userID, title, description string
 }
 
 // Get -.
-func (uc *UseCase) Get(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (uc *UseCase) Get(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	task, err := uc.repo.GetByID(ctx, userID, taskID)
 	if err != nil {
 		return entity.Task{}, fmt.Errorf("TaskUseCase - Get - uc.repo.GetByID: %w", err)
@@ -54,7 +54,7 @@ func (uc *UseCase) Get(ctx context.Context, userID, taskID string) (entity.Task,
 }
 
 // List -.
-func (uc *UseCase) List(ctx context.Context, userID string, status *entity.TaskStatus, limit, offset int) ([]entity.Task, int, error) {
+func (uc *UseCase) List(ctx context.Context, userID int64, status *entity.TaskStatus, limit, offset int) ([]entity.Task, int, error) {
 	limit, offset = usecase.NormalizePagination(limit, offset)
 
 	tasks, total, err := uc.repo.List(ctx, userID, repo.TaskFilter{
@@ -70,7 +70,7 @@ func (uc *UseCase) List(ctx context.Context, userID string, status *entity.TaskS
 }
 
 // Update -.
-func (uc *UseCase) Update(ctx context.Context, userID, taskID, title, description string) (entity.Task, error) {
+func (uc *UseCase) Update(ctx context.Context, userID int64, taskID, title, description string) (entity.Task, error) {
 	now := time.Now().UTC()
 
 	task, err := uc.repo.GetByID(ctx, userID, taskID)
@@ -91,7 +91,7 @@ func (uc *UseCase) Update(ctx context.Context, userID, taskID, title, descriptio
 }
 
 // Transition -.
-func (uc *UseCase) Transition(ctx context.Context, userID, taskID string, newStatus entity.TaskStatus) (entity.Task, error) {
+func (uc *UseCase) Transition(ctx context.Context, userID int64, taskID string, newStatus entity.TaskStatus) (entity.Task, error) {
 	now := time.Now().UTC()
 
 	task, err := uc.repo.GetByID(ctx, userID, taskID)
@@ -115,7 +115,7 @@ func (uc *UseCase) Transition(ctx context.Context, userID, taskID string, newSta
 }
 
 // Delete -.
-func (uc *UseCase) Delete(ctx context.Context, userID, taskID string) error {
+func (uc *UseCase) Delete(ctx context.Context, userID int64, taskID string) error {
 	err := uc.repo.Delete(ctx, userID, taskID)
 	if err != nil {
 		return fmt.Errorf("TaskUseCase - Delete - uc.repo.Delete: %w", err)

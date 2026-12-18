@@ -15,8 +15,8 @@ type contextKey string
 const userIDKey contextKey = "userID"
 
 // UserIDFromContext extracts the user ID from the context.
-func UserIDFromContext(ctx context.Context) (string, bool) {
-	userID, ok := ctx.Value(userIDKey).(string)
+func UserIDFromContext(ctx context.Context) (int64, bool) {
+	userID, ok := ctx.Value(userIDKey).(int64)
 
 	return userID, ok
 }
@@ -43,7 +43,7 @@ func AuthInterceptor(jwtManager *jwt.Manager) grpc.UnaryServerInterceptor {
 			return nil, status.Error(codes.Unauthenticated, "missing authorization token")
 		}
 
-		userID, err := jwtManager.ParseToken(values[0])
+		userID, err := jwtManager.ParseUserID(values[0])
 		if err != nil {
 			return nil, status.Error(codes.Unauthenticated, "invalid or expired token")
 		}

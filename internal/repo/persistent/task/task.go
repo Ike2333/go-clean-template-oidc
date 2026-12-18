@@ -44,7 +44,7 @@ func (r *Repo) Store(ctx context.Context, task *entity.Task) error {
 }
 
 // GetByID -.
-func (r *Repo) GetByID(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (r *Repo) GetByID(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	record, err := gorm.G[model.Task](r.DB).Where("id = ?", taskID).First(ctx)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -62,7 +62,7 @@ func (r *Repo) GetByID(ctx context.Context, userID, taskID string) (entity.Task,
 }
 
 // List returns the requested tasks and the count before pagination.
-func (r *Repo) List(ctx context.Context, userID string, filter repo.TaskFilter) ([]entity.Task, int, error) {
+func (r *Repo) List(ctx context.Context, userID int64, filter repo.TaskFilter) ([]entity.Task, int, error) {
 	query := gorm.G[model.Task](r.DB).Where("user_id = ?", userID)
 	if filter.Status != nil {
 		query = query.Where("status = ?", string(*filter.Status))
@@ -109,7 +109,7 @@ func (r *Repo) Update(ctx context.Context, task *entity.Task) error {
 }
 
 // Delete -.
-func (r *Repo) Delete(ctx context.Context, userID, taskID string) error {
+func (r *Repo) Delete(ctx context.Context, userID int64, taskID string) error {
 	rowsAffected, err := gorm.G[model.Task](r.DB).
 		Where("id = ? AND user_id = ?", taskID, userID).
 		Delete(ctx)

@@ -5,8 +5,8 @@ import "time"
 // History is the GORM persistence model for the history table.
 type History struct {
 	ID          int32     `gorm:"type:serial;primaryKey;autoIncrement"`
-	UserID      string    `gorm:"type:uuid;not null;index:idx_history_user_id"`
-	User        *User     `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;"`
+	UserID      int64     `gorm:"not null;index:idx_history_user_id"`
+	User        *SysUser  `gorm:"foreignKey:UserID;references:ID;constraint:OnDelete:CASCADE;"`
 	Source      string    `gorm:"type:varchar(255)"`
 	Destination string    `gorm:"type:varchar(255)"`
 	Original    string    `gorm:"type:varchar(255)"`

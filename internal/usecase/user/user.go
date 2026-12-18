@@ -3,13 +3,13 @@ package user
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/pkg/jwt"
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -37,7 +37,6 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 	now := time.Now().UTC()
 
 	user := entity.User{
-		ID:           uuid.New().String(),
 		Username:     username,
 		Email:        email,
 		PasswordHash: string(hash),
@@ -65,7 +64,7 @@ func (uc *UseCase) Login(ctx context.Context, email, password string) (string, e
 		return "", entity.ErrInvalidCredentials
 	}
 
-	token, err := uc.jwt.GenerateToken(user.ID)
+	token, err := uc.jwt.GenerateToken(strconv.FormatInt(user.ID, 10))
 	if err != nil {
 		return "", fmt.Errorf("UserUseCase - Login - uc.jwt.GenerateToken: %w", err)
 	}
@@ -74,7 +73,7 @@ func (uc *UseCase) Login(ctx context.Context, email, password string) (string, e
 }
 
 // GetUser -.
-func (uc *UseCase) GetUser(ctx context.Context, userID string) (entity.User, error) {
+func (uc *UseCase) GetUser(ctx context.Context, userID int64) (entity.User, error) {
 	user, err := uc.repo.GetByID(ctx, userID)
 	if err != nil {
 		return entity.User{}, fmt.Errorf("UserUseCase - GetUser - uc.repo.GetByID: %w", err)

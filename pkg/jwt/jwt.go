@@ -3,6 +3,7 @@ package jwt
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	jwtlib "github.com/golang-jwt/jwt/v5"
@@ -59,4 +60,19 @@ func (m *Manager) ParseToken(tokenString string) (string, error) {
 	}
 
 	return sub, nil
+}
+
+// ParseUserID validates the token and reads its subject as a positive decimal user ID.
+func (m *Manager) ParseUserID(tokenString string) (int64, error) {
+	subject, err := m.ParseToken(tokenString)
+	if err != nil {
+		return 0, err
+	}
+
+	id, err := strconv.ParseInt(subject, 10, 64)
+	if err != nil || id <= 0 || strconv.FormatInt(id, 10) != subject {
+		return 0, jwtlib.ErrTokenInvalidSubject
+	}
+
+	return id, nil
 }

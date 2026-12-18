@@ -42,7 +42,7 @@ func TestNewRegisterResponse(t *testing.T) {
 
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	user := &entity.User{
-		ID:        "user-id-123",
+		ID:        123,
 		Username:  "testuser",
 		Email:     "test@example.com",
 		CreatedAt: now,
@@ -52,7 +52,7 @@ func TestNewRegisterResponse(t *testing.T) {
 	resp := response.NewRegisterResponse(user)
 
 	assertUserResponseFields(t, &userResponseFields{
-		id:        user.ID,
+		id:        "123",
 		username:  user.Username,
 		email:     user.Email,
 		createdAt: "2026-01-01T00:00:00Z",
@@ -65,7 +65,7 @@ func TestNewGetProfileResponse(t *testing.T) {
 
 	now := time.Date(2026, 3, 15, 12, 30, 0, 0, time.UTC)
 	user := &entity.User{
-		ID:        "user-id-456",
+		ID:        456,
 		Username:  "anotheruser",
 		Email:     "another@example.com",
 		CreatedAt: now,
@@ -75,7 +75,7 @@ func TestNewGetProfileResponse(t *testing.T) {
 	resp := response.NewGetProfileResponse(user)
 
 	assertUserResponseFields(t, &userResponseFields{
-		id:        user.ID,
+		id:        "456",
 		username:  user.Username,
 		email:     user.Email,
 		createdAt: "2026-03-15T12:30:00Z",
@@ -89,7 +89,7 @@ func TestNewTaskResponse(t *testing.T) {
 	now := time.Date(2026, 2, 10, 8, 0, 0, 0, time.UTC)
 	task := &entity.Task{
 		ID:          "task-id-789",
-		UserID:      "user-id-123",
+		UserID:      123,
 		Title:       "My Task",
 		Description: "Task description",
 		Status:      entity.TaskStatusInProgress,
@@ -101,7 +101,7 @@ func TestNewTaskResponse(t *testing.T) {
 
 	require.NotNil(t, resp)
 	assert.Equal(t, task.ID, resp.Id)
-	assert.Equal(t, task.UserID, resp.UserId)
+	assert.Equal(t, "123", resp.UserId)
 	assert.Equal(t, task.Title, resp.Title)
 	assert.Equal(t, task.Description, resp.Description)
 	assert.Equal(t, string(task.Status), resp.Status)
@@ -116,7 +116,7 @@ func TestNewListTasksResponse(t *testing.T) {
 	tasks := []entity.Task{
 		{
 			ID:        "task-1",
-			UserID:    "user-id-123",
+			UserID:    123,
 			Title:     "Task One",
 			Status:    entity.TaskStatusTodo,
 			CreatedAt: now,
@@ -124,7 +124,7 @@ func TestNewListTasksResponse(t *testing.T) {
 		},
 		{
 			ID:        "task-2",
-			UserID:    "user-id-123",
+			UserID:    123,
 			Title:     "Task Two",
 			Status:    entity.TaskStatusDone,
 			CreatedAt: now,

@@ -17,7 +17,7 @@ const (
 // Task -.
 type Task struct {
 	ID          string     `json:"id"          example:"550e8400-e29b-41d4-a716-446655440000"`
-	UserID      string     `json:"user_id"     example:"550e8400-e29b-41d4-a716-446655440000"`
+	UserID      int64      `json:"user_id,string" swaggertype:"string" example:"123"`
 	Title       string     `json:"title"       example:"My task"`
 	Description string     `json:"description" example:"Task description"`
 	Status      TaskStatus `json:"status"      example:"todo"`

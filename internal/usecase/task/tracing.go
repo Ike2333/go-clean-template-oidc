@@ -14,7 +14,7 @@ import (
 const _tracerName = "github.com/evrone/go-clean-template/internal/usecase/task"
 
 // tracedUseCase wraps a Task usecase with OpenTelemetry spans, closing the
-// gap between transport spans (HTTP/gRPC/AMQP/NATS) and repository spans.
+// gap between transport spans (REST and gRPC) and repository spans.
 type tracedUseCase struct {
 	next usecase.Task
 }
@@ -37,8 +37,8 @@ func endSpan(span trace.Span, err error) {
 	span.End()
 }
 
-func (t *tracedUseCase) Create(ctx context.Context, userID, title, description string) (entity.Task, error) {
-	ctx, span := startSpan(ctx, "TaskUseCase.Create", attribute.String("user.id", userID))
+func (t *tracedUseCase) Create(ctx context.Context, userID int64, title, description string) (entity.Task, error) {
+	ctx, span := startSpan(ctx, "TaskUseCase.Create", attribute.Int64("user.id", userID))
 
 	result, err := t.next.Create(ctx, userID, title, description)
 	endSpan(span, err)
@@ -46,10 +46,10 @@ func (t *tracedUseCase) Create(ctx context.Context, userID, title, description s
 	return result, err
 }
 
-func (t *tracedUseCase) Get(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (t *tracedUseCase) Get(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	ctx, span := startSpan(
 		ctx, "TaskUseCase.Get",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 	)
 
@@ -60,10 +60,10 @@ func (t *tracedUseCase) Get(ctx context.Context, userID, taskID string) (entity.
 }
 
 func (t *tracedUseCase) List(
-	ctx context.Context, userID string, status *entity.TaskStatus, limit, offset int,
+	ctx context.Context, userID int64, status *entity.TaskStatus, limit, offset int,
 ) ([]entity.Task, int, error) {
 	attrs := []attribute.KeyValue{
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.Int("task.limit", limit),
 		attribute.Int("task.offset", offset),
 	}
@@ -79,10 +79,10 @@ func (t *tracedUseCase) List(
 	return tasks, total, err
 }
 
-func (t *tracedUseCase) Update(ctx context.Context, userID, taskID, title, description string) (entity.Task, error) {
+func (t *tracedUseCase) Update(ctx context.Context, userID int64, taskID, title, description string) (entity.Task, error) {
 	ctx, span := startSpan(
 		ctx, "TaskUseCase.Update",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 	)
 
@@ -93,11 +93,11 @@ func (t *tracedUseCase) Update(ctx context.Context, userID, taskID, title, descr
 }
 
 func (t *tracedUseCase) Transition(
-	ctx context.Context, userID, taskID string, newStatus entity.TaskStatus,
+	ctx context.Context, userID int64, taskID string, newStatus entity.TaskStatus,
 ) (entity.Task, error) {
 	ctx, span := startSpan(
 		ctx, "TaskUseCase.Transition",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 		attribute.String("task.new_status", string(newStatus)),
 	)
@@ -108,10 +108,10 @@ func (t *tracedUseCase) Transition(
 	return result, err
 }
 
-func (t *tracedUseCase) Delete(ctx context.Context, userID, taskID string) error {
+func (t *tracedUseCase) Delete(ctx context.Context, userID int64, taskID string) error {
 	ctx, span := startSpan(
 		ctx, "TaskUseCase.Delete",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("task.id", taskID),
 	)
 

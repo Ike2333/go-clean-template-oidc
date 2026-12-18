@@ -141,7 +141,7 @@ func TestAuthInterceptor_ValidToken(t *testing.T) {
 	interceptor := grpcmw.AuthInterceptor(jwtMgr)
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
-	token, err := jwtMgr.GenerateToken("user-id-123")
+	token, err := jwtMgr.GenerateToken("123")
 	require.NoError(t, err)
 
 	md := metadata.Pairs("authorization", token)
@@ -156,7 +156,7 @@ func TestAuthInterceptor_ValidToken(t *testing.T) {
 
 	userID, ok := grpcmw.UserIDFromContext(capture.ctx)
 	assert.True(t, ok)
-	assert.Equal(t, "user-id-123", userID)
+	assert.Equal(t, int64(123), userID)
 }
 
 func TestUserIDFromContext_WithValue(t *testing.T) {
@@ -166,7 +166,7 @@ func TestUserIDFromContext_WithValue(t *testing.T) {
 	interceptor := grpcmw.AuthInterceptor(jwtMgr)
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
-	token, err := jwtMgr.GenerateToken("user-42")
+	token, err := jwtMgr.GenerateToken("42")
 	require.NoError(t, err)
 
 	md := metadata.Pairs("authorization", token)
@@ -179,7 +179,7 @@ func TestUserIDFromContext_WithValue(t *testing.T) {
 
 	userID, ok := grpcmw.UserIDFromContext(capture.ctx)
 	assert.True(t, ok)
-	assert.Equal(t, "user-42", userID)
+	assert.Equal(t, int64(42), userID)
 }
 
 func TestUserIDFromContext_WithoutValue(t *testing.T) {

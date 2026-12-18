@@ -695,7 +695,7 @@ const docTemplate = `{
                 },
                 "user_id": {
                     "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                    "example": "123"
                 }
             }
         },
@@ -761,7 +761,7 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string",
-                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                    "example": "123"
                 },
                 "updated_at": {
                     "type": "string",

@@ -54,13 +54,13 @@ func TestHistory(t *testing.T) {
 			t.Parallel()
 
 			uc, repo, _ := newTranslationUseCase(t)
-			repo.EXPECT().GetHistory(gomock.Any(), "user-1", tt.wantLimit, tt.wantOffset).
+			repo.EXPECT().GetHistory(gomock.Any(), _testUserID, tt.wantLimit, tt.wantOffset).
 				Return(tt.rows, tt.total, tt.err)
 
-			got, err := uc.History(t.Context(), "user-1", tt.limit, tt.offset)
+			got, err := uc.History(t.Context(), _testUserID, tt.limit, tt.offset)
 			if !errors.Is(err, tt.err) || got.Total != tt.total || !slices.Equal(got.History, tt.rows) {
-				t.Errorf("History(user-1, %d, %d) = (%+v, %v), want (%v, total %d, %v)",
-					tt.limit, tt.offset, got, err, tt.rows, tt.total, tt.err)
+				t.Errorf("History(%d, %d, %d) = (%+v, %v), want (%v, total %d, %v)",
+					_testUserID, tt.limit, tt.offset, got, err, tt.rows, tt.total, tt.err)
 			}
 		})
 	}
@@ -74,9 +74,9 @@ func TestTranslate(t *testing.T) {
 
 		uc, repo, webAPI := newTranslationUseCase(t)
 		webAPI.EXPECT().Translate(gomock.Any(), entity.Translation{}).Return(entity.Translation{}, nil)
-		repo.EXPECT().Store(gomock.Any(), "", entity.Translation{}).Return(nil)
+		repo.EXPECT().Store(gomock.Any(), _testUserID, entity.Translation{}).Return(nil)
 
-		res, err := uc.Translate(context.Background(), "", entity.Translation{})
+		res, err := uc.Translate(context.Background(), _testUserID, entity.Translation{})
 
 		require.EqualValues(t, entity.Translation{}, res)
 		require.NoError(t, err)
@@ -88,7 +88,7 @@ func TestTranslate(t *testing.T) {
 		uc, _, webAPI := newTranslationUseCase(t)
 		webAPI.EXPECT().Translate(gomock.Any(), entity.Translation{}).Return(entity.Translation{}, errInternalServErr)
 
-		res, err := uc.Translate(context.Background(), "", entity.Translation{})
+		res, err := uc.Translate(context.Background(), _testUserID, entity.Translation{})
 
 		require.EqualValues(t, entity.Translation{}, res)
 		require.ErrorIs(t, err, errInternalServErr)
@@ -99,9 +99,9 @@ func TestTranslate(t *testing.T) {
 
 		uc, repo, webAPI := newTranslationUseCase(t)
 		webAPI.EXPECT().Translate(gomock.Any(), entity.Translation{}).Return(entity.Translation{}, nil)
-		repo.EXPECT().Store(gomock.Any(), "", entity.Translation{}).Return(errInternalServErr)
+		repo.EXPECT().Store(gomock.Any(), _testUserID, entity.Translation{}).Return(errInternalServErr)
 
-		res, err := uc.Translate(context.Background(), "", entity.Translation{})
+		res, err := uc.Translate(context.Background(), _testUserID, entity.Translation{})
 
 		require.EqualValues(t, entity.Translation{}, res)
 		require.ErrorIs(t, err, errInternalServErr)

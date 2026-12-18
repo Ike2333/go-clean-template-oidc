@@ -14,7 +14,7 @@ import (
 const _tracerName = "github.com/evrone/go-clean-template/internal/usecase/user"
 
 // tracedUseCase wraps a User usecase with OpenTelemetry spans, closing the
-// gap between transport spans (HTTP/gRPC/AMQP/NATS) and repository spans.
+// gap between transport spans (REST and gRPC) and repository spans.
 type tracedUseCase struct {
 	next usecase.User
 }
@@ -55,8 +55,8 @@ func (u *tracedUseCase) Login(ctx context.Context, email, password string) (stri
 	return result, err
 }
 
-func (u *tracedUseCase) GetUser(ctx context.Context, userID string) (entity.User, error) {
-	ctx, span := startSpan(ctx, "UserUseCase.GetUser", attribute.String("user.id", userID))
+func (u *tracedUseCase) GetUser(ctx context.Context, userID int64) (entity.User, error) {
+	ctx, span := startSpan(ctx, "UserUseCase.GetUser", attribute.Int64("user.id", userID))
 
 	result, err := u.next.GetUser(ctx, userID)
 	endSpan(span, err)

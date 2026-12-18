@@ -42,7 +42,7 @@ func (m *MockTranslation) EXPECT() *MockTranslationMockRecorder {
 }
 
 // History mocks base method.
-func (m *MockTranslation) History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error) {
+func (m *MockTranslation) History(ctx context.Context, userID int64, limit, offset int) (entity.TranslationHistory, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "History", ctx, userID, limit, offset)
 	ret0, _ := ret[0].(entity.TranslationHistory)
@@ -57,7 +57,7 @@ func (mr *MockTranslationMockRecorder) History(ctx, userID, limit, offset any) *
 }
 
 // Translate mocks base method.
-func (m *MockTranslation) Translate(ctx context.Context, userID string, t entity.Translation) (entity.Translation, error) {
+func (m *MockTranslation) Translate(ctx context.Context, userID int64, t entity.Translation) (entity.Translation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Translate", ctx, userID, t)
 	ret0, _ := ret[0].(entity.Translation)
@@ -96,7 +96,7 @@ func (m *MockUser) EXPECT() *MockUserMockRecorder {
 }
 
 // GetUser mocks base method.
-func (m *MockUser) GetUser(ctx context.Context, userID string) (entity.User, error) {
+func (m *MockUser) GetUser(ctx context.Context, userID int64) (entity.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetUser", ctx, userID)
 	ret0, _ := ret[0].(entity.User)
@@ -165,7 +165,7 @@ func (m *MockTask) EXPECT() *MockTaskMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockTask) Create(ctx context.Context, userID, title, description string) (entity.Task, error) {
+func (m *MockTask) Create(ctx context.Context, userID int64, title, description string) (entity.Task, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", ctx, userID, title, description)
 	ret0, _ := ret[0].(entity.Task)
@@ -180,7 +180,7 @@ func (mr *MockTaskMockRecorder) Create(ctx, userID, title, description any) *gom
 }
 
 // Delete mocks base method.
-func (m *MockTask) Delete(ctx context.Context, userID, taskID string) error {
+func (m *MockTask) Delete(ctx context.Context, userID int64, taskID string) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Delete", ctx, userID, taskID)
 	ret0, _ := ret[0].(error)
@@ -194,7 +194,7 @@ func (mr *MockTaskMockRecorder) Delete(ctx, userID, taskID any) *gomock.Call {
 }
 
 // Get mocks base method.
-func (m *MockTask) Get(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (m *MockTask) Get(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Get", ctx, userID, taskID)
 	ret0, _ := ret[0].(entity.Task)
@@ -209,7 +209,7 @@ func (mr *MockTaskMockRecorder) Get(ctx, userID, taskID any) *gomock.Call {
 }
 
 // List mocks base method.
-func (m *MockTask) List(ctx context.Context, userID string, status *entity.TaskStatus, limit, offset int) ([]entity.Task, int, error) {
+func (m *MockTask) List(ctx context.Context, userID int64, status *entity.TaskStatus, limit, offset int) ([]entity.Task, int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, userID, status, limit, offset)
 	ret0, _ := ret[0].([]entity.Task)
@@ -225,7 +225,7 @@ func (mr *MockTaskMockRecorder) List(ctx, userID, status, limit, offset any) *go
 }
 
 // Transition mocks base method.
-func (m *MockTask) Transition(ctx context.Context, userID, taskID string, newStatus entity.TaskStatus) (entity.Task, error) {
+func (m *MockTask) Transition(ctx context.Context, userID int64, taskID string, newStatus entity.TaskStatus) (entity.Task, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Transition", ctx, userID, taskID, newStatus)
 	ret0, _ := ret[0].(entity.Task)
@@ -240,7 +240,7 @@ func (mr *MockTaskMockRecorder) Transition(ctx, userID, taskID, newStatus any) *
 }
 
 // Update mocks base method.
-func (m *MockTask) Update(ctx context.Context, userID, taskID, title, description string) (entity.Task, error) {
+func (m *MockTask) Update(ctx context.Context, userID int64, taskID, title, description string) (entity.Task, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Update", ctx, userID, taskID, title, description)
 	ret0, _ := ret[0].(entity.Task)

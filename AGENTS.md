@@ -1,7 +1,7 @@
 # go-clean-template
 
 Go clean-architecture reference service. Three domains (`user`, `task`, `translation`) exposed
-over four transports (REST/Gin, gRPC, RabbitMQ RPC, NATS RPC) from one shared use-case layer.
+over REST/Gin and gRPC from one shared use-case layer.
 Module path: `github.com/evrone/go-clean-template`. The Go version is declared in `go.mod`.
 
 ## Commands — drive everything through the Makefile
@@ -21,7 +21,7 @@ different settings than CI. Use the target, not the tool.
 | Regenerate Swagger | `make swag-v1` | `swag init` — the target passes `--parseDependency -g internal/controller/restapi/router.go` |
 | Regenerate protobuf | `make proto-v1` | `protoc ...` |
 | Tidy / verify modules | `make deps` | `go mod tidy` |
-| Start dependencies (Postgres, RabbitMQ, NATS) | `make compose-up` | `docker compose up` |
+| Start PostgreSQL | `make compose-up` | `docker compose up` |
 | Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
 | Tear down | `make compose-down` | `docker compose down` |
 | Run the app locally | `make run` | `go run ./cmd/app` — the target builds with `-tags migrate` |
@@ -67,7 +67,7 @@ Decide by asking what the code knows about:
 | a domain rule that spans repositories | `internal/usecase/<domain>/<domain>.go` | method on `UseCase` |
 | SQL, a table, a driver error code | `internal/repo/persistent/<domain>/<domain>.go` | method on `Repo` |
 | an outbound HTTP API | `internal/repo/webapi/<name>.go` | method on the webapi struct |
-| an HTTP status, a gRPC code, a message envelope | `internal/controller/<transport>/v1/<domain>.go` | handler |
+| an HTTP status or a gRPC code | `internal/controller/<transport>/v1/<domain>.go` | handler |
 | a server, pool, client or middleware with no domain knowledge | `pkg/<name>/` | reusable package |
 
 Layout rules:
@@ -88,7 +88,7 @@ Every controller method, on every transport, does the same six things in the sam
 shape from a neighbouring handler in the same transport.
 
 1. **Get the caller.** REST: `middleware.UserIDFromContext(ctx)`. gRPC: `grpcmw.UserIDFromContext(ctx)`.
-   AMQP / NATS: `extractUserID(d, r.j)`. A failure here is an auth error, not a 500.
+   Handle missing caller IDs as authentication errors.
 2. **Decode into a transport-local DTO** from `<transport>/v1/request/`. Never decode into an
    `entity` type, and never pass a `request.*` type into a use case.
 3. **Validate the DTO** with the injected `*validator.Validate` (`r.v.Struct(req)`). Structural
@@ -105,12 +105,6 @@ shape from a neighbouring handler in the same transport.
    Anything with a wrapper, a projection or a different field set gets a type in
    `<transport>/v1/response/` (`response.TaskList`, `response.Token`). gRPC always converts through
    `response.New*Response`.
-
-AMQP and NATS handlers are closures returning that transport's `server.CallHandler` —
-`func(ctx, *amqp.Delivery) (any, error)` and `func(ctx, *nats.Msg) (any, error)`. Each transport
-has its own `extractUserID` in `v1/auth.go` taking its own message type. Handlers return a plain
-wrapped `error`; the RPC server turns it into a generic `ErrInternalServer` / `ErrBadHandler`
-reply. Do not hand-build an error envelope there.
 
 ## Conventions that will bite you
 
@@ -191,8 +185,6 @@ Rules for the translations:
      `router.go` + swagger annotations, then `make swag-v1`.
    - gRPC: `.proto` change → `make proto-v1` → controller method in
      `internal/controller/grpc/v1/`.
-   - AMQP / NATS: handler returning a `CallHandler` + a `"v1.<domain>.<action>"` key in the
-     transport's `v1/router.go`.
 
 Transports are independent by design; adding a method to only one is a legitimate choice, not an
 oversight — but say which ones you covered.
@@ -231,9 +223,8 @@ before writing.
 
 Routes are grouped under a version package (`<transport>/v1/`). A v2 means a new sibling package
 with the same layout, registered alongside v1 in the transport's top-level `router.go` — REST adds
-an `app.Group("/v2")`, gRPC registers a second set of `NewXRoutes`, AMQP/NATS add more
-`"v2.<domain>.<action>"` keys to the same route map. v1 stays untouched. `README.md` documents this
-with worked examples per transport; follow it rather than inventing a scheme.
+an `app.Group("/v2")` and gRPC registers a second set of `NewXRoutes`. Keep v1 intact and follow
+the examples in `README.md`.
 
 ## Database
 
@@ -253,5 +244,5 @@ and never use raw string concatenation in queries.
 - Unit: `internal/...` and `pkg/...`, run by `make test` with `-race`. Use-case tests use the
   generated gomock mocks, are table-driven, and call `t.Parallel()` (`paralleltest` enforces it).
 - Integration: `integration-test/` runs *inside* the docker network — it resolves the service as
-  host `app` and talks to `rabbitmq` / `nats` by container name, so it fails on the host machine.
+  host `app` for both REST and gRPC, so it fails on the host machine.
   Always run it through `make compose-up-integration-test`.

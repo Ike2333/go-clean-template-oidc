@@ -30,12 +30,8 @@
 [Go-clean-template](https://evrone.com/go-clean-template?utm_source=github&utm_campaign=go-clean-template) создан и
 поддерживается [Evrone](https://evrone.com/?utm_source=github&utm_campaign=go-clean-template).
 
-Этот шаблон поддерживает четыре типа серверов:
+Сервис предоставляет REST API и gRPC.
 
-- AMQP RPC (на основе RabbitMQ в качестве [транспорта](https://github.com/rabbitmq/amqp091-go)
-  и [Request-Reply паттерна]((https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)))
-- NATS RPC (на основе NATS в качестве [транспорта](https://github.com/nats-io/nats.go)
-  и [Request-Reply паттерна]((https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html))))
 - gRPC ([gRPC](https://grpc.io/) фреймворк на основе protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) фреймворк)
 
@@ -44,8 +40,6 @@
 - **Аутентификация пользователей** — регистрация, вход, авторизация на основе JWT
 - **Управление задачами** — CRUD-операции с переходами статусов (todo, in_progress, done)
 - **Перевод** — перевод текста с сохранением истории
-
-Все домены доступны через все четыре транспорта (REST, gRPC, AMQP RPC, NATS RPC).
 
 ## Содержание
 
@@ -58,7 +52,7 @@
 
 ## Домены
 
-Шаблон включает три полностью реализованных домена, каждый из которых доступен через все четыре транспорта (REST, gRPC, AMQP RPC, NATS RPC).
+Во всех трёх доменах REST и gRPC используют общую бизнес-логику.
 
 ### Аутентификация пользователей
 
@@ -71,6 +65,7 @@
 | Профиль     | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Пароли хешируются с помощью bcrypt
+- PostgreSQL назначает пользователям целочисленные идентификаторы. В ответах API и поле `sub` токена JWT они передаются десятичными строками, например `"123"`. Идентификаторы задач остаются UUID.
 - JWT-токены с настраиваемым временем жизни
 - Middleware авторизации на всех транспортах
 
@@ -107,9 +102,9 @@ CRUD-операции со стейт-машиной статусов.
 ### Локальная разработка
 
 ```sh
-# Postgres, RabbitMQ, NATS
+# PostgreSQL
 make compose-up
-# Запуск приложения и миграций
+# In another terminal, start the app and create the schema
 make run
 ```
 
@@ -128,13 +123,6 @@ make compose-up-all
 
 Проверьте сервисы:
 
-- AMQP RPC:
-  - URL: `amqp://guest:guest@127.0.0.1:5672/`
-  - Client Exchange: `rpc_client`
-  - Server Exchange: `rpc_server`
-- NATS RPC:
-  - URL: `nats://guest:guest@127.0.0.1:4222/`
-  - Server Exchange: `rpc_server`
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -146,12 +134,6 @@ make compose-up-all
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- RabbitMQ:
-  - http://rabbitmq.lvh.me | http://127.0.0.1:15672
-  - Credentials: `guest` / `guest`
-- NATS monitoring:
-  - http://nats.lvh.me | http://127.0.0.1:8222/
-  - Credentials: `guest` / `guest`
 - Jaeger (UI трейсов):
   - http://jaeger.lvh.me | http://127.0.0.1:16686
 
@@ -160,11 +142,7 @@ make compose-up-all
 Распределённая трассировка реализована через [OpenTelemetry](https://opentelemetry.io/). Спаны экспортируются по
 OTLP/gRPC в коллектор — [Jaeger](https://www.jaegertracing.io/) в docker-стеке.
 
-- **Проброс контекста** — W3C `traceparent` + `baggage`, поэтому один трейс охватывает все четыре транспорта. REST
-  использует middleware [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin), gRPC — stats handler
-  [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib), а AMQP RPC / NATS RPC переносят trace-контекст
-  в заголовках сообщений через собственные carrier'ы (`pkg/rabbitmq/rmq_rpc/otel_carrier.go`,
-  `pkg/nats/nats_rpc/otel_carrier.go`).
+- **Передача контекста** — REST и gRPC передают `traceparent` и `baggage` по стандартам W3C. REST использует middleware [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin), а gRPC — обработчик статистики [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib).
 - **Инструментированные слои** — use case'ы и репозитории обёрнуты в трассировочные декораторы (`*/tracing.go`), поэтому
   трейс показывает весь путь: controller → usecase → repo / webapi.
 - **No-op при отключении** — при `TRACING_ENABLED=false` устанавливается no-op tracer provider, поэтому инструментация
@@ -244,10 +222,8 @@ go run -tags migrate ./cmd/app
 
 ### `internal/controller`
 
-Слой хэндлеров сервера (MVC контроллеры). В шаблоне показана работа 4 серверов:
+Слой контроллеров обрабатывает запросы REST и gRPC.
 
-- AMQP RPC (на основе RabbitMQ в качестве транспорта)
-- NATS RPC (на основе NATS в качестве транспорта)
 - gRPC ([gRPC](https://grpc.io/) фреймворк на основе protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) фреймворк)
 
@@ -256,24 +232,6 @@ go run -tags migrate ./cmd/app
 - Хэндлеры группируются по области применения (по общему критерию)
 - Для каждой группы создается свой маршрутизатор
 - Объект бизнес-логики передается в маршрутизатор, чтобы быть доступным внутри хэндлеров
-
-#### `internal/controller/amqp_rpc`
-
-Простое версионирование RPC.
-Для версии v2 нужно будет добавить папку `amqp_rpc/v2` с таким же содержимым.
-А в файле `internal/controller/amqp_rpc/router.go` добавить строку:
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
-```
 
 #### `internal/controller/grpc`
 
@@ -296,24 +254,6 @@ routes := make(map[string]server.CallHandler)
 }
 
 reflection.Register(app)
-```
-
-#### `internal/controller/nats_rpc`
-
-Простое версионирование RPC.
-Для версии v2 нужно будет добавить папку `nats_rpc/v2` с таким же содержимым.
-А в файле `internal/controller/nats_rpc/router.go` добавить строку:
-
-```go
-routes := make(map[string]server.CallHandler)
-
-{
-    v1.NewRoutes(routes, t, u, tk, j, l)
-}
-
-{
-    v2.NewTranslationRoutes(routes, t, l)
-}
 ```
 
 #### `internal/controller/restapi`
@@ -351,7 +291,7 @@ swagger [swag](https://github.com/swaggo/swag).
 - У каждой группы своя отдельная структура
 - Один файл - одна структура
 
-Репозитории, webapi, rpc и другие структуры передаются в слой бизнес-логики в связующем файле `internal/app/app.go`
+Репозитории, webapi и другие структуры передаются в слой бизнес-логики в связующем файле `internal/app/app.go`
 (смотрите [Внедрение зависимостей](#внедрение-зависимостей)).
 
 #### `internal/repo/persistent`
@@ -363,14 +303,6 @@ swagger [swag](https://github.com/swaggo/swag).
 Это абстрактное web API, с которым взаимодействует бизнес-логика.
 Например, это может быть внешний микросервис, к которому бизнес-логика обращается через REST API.
 Название пакета выбирается таким, чтобы соответствовать его назначению.
-
-### `pkg/rabbitmq`
-
-RabbitMQ RPC паттерн:
-
-- Внутри RabbitMQ не используется маршрутизация
-- Используется fanout-обмен, к которому привязана одна эксклюзивная очередь - это наиболее производительная конфигурация
-- Переподключение при потере соединения
 
 ### `pkg/tracing`
 
@@ -435,9 +367,19 @@ func (uc *UseCase) Do() {
 Например, приложение можно разделить на два слоя - внутренний и внешний:
 
 1. **Бизнес-логика** (например, стандартная библиотека Go).
-2. **Инструменты** (базы данных, серверы, брокеры сообщений и другие библиотеки и фреймворки).
+2. **Инструменты** (базы данных, серверы и другие библиотеки и фреймворки).
 
-![Чистая архитектура](docs/img/layers-1.png)
+```mermaid
+flowchart LR
+    REST["REST (Gin)"] --> UC
+    GRPC["gRPC"] --> UC
+    subgraph Core["Business logic"]
+        UC["Use cases"] --> Entities
+        UC --> Ports["Repository interfaces"]
+    end
+    PG["PostgreSQL (GORM)"] -. implements .-> Ports
+    API["Translation API client"] -. implements .-> Ports
+```
 
 **Внутренний слой** с бизнес-логикой должен быть чистым. Он обязан:
 
@@ -469,7 +411,19 @@ func (uc *UseCase) Do() {
 Символы > и < показывают пересечения слоев через интерфейсы и направления.
 Это же показано на схеме:
 
-![Пример](docs/img/example-http-db.png)
+```mermaid
+sequenceDiagram
+    participant REST as REST controller
+    participant Tasks as Task use case
+    participant Repo as Task repository
+    participant DB as PostgreSQL
+    REST->>Tasks: Get(ctx, userID, taskID)
+    Tasks->>Repo: GetByID(ctx, userID, taskID)
+    Repo->>DB: Query task by ID
+    DB-->>Repo: Task row
+    Repo-->>Tasks: entity.Task
+    Tasks-->>REST: entity.Task
+```
 
 Пример более сложного пути данных:
 
@@ -479,8 +433,6 @@ func (uc *UseCase) Do() {
            usecase < repository
            usecase > webapi
            usecase < webapi
-           usecase > RPC
-           usecase < RPC
            usecase > repository
            usecase < repository
     HTTP < usecase

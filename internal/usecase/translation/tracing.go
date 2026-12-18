@@ -14,7 +14,7 @@ import (
 const _tracerName = "github.com/evrone/go-clean-template/internal/usecase/translation"
 
 // tracedUseCase wraps a Translation usecase with OpenTelemetry spans, closing
-// the gap between transport spans (HTTP/gRPC/AMQP/NATS) and repository spans.
+// the gap between transport spans (REST and gRPC) and repository spans.
 type tracedUseCase struct {
 	next usecase.Translation
 }
@@ -37,10 +37,10 @@ func endSpan(span trace.Span, err error) {
 	span.End()
 }
 
-func (t *tracedUseCase) Translate(ctx context.Context, userID string, tr entity.Translation) (entity.Translation, error) {
+func (t *tracedUseCase) Translate(ctx context.Context, userID int64, tr entity.Translation) (entity.Translation, error) {
 	ctx, span := startSpan(
 		ctx, "TranslationUseCase.Translate",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("translation.source", tr.Source),
 		attribute.String("translation.destination", tr.Destination),
 	)
@@ -51,10 +51,10 @@ func (t *tracedUseCase) Translate(ctx context.Context, userID string, tr entity.
 	return result, err
 }
 
-func (t *tracedUseCase) History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error) {
+func (t *tracedUseCase) History(ctx context.Context, userID int64, limit, offset int) (entity.TranslationHistory, error) {
 	ctx, span := startSpan(
 		ctx, "TranslationUseCase.History",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.Int("translation.limit", limit),
 		attribute.Int("translation.offset", offset),
 	)

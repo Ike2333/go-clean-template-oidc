@@ -22,7 +22,7 @@ func New(pg *postgres.Postgres) repo.TranslationRepo {
 }
 
 // GetHistory returns the requested translations and the count before pagination.
-func (r *Repo) GetHistory(ctx context.Context, userID string, limit, offset int) ([]entity.Translation, int, error) {
+func (r *Repo) GetHistory(ctx context.Context, userID int64, limit, offset int) ([]entity.Translation, int, error) {
 	query := gorm.G[model.History](r.DB).Where("user_id = ?", userID)
 
 	total, err := query.Count(ctx, "*")
@@ -49,7 +49,7 @@ func (r *Repo) GetHistory(ctx context.Context, userID string, limit, offset int)
 }
 
 // Store -.
-func (r *Repo) Store(ctx context.Context, userID string, t entity.Translation) error {
+func (r *Repo) Store(ctx context.Context, userID int64, t entity.Translation) error {
 	record := model.History{
 		UserID:      userID,
 		Source:      t.Source,

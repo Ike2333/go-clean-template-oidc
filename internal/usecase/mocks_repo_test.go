@@ -43,7 +43,7 @@ func (m *MockTranslationRepo) EXPECT() *MockTranslationRepoMockRecorder {
 }
 
 // GetHistory mocks base method.
-func (m *MockTranslationRepo) GetHistory(ctx context.Context, userID string, limit, offset int) ([]entity.Translation, int, error) {
+func (m *MockTranslationRepo) GetHistory(ctx context.Context, userID int64, limit, offset int) ([]entity.Translation, int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetHistory", ctx, userID, limit, offset)
 	ret0, _ := ret[0].([]entity.Translation)
@@ -59,7 +59,7 @@ func (mr *MockTranslationRepoMockRecorder) GetHistory(ctx, userID, limit, offset
 }
 
 // Store mocks base method.
-func (m *MockTranslationRepo) Store(ctx context.Context, userID string, t entity.Translation) error {
+func (m *MockTranslationRepo) Store(ctx context.Context, userID int64, t entity.Translation) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Store", ctx, userID, t)
 	ret0, _ := ret[0].(error)
@@ -151,7 +151,7 @@ func (mr *MockUserRepoMockRecorder) GetByEmail(ctx, email any) *gomock.Call {
 }
 
 // GetByID mocks base method.
-func (m *MockUserRepo) GetByID(ctx context.Context, id string) (entity.User, error) {
+func (m *MockUserRepo) GetByID(ctx context.Context, id int64) (entity.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetByID", ctx, id)
 	ret0, _ := ret[0].(entity.User)
@@ -204,7 +204,7 @@ func (m *MockTaskRepo) EXPECT() *MockTaskRepoMockRecorder {
 }
 
 // Delete mocks base method.
-func (m *MockTaskRepo) Delete(ctx context.Context, userID, taskID string) error {
+func (m *MockTaskRepo) Delete(ctx context.Context, userID int64, taskID string) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Delete", ctx, userID, taskID)
 	ret0, _ := ret[0].(error)
@@ -218,7 +218,7 @@ func (mr *MockTaskRepoMockRecorder) Delete(ctx, userID, taskID any) *gomock.Call
 }
 
 // GetByID mocks base method.
-func (m *MockTaskRepo) GetByID(ctx context.Context, userID, taskID string) (entity.Task, error) {
+func (m *MockTaskRepo) GetByID(ctx context.Context, userID int64, taskID string) (entity.Task, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetByID", ctx, userID, taskID)
 	ret0, _ := ret[0].(entity.Task)
@@ -233,7 +233,7 @@ func (mr *MockTaskRepoMockRecorder) GetByID(ctx, userID, taskID any) *gomock.Cal
 }
 
 // List mocks base method.
-func (m *MockTaskRepo) List(ctx context.Context, userID string, filter repo.TaskFilter) ([]entity.Task, int, error) {
+func (m *MockTaskRepo) List(ctx context.Context, userID int64, filter repo.TaskFilter) ([]entity.Task, int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, userID, filter)
 	ret0, _ := ret[0].([]entity.Task)

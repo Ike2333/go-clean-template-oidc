@@ -34,7 +34,7 @@ func newTestApp(t *testing.T) (*gin.Engine, *jwt.Manager) {
 			return
 		}
 
-		c.String(http.StatusOK, userID)
+		c.String(http.StatusOK, "%d", userID)
 	})
 
 	return app, jwtManager
@@ -45,7 +45,7 @@ func TestAuthMiddleware(t *testing.T) {
 
 	app, jwtManager := newTestApp(t)
 
-	validToken, err := jwtManager.GenerateToken("user-id-123")
+	validToken, err := jwtManager.GenerateToken("123")
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -73,7 +73,7 @@ func TestAuthMiddleware(t *testing.T) {
 			name:           "valid token",
 			authHeader:     "Bearer " + validToken,
 			expectedStatus: http.StatusOK,
-			expectedBody:   "user-id-123",
+			expectedBody:   "123",
 		},
 	}
 

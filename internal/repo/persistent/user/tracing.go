@@ -36,16 +36,20 @@ func endSpan(span trace.Span, err error) {
 }
 
 func (r *tracedRepo) Store(ctx context.Context, user *entity.User) error {
-	ctx, span := startSpan(ctx, "UserRepo.Store", attribute.String("user.id", user.ID))
+	ctx, span := startSpan(ctx, "UserRepo.Store")
 
 	err := r.next.Store(ctx, user)
+	if err == nil {
+		span.SetAttributes(attribute.Int64("user.id", user.ID))
+	}
+
 	endSpan(span, err)
 
 	return err
 }
 
-func (r *tracedRepo) GetByID(ctx context.Context, id string) (entity.User, error) {
-	ctx, span := startSpan(ctx, "UserRepo.GetByID", attribute.String("user.id", id))
+func (r *tracedRepo) GetByID(ctx context.Context, id int64) (entity.User, error) {
+	ctx, span := startSpan(ctx, "UserRepo.GetByID", attribute.Int64("user.id", id))
 
 	result, err := r.next.GetByID(ctx, id)
 	endSpan(span, err)

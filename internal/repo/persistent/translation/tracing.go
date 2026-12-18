@@ -35,10 +35,10 @@ func endSpan(span trace.Span, err error) {
 	span.End()
 }
 
-func (r *tracedRepo) Store(ctx context.Context, userID string, t entity.Translation) error {
+func (r *tracedRepo) Store(ctx context.Context, userID int64, t entity.Translation) error {
 	ctx, span := startSpan(
 		ctx, "TranslationRepo.Store",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.String("translation.source", t.Source),
 		attribute.String("translation.destination", t.Destination),
 	)
@@ -49,10 +49,10 @@ func (r *tracedRepo) Store(ctx context.Context, userID string, t entity.Translat
 	return err
 }
 
-func (r *tracedRepo) GetHistory(ctx context.Context, userID string, limit, offset int) ([]entity.Translation, int, error) {
+func (r *tracedRepo) GetHistory(ctx context.Context, userID int64, limit, offset int) ([]entity.Translation, int, error) {
 	ctx, span := startSpan(
 		ctx, "TranslationRepo.GetHistory",
-		attribute.String("user.id", userID),
+		attribute.Int64("user.id", userID),
 		attribute.Int("translation.limit", limit),
 		attribute.Int("translation.offset", offset),
 	)

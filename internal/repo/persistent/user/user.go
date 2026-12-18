@@ -25,16 +25,15 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 
 // Store -.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
-	record := model.User{
-		ID:           user.ID,
+	record := model.SysUser{
 		Username:     user.Username,
-		Email:        user.Email,
+		Email:        &user.Email,
 		PasswordHash: user.PasswordHash,
 		CreatedAt:    user.CreatedAt,
 		UpdatedAt:    user.UpdatedAt,
 	}
 
-	err := gorm.G[model.User](r.DB).Create(ctx, &record)
+	err := gorm.G[model.SysUser](r.DB).Create(ctx, &record)
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return entity.ErrUserAlreadyExists
@@ -43,11 +42,13 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 		return fmt.Errorf("UserRepo - Store - gorm.Create: %w", err)
 	}
 
+	user.ID = record.ID
+
 	return nil
 }
 
 // GetByID -.
-func (r *Repo) GetByID(ctx context.Context, id string) (entity.User, error) {
+func (r *Repo) GetByID(ctx context.Context, id int64) (entity.User, error) {
 	return r.getUser(ctx, "id = ?", id)
 }
 
@@ -56,8 +57,8 @@ func (r *Repo) GetByEmail(ctx context.Context, email string) (entity.User, error
 	return r.getUser(ctx, "email = ?", email)
 }
 
-func (r *Repo) getUser(ctx context.Context, query, value string) (entity.User, error) {
-	record, err := gorm.G[model.User](r.DB).Where(query, value).First(ctx)
+func (r *Repo) getUser(ctx context.Context, query string, value any) (entity.User, error) {
+	record, err := gorm.G[model.SysUser](r.DB).Where(query, value).Where("status = ?", model.StatusEnabled).First(ctx)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return entity.User{}, entity.ErrUserNotFound
@@ -69,13 +70,18 @@ func (r *Repo) getUser(ctx context.Context, query, value string) (entity.User, e
 	return toEntity(&record), nil
 }
 
-func toEntity(record *model.User) entity.User {
-	return entity.User{
+func toEntity(record *model.SysUser) entity.User {
+	user := entity.User{
 		ID:           record.ID,
 		Username:     record.Username,
-		Email:        record.Email,
 		PasswordHash: record.PasswordHash,
 		CreatedAt:    record.CreatedAt,
 		UpdatedAt:    record.UpdatedAt,
 	}
+
+	if record.Email != nil {
+		user.Email = *record.Email
+	}
+
+	return user
 }

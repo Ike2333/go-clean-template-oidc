@@ -18,13 +18,13 @@ type errorResponse struct {
 }
 
 // UserIDFromContext extracts the authenticated user ID from the Gin context.
-func UserIDFromContext(ctx *gin.Context) (string, bool) {
+func UserIDFromContext(ctx *gin.Context) (int64, bool) {
 	val, exists := ctx.Get(_userIDKey)
 	if !exists {
-		return "", false
+		return 0, false
 	}
 
-	userID, ok := val.(string)
+	userID, ok := val.(int64)
 
 	return userID, ok
 }
@@ -46,7 +46,7 @@ func Auth(jwtManager *jwt.Manager) gin.HandlerFunc {
 			return
 		}
 
-		userID, err := jwtManager.ParseToken(parts[1])
+		userID, err := jwtManager.ParseUserID(parts[1])
 		if err != nil {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse{Error: "invalid or expired token"})
 
