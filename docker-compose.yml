@@ -17,6 +17,9 @@ x-backend-app-environment: &x-backend-app-environment
   TRANSLATION_PROXY: "${TRANSLATION_PROXY:-http://127.0.0.1:7897}"
   # Logger
   LOG_LEVEL: "debug"
+  REDIS_ADDR: "redis:6379"
+  REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+  REDIS_CACHE_TTL: "${REDIS_CACHE_TTL:-5m}"
   # PG
   PG_POOL_MAX: "2"
   PG_URL: "postgres://user:myAwEsOm3pa55%40w0rd@db:5432/db"
@@ -37,6 +40,15 @@ x-backend-app-environment: &x-backend-app-environment
 
 
 services:
+  redis:
+    image: redis:8.8.4-trixie
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-}"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    networks: [app_network]
+
   db:
     container_name: db
     image: postgres:18.7-alpine
@@ -77,6 +89,7 @@ services:
       - "8081:8081"
     depends_on:
       - db
+      - redis
       - jaeger
     deploy:
       resources:
@@ -113,3 +126,4 @@ networks:
 
 volumes:
   db_data:
+  redis_data:

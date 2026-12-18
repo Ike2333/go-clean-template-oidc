@@ -128,7 +128,7 @@ Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warni
 ### Local development
 
 ```sh
-# PostgreSQL
+# PostgreSQL and Redis
 make compose-up
 # In another terminal, start the app and create the schema
 make run
@@ -158,6 +158,7 @@ Check services:
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
+- Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (traces UI):
@@ -195,6 +196,10 @@ Configuration and logger initialization. Then the main function "continues" in
 `internal/app/app.go`.
 
 ### `config`
+
+`REDIS_ADDR` defaults to `127.0.0.1:6379`. Set `REDIS_PASSWORD` when authentication is required. `REDIS_CACHE_TTL` defaults to `5m` and must be positive.
+
+Use cases call Redis decorators in `internal/cache`. They load missing data from PostgreSQL and replace the cache generation after writes. Task and translation pages are scoped by user. Permissions, memberships and user lists share an access generation. Authorization changes check the database under a transaction lock and require a Redis invalidation marker before committing. Passwords, username checks and session validity always use PostgreSQL.
 
 `JWT_TOKEN_EXPIRY` defaults to 15m. REST rotates a Secure HttpOnly refresh cookie with a 7-day sliding window and a 30-day maximum. Use HTTPS or localhost.
 

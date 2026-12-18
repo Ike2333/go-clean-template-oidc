@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -10,6 +11,7 @@ import (
 type (
 	// Config -.
 	Config struct {
+		Redis            redis
 		App              app
 		TranslationProxy string `env:"TRANSLATION_PROXY" envDefault:"http://127.0.0.1:7897"`
 		HTTP             http
@@ -39,6 +41,11 @@ type (
 		Level string `env:"LOG_LEVEL" envDefault:"debug"`
 	}
 
+	redis struct {
+		Address  string        `env:"REDIS_ADDR" envDefault:"127.0.0.1:6379"`
+		Password string        `env:"REDIS_PASSWORD"`
+		TTL      time.Duration `env:"REDIS_CACHE_TTL" envDefault:"5m"`
+	}
 	// PG -.
 	pg struct {
 		PoolMax int    `env:"PG_POOL_MAX" envDefault:"2"`
@@ -80,6 +87,10 @@ func NewConfig() (*Config, error) {
 	cfg := &Config{}
 	if err := env.Parse(cfg); err != nil {
 		return nil, fmt.Errorf("config error: %w", err)
+	}
+
+	if cfg.Redis.TTL <= 0 {
+		return nil, fmt.Errorf("REDIS_CACHE_TTL: %w", os.ErrInvalid)
 	}
 
 	return cfg, nil

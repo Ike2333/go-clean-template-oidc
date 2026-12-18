@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/evrone/go-clean-template/config"
+	"github.com/evrone/go-clean-template/internal/cache"
 	"github.com/evrone/go-clean-template/internal/controller/grpc"
 	grpcmw "github.com/evrone/go-clean-template/internal/controller/grpc/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
@@ -28,6 +29,7 @@ import (
 	"github.com/evrone/go-clean-template/pkg/jwt"
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/evrone/go-clean-template/pkg/postgres"
+	"github.com/evrone/go-clean-template/pkg/redis"
 	"github.com/evrone/go-clean-template/pkg/tracing"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	pbgrpc "google.golang.org/grpc"
@@ -45,13 +47,13 @@ type servers struct {
 	http *httpserver.Server
 }
 
-func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string) useCases {
-	translationRepo := persistTranslationRepo.New(pg)
-	taskRepo := persistTaskRepo.New(pg)
-	userRepo := persistUserRepo.New(pg)
+func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, store *cache.Store) useCases {
+	translationRepo := store.Translations(persistTranslationRepo.New(pg))
+	taskRepo := store.Tasks(persistTaskRepo.New(pg))
+	userRepo := store.Users(persistUserRepo.New(pg))
 
 	return useCases{
-		rbac:        rbac.New(rbacRepo.New(pg), restv1.Permissions()),
+		rbac:        rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions()),
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
 		translation: translation.New(translationRepo, webapi.New(proxy)),
@@ -151,7 +153,15 @@ func Run(cfg *config.Config) {
 	// JWT
 	jwtManager := jwt.New(cfg.JWT.Secret, cfg.JWT.TokenExpiry)
 
-	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy)
+	client := redis.New(cfg.Redis.Address, cfg.Redis.Password)
+	defer func() {
+		if err := client.Close(); err != nil {
+			l.Error(err)
+		}
+	}()
+
+	store := cache.New(client, cfg.Redis.TTL, l)
+	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy, store)
 
 	password, err := uc.rbac.Initialize(ctx)
 	if err != nil {
