@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, usePlotArea, useXAxisInverseDataSnapScale, XAxis, YAxis } from 'recharts';
+import { getApiHotspots } from '../../lib/api';
+import type { ApiFrequencyBucket } from '../../lib/api-types';
+import { describeApiError } from '../../lib/error-messages';
+import { formatChartDateHour, formatChartTime, formatCompactCount, formatCount } from './monitor-format';
+
+export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBucket[]; error: string | null }) {
+  const theme = useTheme();
+  const { palette } = theme.vars ?? theme;
+  const [selected, setSelected] = useState<string | null>(null);
+  const active = buckets?.find((bucket) => bucket.bucketStart === selected);
+  const hotspots = useQuery({
+    queryKey: ['monitor', 'api-hotspots', active?.bucketStart],
+    queryFn: active ? () => getApiHotspots(active.bucketStart) : undefined,
+    enabled: Boolean(active),
+  });
+
+  if (error) return <Alert severity='error'>{error}</Alert>;
+  if (!buckets) return <Typography>正在加载请求计数…</Typography>;
+
+  return (
+    <Stack spacing={2}>
+      <Box
+        role='group'
+        aria-label='每 15 分钟 API 请求总量'
+        sx={{
+          height: 300,
+          minWidth: 0,
+          '& .api-bucket, & .api-bucket-plot': { cursor: 'pointer' },
+          '& .api-bucket:hover .api-bucket-marker, & .api-bucket:focus-visible .api-bucket-marker': {
+            stroke: 'text.primary',
+            strokeWidth: 2,
+          },
+        }}
+      >
+        <ResponsiveContainer width='100%' height='100%' minWidth={0}>
+          <LineChart accessibilityLayer={false} data={buckets} margin={{ left: -12, right: 14, top: 12, bottom: 8 }}>
+            <CartesianGrid stroke={palette.divider} vertical={false} strokeDasharray='4 4' />
+            <XAxis dataKey='bucketStart' tickFormatter={formatChartTime} minTickGap={28} tick={{ fontSize: 11 }} />
+            <YAxis allowDecimals={false} tickFormatter={formatCompactCount} tick={{ fontSize: 11 }} />
+            <Tooltip
+              labelFormatter={(value) => formatChartDateHour(String(value))}
+              formatter={(value) => formatCount(Number(value))}
+              contentStyle={{ background: palette.background.paper, border: `1px solid ${palette.divider}`, borderRadius: 8 }}
+            />
+            <Line
+              name='请求数'
+              dataKey='requests'
+              stroke={palette.primary.main}
+              strokeWidth={2}
+              isAnimationActive={false}
+              activeDot={false}
+              dot={({ cx, cy, index }) => {
+                const bucket = buckets[index];
+                if (!bucket || cx == null || cy == null) return null;
+                const pressed = bucket.bucketStart === selected;
+                return (
+                  <g
+                    className='api-bucket'
+                    role='button'
+                    tabIndex={0}
+                    aria-pressed={pressed}
+                    aria-label={`${formatChartDateHour(bucket.bucketStart)}，${formatCount(bucket.requests)} 次请求`}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setSelected(bucket.bucketStart)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelected(bucket.bucketStart);
+                      }
+                    }}
+                  >
+                    <circle cx={cx} cy={cy} r={8} fill='transparent' />
+                    <circle className='api-bucket-marker' cx={cx} cy={cy} r={pressed ? 5 : 3} fill={palette.primary.main} />
+                  </g>
+                );
+              }}
+            />
+            <BucketClickArea onSelect={setSelected} />
+          </LineChart>
+        </ResponsiveContainer>
+      </Box>
+      {active && (
+        <Stack spacing={1} aria-live='polite'>
+          <Typography variant='h3'>热点接口 · {formatChartDateHour(active.bucketStart)}</Typography>
+          {hotspots.isPending && <Typography color='text.secondary'>正在加载热点接口…</Typography>}
+          {hotspots.isError && <Alert severity='error'>{describeApiError(hotspots.error, '热点接口加载失败。')}</Alert>}
+          {hotspots.data?.length === 0 && <Typography color='text.secondary'>该时段没有 API 调用。</Typography>}
+          {!!hotspots.data?.length && (
+            <TableContainer>
+              <Table size='small' aria-label='所选时段调用量前 10 的接口' sx={{ minWidth: 540 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>接口</TableCell>
+                    <TableCell align='right'>调用次数</TableCell>
+                    <TableCell align='right'>P50（ms）</TableCell>
+                    <TableCell align='right'>P95（ms）</TableCell>
+                    <TableCell align='right'>P99（ms）</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {hotspots.data.map((api) => (
+                    <TableRow key={`${api.method} ${api.path}`}>
+                      <TableCell component='th' scope='row' sx={{ overflowWrap: 'anywhere', fontFamily: 'monospace' }}>
+                        {api.method} {api.path}
+                      </TableCell>
+                      <TableCell align='right'>{formatCount(api.requests)}</TableCell>
+                      <TableCell align='right'>{formatLatency(api.p50Ms)}</TableCell>
+                      <TableCell align='right'>{formatLatency(api.p95Ms)}</TableCell>
+                      <TableCell align='right'>{formatLatency(api.p99Ms)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
+function BucketClickArea({ onSelect }: { onSelect: (bucketStart: string) => void }) {
+  const area = usePlotArea();
+  const snapToBucket = useXAxisInverseDataSnapScale();
+  if (!area || !snapToBucket) return null;
+
+  return (
+    <rect
+      className='api-bucket-plot'
+      x={area.x}
+      y={area.y}
+      width={area.width}
+      height={area.height}
+      fill='transparent'
+      aria-hidden='true'
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        const { left, width } = event.currentTarget.getBoundingClientRect();
+        if (width === 0) return;
+        const x = area.x + ((event.clientX - left) / width) * area.width;
+        const bucketStart = snapToBucket(x);
+        if (typeof bucketStart === 'string') onSelect(bucketStart);
+      }}
+    />
+  );
+}
+
+function formatLatency(ms: number | null) {
+  return ms == null ? '—' : ms.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+}

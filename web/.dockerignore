@@ -1,0 +1,12 @@
+# 依赖与构建产物在镜像内重新生成, 不进入构建上下文
+node_modules
+dist
+
+# VCS / IDE / 文档
+.git
+.gitignore
+.oxlintrc.json
+Dockerfile
+.dockerignore
+README.md
+LICENSE

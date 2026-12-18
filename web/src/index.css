@@ -1,0 +1,125 @@
+:root {
+  font-family: 'Inter Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+  color-scheme: light;
+}
+
+body[data-bms-mode='dark'] {
+  color-scheme: dark;
+  --bms-input-border-opacity: 0.45;
+}
+
+body[data-bms-mode-switching],
+body[data-bms-mode-switching] *,
+body[data-bms-mode-switching]::before,
+body[data-bms-mode-switching]::after,
+body[data-bms-mode-switching] *::before,
+body[data-bms-mode-switching] *::after {
+  transition: none !important;
+}
+
+/* Fallback color-only fade for browsers without View Transitions API; scoped to
+   the 0.3s mode toggle window so global runtime performance is unaffected. */
+body[data-bms-mode-transitioning],
+body[data-bms-mode-transitioning] *,
+body[data-bms-mode-transitioning]::before,
+body[data-bms-mode-transitioning]::after,
+body[data-bms-mode-transitioning] *::before,
+body[data-bms-mode-transitioning] *::after {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow !important;
+  transition-duration: 0.3s !important;
+  transition-timing-function: ease !important;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: #ffdfc7;
+  color: #542700;
+}
+
+:focus-visible {
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 16px;
+  z-index: 2000;
+  background: #fff;
+  color: #171717;
+  padding: 12px 20px;
+  border-radius: 8px;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+  }
+
+  /* Refresh feedback is a single explicit turn; keep it visible even when the
+     OS requests reduced motion, otherwise the debounce has no visual cue. */
+  .bms-refresh-icon {
+    animation-duration: 700ms !important;
+  }
+}
