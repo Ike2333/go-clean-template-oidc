@@ -68,6 +68,8 @@ golang服务的整洁架构模板
 | 登录   | `POST /v1/auth/login`    | `AuthService/Login`      |
 | 刷新令牌 | `POST /v1/auth/refresh` | — |
 | 退出登录 | `POST /v1/auth/logout` | — |
+| 检查用户名 | `GET /v1/auth/username-available` | — |
+| 修改密码 | `POST /v1/me` | — |
 | 获取资料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密码使用 bcrypt 加密

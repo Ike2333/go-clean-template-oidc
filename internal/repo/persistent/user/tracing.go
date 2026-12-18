@@ -97,3 +97,19 @@ func (r *tracedRepo) SessionActive(ctx context.Context, userID int64, id string)
 
 	return result, err
 }
+
+func (r *tracedRepo) GetByUsername(ctx context.Context, name string) (entity.User, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.GetByUsername")
+	result, err := r.next.GetByUsername(ctx, name)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (r *tracedRepo) ChangePassword(ctx context.Context, id int64, oldHash, newHash string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.ChangePassword")
+	err := r.next.ChangePassword(ctx, id, oldHash, newHash)
+	endSpan(span, err)
+
+	return err
+}

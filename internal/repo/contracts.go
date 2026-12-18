@@ -27,6 +27,8 @@ type (
 
 	// UserRepo -.
 	UserRepo interface {
+		GetByUsername(ctx context.Context, name string) (entity.User, error)
+		ChangePassword(ctx context.Context, id int64, oldHash, newHash string) error
 		StartSession(ctx context.Context, user *entity.User, grant *entity.Grant) error
 		RotateSession(ctx context.Context, digest string, grant *entity.Grant) error
 		RevokeSession(ctx context.Context, digest, id string) error

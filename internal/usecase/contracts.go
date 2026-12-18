@@ -22,11 +22,13 @@ type (
 
 	// User -.
 	User interface {
-		Refresh(ctx context.Context, token string) (entity.Tokens, error)
+		UsernameAvailable(ctx context.Context, username string) (bool, error)
+		ChangePassword(ctx context.Context, id int64, oldPassword, newPassword string) error
+		Refresh(ctx context.Context, token string, client entity.Client) (entity.Tokens, error)
 		Logout(ctx context.Context, token, access string) error
 		Authenticate(ctx context.Context, access string) (int64, error)
 		Register(ctx context.Context, username, email, password string) (entity.User, error)
-		Login(ctx context.Context, email, password string) (entity.Tokens, error)
+		Login(ctx context.Context, login *entity.Login) (entity.Tokens, error)
 		GetUser(ctx context.Context, userID int64) (entity.User, error)
 	}
 

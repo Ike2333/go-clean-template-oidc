@@ -13,3 +13,14 @@ type Session struct {
 	ExpiresAt time.Time
 	Deadline  time.Time `gorm:"index"`
 }
+
+// Audit records outlive the account.
+type LoginLog struct {
+	ID          int64     `gorm:"primaryKey;autoIncrement"`
+	UserID      int64     `gorm:"not null;index"`
+	Username    string    `gorm:"size:255;not null"`
+	LoginMethod string    `gorm:"size:20;not null"`
+	LoginAt     time.Time `gorm:"not null;index;autoCreateTime"`
+	IP          string
+	UserAgent   string
+}

@@ -17,6 +17,7 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	{
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
+		authGroup.GET("/username-available", r.usernameAvailable)
 		authGroup.POST("/refresh", r.refresh)
 		authGroup.POST("/logout", r.logout)
 	}
@@ -24,6 +25,7 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	// Protected routes
 	protected := apiV1Group.Group("", middleware.Auth(u.Authenticate))
 
+	protected.POST("/me", r.changePassword)
 	r.managementRoutes(protected)
 
 	userGroup := protected.Group("/user")

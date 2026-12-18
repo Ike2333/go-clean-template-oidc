@@ -66,6 +66,8 @@
 | Вход        | `POST /v1/auth/login`    | `AuthService/Login`      |
 | Обновить токен | `POST /v1/auth/refresh` | — |
 | Выйти | `POST /v1/auth/logout` | — |
+| Проверить имя | `GET /v1/auth/username-available` | — |
+| Сменить пароль | `POST /v1/me` | — |
 | Профиль     | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Пароли хешируются с помощью bcrypt

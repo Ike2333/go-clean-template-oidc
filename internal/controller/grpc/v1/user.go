@@ -30,7 +30,7 @@ func (c *AuthController) Register(ctx context.Context, req *v1.RegisterRequest) 
 
 // Login -.
 func (c *AuthController) Login(ctx context.Context, req *v1.LoginRequest) (*v1.LoginResponse, error) {
-	token, err := c.u.Login(ctx, req.GetEmail(), req.GetPassword())
+	token, err := c.u.Login(ctx, &entity.Login{Email: req.GetEmail(), Password: req.GetPassword()})
 	if err != nil {
 		c.l.Error(err, "grpc - v1 - Login")
 

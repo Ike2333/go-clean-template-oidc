@@ -28,11 +28,15 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 // Store -.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	record := model.SysUser{
-		Username:     user.Username,
-		Email:        &user.Email,
+		Username: user.Username,
+
 		PasswordHash: user.PasswordHash,
 		CreatedAt:    user.CreatedAt,
 		UpdatedAt:    user.UpdatedAt,
+	}
+
+	if user.Email != "" {
+		record.Email = &user.Email
 	}
 
 	err := gorm.G[model.SysUser](r.DB).Create(ctx, &record)
@@ -75,6 +79,7 @@ func (r *Repo) getUser(ctx context.Context, query string, value any) (entity.Use
 func toEntity(record *model.SysUser) entity.User {
 	user := entity.User{
 		ID:           record.ID,
+		Disabled:     record.Status == model.StatusDisabled,
 		Username:     record.Username,
 		PasswordHash: record.PasswordHash,
 		CreatedAt:    record.CreatedAt,
@@ -107,7 +112,7 @@ func (r *Repo) StartSession(ctx context.Context, user *entity.User, grant *entit
 			return err
 		}
 
-		return tx.Create(session(grant, grant.ID)).Error
+		return saveGrant(tx, grant, grant.ID, current.Username, "LOGIN")
 	})
 }
 
@@ -147,7 +152,7 @@ func (r *Repo) RotateSession(ctx context.Context, digest string, grant *entity.G
 			return err
 		}
 
-		return tx.Create(session(grant, old.Family)).Error
+		return saveGrant(tx, grant, old.Family, user.Username, "REFRESH_TOKEN")
 	})
 	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && rejected) {
 		return entity.ErrInvalidCredentials
@@ -171,4 +176,40 @@ func (r *Repo) SessionActive(ctx context.Context, userID int64, id string) (bool
 	count, err := gorm.G[model.Session](r.DB).Where("id = ? AND user_id = ? AND expires_at > ?", id, userID, time.Now()).Count(ctx, "*")
 
 	return count > 0, err
+}
+
+func saveGrant(tx *gorm.DB, grant *entity.Grant, family, username, method string) error {
+	if err := tx.Create(session(grant, family)).Error; err != nil {
+		return err
+	}
+
+	return tx.Create(&model.LoginLog{UserID: grant.UserID, Username: username, LoginMethod: method, IP: grant.Client.IP, UserAgent: grant.Client.Agent}).Error
+}
+
+func (r *Repo) GetByUsername(ctx context.Context, name string) (entity.User, error) {
+	row, err := gorm.G[model.SysUser](r.DB).Where("username = ?", name).First(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.User{}, entity.ErrUserNotFound
+	}
+
+	if err != nil {
+		return entity.User{}, fmt.Errorf("UserRepo - GetByUsername: %w", err)
+	}
+
+	return toEntity(&row), nil
+}
+
+func (r *Repo) ChangePassword(ctx context.Context, id int64, oldHash, newHash string) error {
+	return r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&model.SysUser{}).Where("id = ? AND password_hash = ? AND status = ?", id, oldHash, model.StatusEnabled).Updates(map[string]any{"password_hash": newHash, "default_password": false, "version": gorm.Expr("version+1")})
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected == 0 {
+			return entity.ErrConflict
+		}
+
+		return tx.Where("user_id = ?", id).Delete(&model.Session{}).Error
+	})
 }

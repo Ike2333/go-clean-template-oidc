@@ -45,6 +45,12 @@ func (r *V1) register(ctx *gin.Context) {
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - register")
 
+		if errors.Is(err, entity.ErrInvalidInput) {
+			errorResponse(ctx, http.StatusBadRequest, "invalid registration")
+
+			return
+		}
+
 		if errors.Is(err, entity.ErrUserAlreadyExists) {
 			errorResponse(ctx, http.StatusConflict, "user already exists")
 
@@ -60,7 +66,7 @@ func (r *V1) register(ctx *gin.Context) {
 }
 
 // @Summary     Login
-// @Description Authenticate user and get JWT token
+// @Description Authenticate by username or email and set a single-use refresh cookie.
 // @ID          login
 // @Tags        auth
 // @Accept      json
@@ -88,9 +94,15 @@ func (r *V1) login(ctx *gin.Context) {
 		return
 	}
 
-	token, err := r.u.Login(ctx.Request.Context(), body.Email, body.Password)
+	token, err := r.u.Login(ctx.Request.Context(), &entity.Login{Username: body.Username, Email: body.Email, Password: body.Password, Client: clientInfo(ctx)})
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - login")
+
+		if errors.Is(err, entity.ErrDisabled) {
+			errorResponse(ctx, http.StatusForbidden, "account disabled")
+
+			return
+		}
 
 		if errors.Is(err, entity.ErrInvalidCredentials) {
 			errorResponse(ctx, http.StatusUnauthorized, "invalid credentials")
@@ -184,7 +196,7 @@ func (r *V1) refresh(ctx *gin.Context) {
 		return
 	}
 
-	pair, err := r.u.Refresh(ctx.Request.Context(), raw)
+	pair, err := r.u.Refresh(ctx.Request.Context(), raw, clientInfo(ctx))
 	if err != nil {
 		r.l.Error(err, "restapi - refresh")
 
@@ -222,6 +234,74 @@ func (r *V1) logout(ctx *gin.Context) {
 	if err := r.u.Logout(ctx.Request.Context(), raw, access); err != nil {
 		r.l.Error(err, "restapi - logout")
 		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+
+		return
+	}
+
+	setRefresh(ctx, "", -1)
+	ctx.Status(http.StatusNoContent)
+}
+
+func clientInfo(ctx *gin.Context) entity.Client {
+	return entity.Client{IP: ctx.ClientIP(), Agent: ctx.Request.UserAgent()}
+}
+
+// @Summary Check username availability
+// @Tags auth
+// @Param username query string true "Username"
+// @Success 200 {object} response.Username
+// @Router /auth/username-available [get]
+func (r *V1) usernameAvailable(ctx *gin.Context) {
+	req := request.Username{Name: strings.TrimSpace(ctx.Query("username"))}
+	if err := r.v.Struct(req); err != nil {
+		errorResponse(ctx, http.StatusBadRequest, "invalid username")
+
+		return
+	}
+
+	ok, err := r.u.UsernameAvailable(ctx.Request.Context(), req.Name)
+	if err != nil {
+		r.l.Error(err)
+		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+
+		return
+	}
+
+	ctx.JSON(http.StatusOK, response.Username{Username: req.Name, Available: ok})
+}
+
+// @Summary Change password and revoke all sessions
+// @Tags user
+// @Security BearerAuth
+// @Param request body request.Password true "Password"
+// @Success 204
+// @Router /me [post]
+func (r *V1) changePassword(ctx *gin.Context) {
+	id, ok := middleware.UserIDFromContext(ctx)
+	if !ok {
+		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+
+		return
+	}
+
+	var req request.Password
+	if ctx.ShouldBindJSON(&req) != nil || r.v.Struct(req) != nil {
+		errorResponse(ctx, http.StatusBadRequest, "invalid request")
+
+		return
+	}
+
+	if err := r.u.ChangePassword(ctx.Request.Context(), id, req.Old, req.New); err != nil {
+		r.l.Error(err)
+
+		switch {
+		case errors.Is(err, entity.ErrInvalidInput):
+			errorResponse(ctx, http.StatusBadRequest, "invalid password")
+		case errors.Is(err, entity.ErrConflict):
+			errorResponse(ctx, http.StatusConflict, "account changed")
+		default:
+			errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		}
 
 		return
 	}

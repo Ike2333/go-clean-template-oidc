@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/auth/login": {
             "post": {
-                "description": "Authenticate user and get JWT token",
+                "description": "Authenticate by username or email and set a single-use refresh cookie.",
                 "consumes": [
                     "application/json"
                 ],
@@ -172,6 +172,60 @@ const docTemplate = `{
                         }
                     }
                 }
+            }
+        },
+        "/auth/username-available": {
+            "get": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Check username availability",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Username",
+                        "name": "username",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Username"
+                        }
+                    }
+                }
+            }
+        },
+        "/me": {
+            "post": {
+                "tags": [
+                    "user"
+                ],
+                "summary": "Change password and revoke all sessions",
+                "parameters": [
+                    {
+                        "description": "Password",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Password"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
             }
         },
         "/tasks": {
@@ -826,6 +880,35 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Password": {
+            "type": "object",
+            "required": [
+                "newPwd",
+                "originalPwd"
+            ],
+            "properties": {
+                "newPwd": {
+                    "type": "string",
+                    "maxLength": 72,
+                    "minLength": 8
+                },
+                "originalPwd": {
+                    "type": "string",
+                    "maxLength": 72
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Username": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "v1.CreateTask": {
             "type": "object",
             "required": [
@@ -856,42 +939,42 @@ const docTemplate = `{
         "v1.Login": {
             "type": "object",
             "required": [
-                "email",
                 "password"
             ],
             "properties": {
                 "email": {
-                    "type": "string",
-                    "example": "john@example.com"
+                    "type": "string"
                 },
                 "password": {
                     "type": "string",
-                    "example": "secret123"
+                    "maxLength": 72
+                },
+                "username": {
+                    "type": "string",
+                    "maxLength": 64
                 }
             }
         },
         "v1.Register": {
             "type": "object",
             "required": [
-                "email",
                 "password",
                 "username"
             ],
             "properties": {
                 "email": {
                     "type": "string",
-                    "example": "john@example.com"
+                    "maxLength": 256
                 },
                 "password": {
                     "type": "string",
-                    "minLength": 6,
-                    "example": "secret123"
+                    "maxLength": 72,
+                    "minLength": 8
                 },
                 "username": {
                     "type": "string",
-                    "maxLength": 255,
-                    "minLength": 3,
-                    "example": "johndoe"
+                    "maxLength": 64,
+                    "minLength": 3
                 }
             }
         },

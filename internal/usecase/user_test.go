@@ -86,7 +86,7 @@ func TestLogin(t *testing.T) {
 
 		repo.EXPECT().StartSession(gomock.Any(), &storedUser, gomock.Any()).Return(nil)
 
-		token, err := uc.Login(context.Background(), "test@example.com", "password123")
+		token, err := uc.Login(context.Background(), &entity.Login{Email: "test@example.com", Password: "password123"})
 
 		require.NoError(t, err)
 
@@ -109,7 +109,7 @@ func TestLogin(t *testing.T) {
 		}
 		repo.EXPECT().GetByEmail(gomock.Any(), "test@example.com").Return(storedUser, nil)
 
-		token, err := uc.Login(context.Background(), "test@example.com", "wrongpassword")
+		token, err := uc.Login(context.Background(), &entity.Login{Email: "test@example.com", Password: "wrongpassword"})
 
 		require.ErrorIs(t, err, entity.ErrInvalidCredentials)
 		assert.Empty(t, token)
@@ -121,7 +121,7 @@ func TestLogin(t *testing.T) {
 		uc, repo := newUserUseCase(t)
 		repo.EXPECT().GetByEmail(gomock.Any(), "notfound@example.com").Return(entity.User{}, entity.ErrUserNotFound)
 
-		token, err := uc.Login(context.Background(), "notfound@example.com", "password123")
+		token, err := uc.Login(context.Background(), &entity.Login{Email: "notfound@example.com", Password: "password123"})
 
 		require.ErrorIs(t, err, entity.ErrInvalidCredentials)
 		assert.Empty(t, token)
@@ -172,4 +172,25 @@ func TestGetUser_GenericError(t *testing.T) {
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, errInternalServErr)
+}
+
+func TestUsernameAvailable(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name      string
+		err       error
+		available bool
+	}{{name: "taken"}, {name: "new", err: entity.ErrUserNotFound, available: true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			uc, r := newUserUseCase(t)
+			r.EXPECT().GetByUsername(gomock.Any(), tc.name).Return(entity.User{}, tc.err)
+
+			got, err := uc.UsernameAvailable(t.Context(), tc.name)
+			if err != nil || got != tc.available {
+				t.Errorf("UsernameAvailable(%q) = %t,%v, want %t,nil", tc.name, got, err, tc.available)
+			}
+		})
+	}
 }

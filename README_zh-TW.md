@@ -72,6 +72,8 @@
 | 登入         | `POST /v1/auth/login`    | `AuthService/Login`      |
 | 更新權杖 | `POST /v1/auth/refresh` | — |
 | 登出 | `POST /v1/auth/logout` | — |
+| 檢查使用者名稱 | `GET /v1/auth/username-available` | — |
+| 修改密碼 | `POST /v1/me` | — |
 | 取得個人資料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密碼以 bcrypt 雜湊

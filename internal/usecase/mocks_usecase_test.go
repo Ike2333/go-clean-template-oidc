@@ -149,6 +149,20 @@ func (mr *MockUserMockRecorder) Authenticate(ctx, access any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authenticate", reflect.TypeOf((*MockUser)(nil).Authenticate), ctx, access)
 }
 
+// ChangePassword mocks base method.
+func (m *MockUser) ChangePassword(ctx context.Context, id int64, oldPassword, newPassword string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChangePassword", ctx, id, oldPassword, newPassword)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ChangePassword indicates an expected call of ChangePassword.
+func (mr *MockUserMockRecorder) ChangePassword(ctx, id, oldPassword, newPassword any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockUser)(nil).ChangePassword), ctx, id, oldPassword, newPassword)
+}
+
 // GetUser mocks base method.
 func (m *MockUser) GetUser(ctx context.Context, userID int64) (entity.User, error) {
 	m.ctrl.T.Helper()
@@ -165,18 +179,18 @@ func (mr *MockUserMockRecorder) GetUser(ctx, userID any) *gomock.Call {
 }
 
 // Login mocks base method.
-func (m *MockUser) Login(ctx context.Context, email, password string) (entity.Tokens, error) {
+func (m *MockUser) Login(ctx context.Context, login *entity.Login) (entity.Tokens, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Login", ctx, email, password)
+	ret := m.ctrl.Call(m, "Login", ctx, login)
 	ret0, _ := ret[0].(entity.Tokens)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Login indicates an expected call of Login.
-func (mr *MockUserMockRecorder) Login(ctx, email, password any) *gomock.Call {
+func (mr *MockUserMockRecorder) Login(ctx, login any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockUser)(nil).Login), ctx, email, password)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockUser)(nil).Login), ctx, login)
 }
 
 // Logout mocks base method.
@@ -194,18 +208,18 @@ func (mr *MockUserMockRecorder) Logout(ctx, token, access any) *gomock.Call {
 }
 
 // Refresh mocks base method.
-func (m *MockUser) Refresh(ctx context.Context, token string) (entity.Tokens, error) {
+func (m *MockUser) Refresh(ctx context.Context, token string, client entity.Client) (entity.Tokens, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Refresh", ctx, token)
+	ret := m.ctrl.Call(m, "Refresh", ctx, token, client)
 	ret0, _ := ret[0].(entity.Tokens)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Refresh indicates an expected call of Refresh.
-func (mr *MockUserMockRecorder) Refresh(ctx, token any) *gomock.Call {
+func (mr *MockUserMockRecorder) Refresh(ctx, token, client any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockUser)(nil).Refresh), ctx, token)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockUser)(nil).Refresh), ctx, token, client)
 }
 
 // Register mocks base method.
@@ -221,6 +235,21 @@ func (m *MockUser) Register(ctx context.Context, username, email, password strin
 func (mr *MockUserMockRecorder) Register(ctx, username, email, password any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Register", reflect.TypeOf((*MockUser)(nil).Register), ctx, username, email, password)
+}
+
+// UsernameAvailable mocks base method.
+func (m *MockUser) UsernameAvailable(ctx context.Context, username string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UsernameAvailable", ctx, username)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UsernameAvailable indicates an expected call of UsernameAvailable.
+func (mr *MockUserMockRecorder) UsernameAvailable(ctx, username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UsernameAvailable", reflect.TypeOf((*MockUser)(nil).UsernameAvailable), ctx, username)
 }
 
 // MockTask is a mock of Task interface.

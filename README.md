@@ -72,6 +72,8 @@ Registration, login, and JWT-based authorization.
 | Login       | `POST /v1/auth/login`    | `AuthService/Login`      |
 | Refresh | `POST /v1/auth/refresh` | — |
 | Log out | `POST /v1/auth/logout` | — |
+| Check username | `GET /v1/auth/username-available` | — |
+| Change password | `POST /v1/me` | — |
 | Get profile | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Passwords hashed with bcrypt
