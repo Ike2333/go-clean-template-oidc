@@ -53,7 +53,7 @@ type (
 	// JWT -.
 	jwt struct {
 		Secret      string        `env:"JWT_SECRET" envDefault:"your-secret-key-change-in-production"`
-		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"24h"`
+		TokenExpiry time.Duration `env:"JWT_TOKEN_EXPIRY" envDefault:"15m"`
 	}
 
 	// Metrics -.

@@ -1,10 +1,10 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
-	"github.com/evrone/go-clean-template/pkg/jwt"
 	"github.com/gin-gonic/gin"
 )
 
@@ -30,7 +30,7 @@ func UserIDFromContext(ctx *gin.Context) (int64, bool) {
 }
 
 // Auth returns a JWT authentication middleware for Gin.
-func Auth(jwtManager *jwt.Manager) gin.HandlerFunc {
+func Auth(authenticate func(context.Context, string) (int64, error)) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		header := ctx.GetHeader("Authorization")
 		if header == "" {
@@ -46,7 +46,7 @@ func Auth(jwtManager *jwt.Manager) gin.HandlerFunc {
 			return
 		}
 
-		userID, err := jwtManager.ParseUserID(parts[1])
+		userID, err := authenticate(ctx.Request.Context(), parts[1])
 		if err != nil {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse{Error: "invalid or expired token"})
 

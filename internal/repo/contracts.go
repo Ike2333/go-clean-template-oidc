@@ -27,6 +27,10 @@ type (
 
 	// UserRepo -.
 	UserRepo interface {
+		StartSession(ctx context.Context, user *entity.User, grant *entity.Grant) error
+		RotateSession(ctx context.Context, digest string, grant *entity.Grant) error
+		RevokeSession(ctx context.Context, digest, id string) error
+		SessionActive(ctx context.Context, userID int64, id string) (bool, error)
 		Store(ctx context.Context, user *entity.User) error
 		GetByID(ctx context.Context, id int64) (entity.User, error)
 		GetByEmail(ctx context.Context, email string) (entity.User, error)

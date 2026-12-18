@@ -64,6 +64,8 @@
 |-------------|--------------------------|--------------------------|
 | Регистрация | `POST /v1/auth/register` | `AuthService/Register`   |
 | Вход        | `POST /v1/auth/login`    | `AuthService/Login`      |
+| Обновить токен | `POST /v1/auth/refresh` | — |
+| Выйти | `POST /v1/auth/logout` | — |
 | Профиль     | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Пароли хешируются с помощью bcrypt
@@ -182,6 +184,8 @@ OTLP/gRPC в коллектор — [Jaeger](https://www.jaegertracing.io/) в d
 Инициализация конфигурации и логгера. Здесь вызывается основная часть приложения из `internal/app/app.go`.
 
 ### `config`
+
+`JWT_TOKEN_EXPIRY` по умолчанию равен 15m. REST обновляет cookie Secure HttpOnly на 7 дней, максимум на 30 дней с момента входа. Используйте HTTPS или localhost.
 
 Google Translate использует `TRANSLATION_PROXY` (по умолчанию `http://127.0.0.1:7897`). Для Docker укажите прокси, доступный из контейнера приложения.
 

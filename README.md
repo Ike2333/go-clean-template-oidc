@@ -70,6 +70,8 @@ Registration, login, and JWT-based authorization.
 |-------------|--------------------------|--------------------------|
 | Register    | `POST /v1/auth/register` | `AuthService/Register`   |
 | Login       | `POST /v1/auth/login`    | `AuthService/Login`      |
+| Refresh | `POST /v1/auth/refresh` | — |
+| Log out | `POST /v1/auth/logout` | — |
 | Get profile | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - Passwords hashed with bcrypt
@@ -189,6 +191,8 @@ Configuration and logger initialization. Then the main function "continues" in
 `internal/app/app.go`.
 
 ### `config`
+
+`JWT_TOKEN_EXPIRY` defaults to 15m. REST rotates a Secure HttpOnly refresh cookie with a 7-day sliding window and a 30-day maximum. Use HTTPS or localhost.
 
 Google Translate uses `TRANSLATION_PROXY` (default `http://127.0.0.1:7897`). In Docker, set it to a proxy reachable from the app container.
 

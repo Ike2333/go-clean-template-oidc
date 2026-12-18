@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 
-	"github.com/evrone/go-clean-template/pkg/jwt"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -22,7 +21,7 @@ func UserIDFromContext(ctx context.Context) (int64, bool) {
 }
 
 // AuthInterceptor returns a gRPC unary interceptor for JWT authentication.
-func AuthInterceptor(jwtManager *jwt.Manager) grpc.UnaryServerInterceptor {
+func AuthInterceptor(authenticate func(context.Context, string) (int64, error)) grpc.UnaryServerInterceptor {
 	skipAuthMethods := map[string]bool{
 		"/grpc.v1.AuthService/Register": true,
 		"/grpc.v1.AuthService/Login":    true,
@@ -43,7 +42,7 @@ func AuthInterceptor(jwtManager *jwt.Manager) grpc.UnaryServerInterceptor {
 			return nil, status.Error(codes.Unauthenticated, "missing authorization token")
 		}
 
-		userID, err := jwtManager.ParseUserID(values[0])
+		userID, err := authenticate(ctx, values[0])
 		if err != nil {
 			return nil, status.Error(codes.Unauthenticated, "invalid or expired token")
 		}

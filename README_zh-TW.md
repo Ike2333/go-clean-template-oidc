@@ -70,6 +70,8 @@
 |--------------|--------------------------|--------------------------|
 | 註冊         | `POST /v1/auth/register` | `AuthService/Register`   |
 | 登入         | `POST /v1/auth/login`    | `AuthService/Login`      |
+| 更新權杖 | `POST /v1/auth/refresh` | — |
+| 登出 | `POST /v1/auth/logout` | — |
 | 取得個人資料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密碼以 bcrypt 雜湊
@@ -187,6 +189,8 @@ collector — 在 Docker 環境中是 [Jaeger](https://www.jaegertracing.io/)。
 `internal/app/app.go`。
 
 ### `config`
+
+`JWT_TOKEN_EXPIRY` 預設為 15m。REST 輪替 Secure HttpOnly 更新 Cookie，滑動有效期 7 天，最長 30 天。請使用 HTTPS 或 localhost。
 
 Google 翻譯使用 `TRANSLATION_PROXY`，預設值為 `http://127.0.0.1:7897`。在 Docker 中請指定應用程式容器可存取的代理位址。
 

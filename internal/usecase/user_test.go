@@ -84,11 +84,13 @@ func TestLogin(t *testing.T) {
 		}
 		repo.EXPECT().GetByEmail(gomock.Any(), "test@example.com").Return(storedUser, nil)
 
+		repo.EXPECT().StartSession(gomock.Any(), &storedUser, gomock.Any()).Return(nil)
+
 		token, err := uc.Login(context.Background(), "test@example.com", "password123")
 
 		require.NoError(t, err)
 
-		subject, err := jwt.New("test-secret", time.Hour).ParseToken(token)
+		subject, err := jwt.New("test-secret", time.Hour).ParseToken(token.Access)
 		if err != nil || subject != "123" {
 			t.Errorf("ParseToken(Login()) = (%q, %v), want (123, nil)", subject, err)
 		}

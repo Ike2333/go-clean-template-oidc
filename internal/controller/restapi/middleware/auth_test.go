@@ -1,6 +1,7 @@
 package middleware_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,7 +26,7 @@ func newTestApp(t *testing.T) (*gin.Engine, *jwt.Manager) {
 	jwtManager := jwt.New("test-secret", time.Hour)
 
 	app := gin.New()
-	app.Use(middleware.Auth(jwtManager))
+	app.Use(middleware.Auth(func(_ context.Context, s string) (int64, error) { return jwtManager.ParseUserID(s) }))
 	app.GET("/test", func(c *gin.Context) {
 		userID, ok := middleware.UserIDFromContext(c)
 		if !ok {

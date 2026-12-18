@@ -3,14 +3,13 @@ package v1
 import (
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/usecase"
-	"github.com/evrone/go-clean-template/pkg/jwt"
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 )
 
 // NewRoutes -.
-func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, jwtManager *jwt.Manager, l logger.Interface) {
+func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, l logger.Interface) {
 	r := &V1{t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
 
 	// Public routes
@@ -18,10 +17,12 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	{
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
+		authGroup.POST("/refresh", r.refresh)
+		authGroup.POST("/logout", r.logout)
 	}
 
 	// Protected routes
-	protected := apiV1Group.Group("", middleware.Auth(jwtManager))
+	protected := apiV1Group.Group("", middleware.Auth(u.Authenticate))
 
 	r.managementRoutes(protected)
 

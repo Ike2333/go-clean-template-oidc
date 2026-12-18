@@ -3,6 +3,7 @@ package v1
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
@@ -102,7 +103,7 @@ func (r *V1) login(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, response.Token{Token: token})
+	sendTokens(ctx, token)
 }
 
 // @Summary     Get profile
@@ -140,4 +141,91 @@ func (r *V1) profile(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, user)
+}
+
+const _refreshCookie = "refresh_token"
+
+func setRefresh(ctx *gin.Context, value string, age int) {
+	ctx.Header("Cache-Control", "no-store")
+	ctx.SetSameSite(http.SameSiteStrictMode)
+	ctx.SetCookie(_refreshCookie, value, age, "/v1/auth", "", true, true)
+}
+
+func sendTokens(ctx *gin.Context, t entity.Tokens) {
+	setRefresh(ctx, t.Refresh, t.MaxAge)
+	ctx.JSON(http.StatusOK, response.Token{Token: t.Access, Access: t.Access, Type: "Bearer", ExpiresIn: t.ExpiresIn})
+}
+
+func sameOrigin(ctx *gin.Context) bool {
+	switch ctx.GetHeader("Sec-Fetch-Site") {
+	case "", "same-origin", "none":
+		return true
+	default:
+		errorResponse(ctx, http.StatusForbidden, "cross-origin request")
+
+		return false
+	}
+}
+
+// @Summary Rotate refresh cookie
+// @Tags auth
+// @Success 200 {object} response.Token
+// @Failure 400,401,403 {object} response.Error
+// @Router /auth/refresh [post]
+func (r *V1) refresh(ctx *gin.Context) {
+	if !sameOrigin(ctx) {
+		return
+	}
+
+	raw, err := ctx.Cookie(_refreshCookie)
+	if err != nil || raw == "" {
+		errorResponse(ctx, http.StatusBadRequest, "missing refresh token")
+
+		return
+	}
+
+	pair, err := r.u.Refresh(ctx.Request.Context(), raw)
+	if err != nil {
+		r.l.Error(err, "restapi - refresh")
+
+		if errors.Is(err, entity.ErrInvalidCredentials) {
+			setRefresh(ctx, "", -1)
+			errorResponse(ctx, http.StatusUnauthorized, "invalid refresh token")
+
+			return
+		}
+
+		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+
+		return
+	}
+
+	sendTokens(ctx, pair)
+}
+
+// @Summary Revoke session
+// @Tags auth
+// @Success 204
+// @Failure 403 {object} response.Error
+// @Router /auth/logout [post]
+func (r *V1) logout(ctx *gin.Context) {
+	if !sameOrigin(ctx) {
+		return
+	}
+
+	raw, err := ctx.Cookie(_refreshCookie)
+	if err != nil {
+		raw = ""
+	}
+
+	access := strings.TrimPrefix(ctx.GetHeader("Authorization"), "Bearer ")
+	if err := r.u.Logout(ctx.Request.Context(), raw, access); err != nil {
+		r.l.Error(err, "restapi - logout")
+		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+
+		return
+	}
+
+	setRefresh(ctx, "", -1)
+	ctx.Status(http.StatusNoContent)
 }

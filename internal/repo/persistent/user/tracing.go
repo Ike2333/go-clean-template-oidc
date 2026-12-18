@@ -65,3 +65,35 @@ func (r *tracedRepo) GetByEmail(ctx context.Context, email string) (entity.User,
 
 	return result, err
 }
+
+func (r *tracedRepo) StartSession(ctx context.Context, user *entity.User, grant *entity.Grant) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.StartSession")
+	err := r.next.StartSession(ctx, user, grant)
+	endSpan(span, err)
+
+	return err
+}
+
+func (r *tracedRepo) RotateSession(ctx context.Context, digest string, grant *entity.Grant) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.RotateSession")
+	err := r.next.RotateSession(ctx, digest, grant)
+	endSpan(span, err)
+
+	return err
+}
+
+func (r *tracedRepo) RevokeSession(ctx context.Context, digest, id string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.RevokeSession")
+	err := r.next.RevokeSession(ctx, digest, id)
+	endSpan(span, err)
+
+	return err
+}
+
+func (r *tracedRepo) SessionActive(ctx context.Context, userID int64, id string) (bool, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.SessionActive")
+	result, err := r.next.SessionActive(ctx, userID, id)
+	endSpan(span, err)
+
+	return result, err
+}

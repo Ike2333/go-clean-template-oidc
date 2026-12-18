@@ -33,7 +33,7 @@ x-backend-app-environment: &x-backend-app-environment
   TRACING_SAMPLE_RATE: "1.0"  # DON'T set to 1.0 in production, use a lower value like 0.1 or 0.01
   # JWT
   JWT_SECRET: "your-secret-key-change-in-production"
-  JWT_TOKEN_EXPIRY: "24h"
+  JWT_TOKEN_EXPIRY: "15m"
 
 
 services:

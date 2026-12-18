@@ -140,8 +140,15 @@ definitions:
     type: object
   v1.Token:
     properties:
+      accessToken:
+        type: string
+      expiresIn:
+        type: integer
       token:
+        description: Token preserves compatibility with existing REST clients.
         example: eyJhbGciOiJIUzI1NiIs...
+        type: string
+      tokenType:
         type: string
     type: object
   v1.TransitionTask:
@@ -227,6 +234,40 @@ paths:
           schema:
             $ref: '#/definitions/v1.Error'
       summary: Login
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+      summary: Revoke session
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.Token'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+      summary: Rotate refresh cookie
       tags:
       - auth
   /auth/register:

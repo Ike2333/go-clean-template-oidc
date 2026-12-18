@@ -66,6 +66,8 @@ golang服务的整洁架构模板
 |------|--------------------------|--------------------------|
 | 注册   | `POST /v1/auth/register` | `AuthService/Register`   |
 | 登录   | `POST /v1/auth/login`    | `AuthService/Login`      |
+| 刷新令牌 | `POST /v1/auth/refresh` | — |
+| 退出登录 | `POST /v1/auth/logout` | — |
 | 获取资料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密码使用 bcrypt 加密
@@ -181,6 +183,8 @@ Check services:
 配置和日志能力初始化。主要的功能在 `internal/app/app.go`
 
 ### `config`
+
+`JWT_TOKEN_EXPIRY` 默认为 15m。REST 轮换 Secure HttpOnly 刷新 Cookie，滑动有效期 7 天，最长 30 天。请使用 HTTPS 或 localhost。
 
 Google 翻译使用 `TRANSLATION_PROXY`，默认值为 `http://127.0.0.1:7897`。在 Docker 中请指定应用容器可访问的代理地址。
 

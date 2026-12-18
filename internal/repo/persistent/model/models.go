@@ -15,6 +15,7 @@ func All() []any {
 		&SysOrganization{},
 		&SysRole{},
 		&SysUser{},
+		&Session{},
 		&Task{},
 		&History{},
 	}

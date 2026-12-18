@@ -46,7 +46,7 @@ func (u *tracedUseCase) Register(ctx context.Context, username, email, password 
 	return result, err
 }
 
-func (u *tracedUseCase) Login(ctx context.Context, email, password string) (string, error) {
+func (u *tracedUseCase) Login(ctx context.Context, email, password string) (entity.Tokens, error) {
 	ctx, span := startSpan(ctx, "UserUseCase.Login", attribute.String("user.email", email))
 
 	result, err := u.next.Login(ctx, email, password)
@@ -59,6 +59,30 @@ func (u *tracedUseCase) GetUser(ctx context.Context, userID int64) (entity.User,
 	ctx, span := startSpan(ctx, "UserUseCase.GetUser", attribute.Int64("user.id", userID))
 
 	result, err := u.next.GetUser(ctx, userID)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (u *tracedUseCase) Refresh(ctx context.Context, token string) (entity.Tokens, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "User.Refresh")
+	result, err := u.next.Refresh(ctx, token)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (u *tracedUseCase) Logout(ctx context.Context, token, access string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "User.Logout")
+	err := u.next.Logout(ctx, token, access)
+	endSpan(span, err)
+
+	return err
+}
+
+func (u *tracedUseCase) Authenticate(ctx context.Context, access string) (int64, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "User.Authenticate")
+	result, err := u.next.Authenticate(ctx, access)
 	endSpan(span, err)
 
 	return result, err

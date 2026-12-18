@@ -134,6 +134,21 @@ func (m *MockUser) EXPECT() *MockUserMockRecorder {
 	return m.recorder
 }
 
+// Authenticate mocks base method.
+func (m *MockUser) Authenticate(ctx context.Context, access string) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Authenticate", ctx, access)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Authenticate indicates an expected call of Authenticate.
+func (mr *MockUserMockRecorder) Authenticate(ctx, access any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authenticate", reflect.TypeOf((*MockUser)(nil).Authenticate), ctx, access)
+}
+
 // GetUser mocks base method.
 func (m *MockUser) GetUser(ctx context.Context, userID int64) (entity.User, error) {
 	m.ctrl.T.Helper()
@@ -150,10 +165,10 @@ func (mr *MockUserMockRecorder) GetUser(ctx, userID any) *gomock.Call {
 }
 
 // Login mocks base method.
-func (m *MockUser) Login(ctx context.Context, email, password string) (string, error) {
+func (m *MockUser) Login(ctx context.Context, email, password string) (entity.Tokens, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Login", ctx, email, password)
-	ret0, _ := ret[0].(string)
+	ret0, _ := ret[0].(entity.Tokens)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -162,6 +177,35 @@ func (m *MockUser) Login(ctx context.Context, email, password string) (string, e
 func (mr *MockUserMockRecorder) Login(ctx, email, password any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockUser)(nil).Login), ctx, email, password)
+}
+
+// Logout mocks base method.
+func (m *MockUser) Logout(ctx context.Context, token, access string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Logout", ctx, token, access)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Logout indicates an expected call of Logout.
+func (mr *MockUserMockRecorder) Logout(ctx, token, access any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Logout", reflect.TypeOf((*MockUser)(nil).Logout), ctx, token, access)
+}
+
+// Refresh mocks base method.
+func (m *MockUser) Refresh(ctx context.Context, token string) (entity.Tokens, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Refresh", ctx, token)
+	ret0, _ := ret[0].(entity.Tokens)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Refresh indicates an expected call of Refresh.
+func (mr *MockUserMockRecorder) Refresh(ctx, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockUser)(nil).Refresh), ctx, token)
 }
 
 // Register mocks base method.

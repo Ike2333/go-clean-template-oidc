@@ -41,7 +41,7 @@ func runSkipAuthTest(t *testing.T, method string) {
 	t.Helper()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: method}
 
 	called := false
@@ -72,7 +72,7 @@ func TestAuthInterceptor_MissingMetadata(t *testing.T) {
 	t.Parallel()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
 	capture := &ctxCapture{}
@@ -92,7 +92,7 @@ func TestAuthInterceptor_MissingAuthorizationToken(t *testing.T) {
 	t.Parallel()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
 	md := metadata.New(map[string]string{"other-key": "value"})
@@ -115,7 +115,7 @@ func TestAuthInterceptor_InvalidToken(t *testing.T) {
 	t.Parallel()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
 	md := metadata.Pairs("authorization", "invalid-token")
@@ -138,7 +138,7 @@ func TestAuthInterceptor_ValidToken(t *testing.T) {
 	t.Parallel()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
 	token, err := jwtMgr.GenerateToken("123")
@@ -163,7 +163,7 @@ func TestUserIDFromContext_WithValue(t *testing.T) {
 	t.Parallel()
 
 	jwtMgr := newJWTManager(t)
-	interceptor := grpcmw.AuthInterceptor(jwtMgr)
+	interceptor := grpcmw.AuthInterceptor(func(_ context.Context, s string) (int64, error) { return jwtMgr.ParseUserID(s) })
 	info := &grpc.UnaryServerInfo{FullMethod: "/grpc.v1.TaskService/GetTask"}
 
 	token, err := jwtMgr.GenerateToken("42")

@@ -42,16 +42,11 @@ func (r *Repo) Initialize(ctx context.Context, hash string, codes []string) (boo
 			return err
 		}
 
-		if admin.ID == 0 {
-			alias := "Administrator"
-			admin.Alias = &alias
-			admin.DefaultPassword = true
+		if err := syncPassword(tx, &admin, hash); err != nil {
+			return err
 		}
 
 		changed = admin.DefaultPassword
-		if changed {
-			admin.PasswordHash = hash
-		}
 
 		admin.Status = model.StatusEnabled
 		if err := tx.Save(&admin).Error; err != nil {
@@ -106,4 +101,20 @@ func adminRole(tx *gorm.DB, codes []string) (*model.SysRole, error) {
 	}
 
 	return &role, nil
+}
+
+func syncPassword(tx *gorm.DB, admin *model.SysUser, hash string) error {
+	if admin.ID == 0 {
+		alias := "Administrator"
+		admin.Alias = &alias
+		admin.DefaultPassword = true
+	}
+
+	if !admin.DefaultPassword {
+		return nil
+	}
+
+	admin.PasswordHash = hash
+
+	return tx.Where("user_id = ?", admin.ID).Delete(&model.Session{}).Error
 }

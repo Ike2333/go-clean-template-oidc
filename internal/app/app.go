@@ -58,13 +58,13 @@ func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string) 
 	}
 }
 
-func initServers(cfg *config.Config, uc useCases, jwtManager *jwt.Manager, l logger.Interface) servers {
+func initServers(cfg *config.Config, uc useCases, l logger.Interface) servers {
 	// gRPC Server
 	grpcServer := grpcserver.New(
 		l,
 		grpcserver.Port(cfg.GRPC.Port),
 		grpcserver.ServerOptions(
-			pbgrpc.UnaryInterceptor(grpcmw.AuthInterceptor(jwtManager)),
+			pbgrpc.UnaryInterceptor(grpcmw.AuthInterceptor(uc.user.Authenticate)),
 			pbgrpc.StatsHandler(otelgrpc.NewServerHandler()),
 		),
 	)
@@ -72,7 +72,7 @@ func initServers(cfg *config.Config, uc useCases, jwtManager *jwt.Manager, l log
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, jwtManager, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, l)
 
 	return servers{
 		grpc: grpcServer,
@@ -162,7 +162,7 @@ func Run(cfg *config.Config) {
 		l.Warn("Initialized admin user [admin]. Temporary password: [%s]", password)
 	}
 
-	s := initServers(cfg, uc, jwtManager, l)
+	s := initServers(cfg, uc, l)
 	s.startServers()
 	s.waitForShutdown(l)
 }
