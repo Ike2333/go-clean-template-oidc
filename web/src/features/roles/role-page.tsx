@@ -139,7 +139,7 @@ export default function RolePage() {
       setDeletingRole(null);
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, { fallback: '角色删除失败。', method: 'DELETE', path: '/api/role' }));
+      notify(describeApiError(error, { fallback: '角色删除失败。', method: 'DELETE', path: '/v1/role' }));
     },
   });
 

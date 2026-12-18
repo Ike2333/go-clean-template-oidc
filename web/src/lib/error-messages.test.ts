@@ -3,18 +3,18 @@ import { ApiError } from './api';
 import { describeApiError } from './error-messages';
 
 describe('describeApiError', () => {
-  it('maps POST /api/me 400 to a local password-mismatch message and never exposes detail', () => {
+  it('maps POST /v1/me 400 to a local password-mismatch message and never exposes detail', () => {
     const error = new ApiError(
       'submit failed',
       400,
       'password not matched: internal detail',
-      '/api/me',
+      '/v1/me',
     );
 
     const message = describeApiError(error, {
       fallback: '密码修改失败，请稍后重试。',
       method: 'POST',
-      path: '/api/me',
+      path: '/v1/me',
     });
 
     expect(message).toBe('密码不匹配，请重新输入当前密码。');
@@ -24,21 +24,21 @@ describe('describeApiError', () => {
   it('falls back to the known endpoint when the server returns about:blank', () => {
     const error = new ApiError('submit failed', 400, 'password not matched', 'about:blank');
 
-    expect(describeApiError(error, { fallback: '保存失败', method: 'POST', path: '/api/me' })).toBe(
+    expect(describeApiError(error, { fallback: '保存失败', method: 'POST', path: '/v1/me' })).toBe(
       '密码不匹配，请重新输入当前密码。',
     );
   });
 
   it('uses the method to distinguish profile validation from password mismatch', () => {
-    const error = new ApiError('submit failed', 400, 'email is invalid', '/api/me');
+    const error = new ApiError('submit failed', 400, 'email is invalid', '/v1/me');
 
     expect(
-      describeApiError(error, { fallback: '保存失败', method: 'PUT', path: '/api/me' }),
+      describeApiError(error, { fallback: '保存失败', method: 'PUT', path: '/v1/me' }),
     ).toBe('个人资料格式不正确，请检查后重试。');
   });
 
   it('maps a rejected login without rendering the server detail', () => {
-    const error = new ApiError('unauthorized', 401, 'Bad credentials', '/api/auth/login');
+    const error = new ApiError('unauthorized', 401, 'Bad credentials', '/v1/auth/login');
 
     expect(describeApiError(error, { fallback: '登录失败', method: 'POST' })).toBe(
       '用户名或密码错误，请检查后重试。',
@@ -48,18 +48,18 @@ describe('describeApiError', () => {
 
   it('maps registration conflicts and path ids', () => {
     expect(
-      describeApiError(new ApiError('conflict', 409, 'duplicate', '/api/auth/register'), '注册失败'),
+      describeApiError(new ApiError('conflict', 409, 'duplicate', '/v1/auth/register'), '注册失败'),
     ).toBe('用户名已被占用，请换一个用户名。');
     expect(
-      describeApiError(new ApiError('not found', 404, 'user not found: 7', '/api/user/7'), '保存失败'),
+      describeApiError(new ApiError('not found', 404, 'user not found: 7', '/v1/user/7'), '保存失败'),
     ).toBe('用户不存在或已被删除。');
     expect(
-      describeApiError(new ApiError('not found', 404, 'user not found: 7', 'https://localhost:5173/api/user/7'), '保存失败'),
+      describeApiError(new ApiError('not found', 404, 'user not found: 7', 'https://localhost:5173/v1/user/7'), '保存失败'),
     ).toBe('用户不存在或已被删除。');
   });
 
   it('hides internal server details behind a generic message', () => {
-    const error = new ApiError('server error', 500, 'SQLState: 23505', '/api/role');
+    const error = new ApiError('server error', 500, 'SQLState: 23505', '/v1/role');
 
     const message = describeApiError(error, '保存失败。');
 

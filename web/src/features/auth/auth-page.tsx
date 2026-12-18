@@ -41,7 +41,7 @@ function loginError(error: unknown): string {
   return describeApiError(error, {
     fallback: '登录失败，请稍后重试。',
     method: 'POST',
-    path: '/api/auth/login',
+    path: '/v1/auth/login',
   });
 }
 
@@ -49,7 +49,7 @@ function registerError(error: unknown): string {
   return describeApiError(error, {
     fallback: '注册失败，请稍后重试。',
     method: 'POST',
-    path: '/api/auth/register',
+    path: '/v1/auth/register',
   });
 }
 

@@ -147,7 +147,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
       onClose();
     },
     onError: (cause: unknown) => {
-      setError(describeApiError(cause, { fallback: '用户保存失败，请稍后重试。', method: user ? 'PUT' : 'POST', path: '/api/user' }));
+      setError(describeApiError(cause, { fallback: '用户保存失败，请稍后重试。', method: user ? 'PUT' : 'POST', path: '/v1/user' }));
     },
   });
 

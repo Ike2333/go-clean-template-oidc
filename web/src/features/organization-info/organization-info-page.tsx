@@ -45,7 +45,7 @@ function saveErrorMessage(error: unknown): string {
   return describeApiError(error, {
     fallback: '组织信息保存失败，请稍后重试。',
     method: 'PUT',
-    path: '/api/organization',
+    path: '/v1/organization',
   });
 }
 
@@ -290,8 +290,8 @@ export default function OrganizationInfoPage() {
               <Divider sx={{ my: 3 }} />
               <Typography variant='caption' sx={{ color: 'text.secondary' }}>
                 {isGlobal
-                  ? '接口：PUT /api/organization/{id} · 系统默认组织仅支持修改名称、Logo 与简介，状态与层级保持不可变。'
-                  : '接口：PUT /api/organization/{id} · 组织编码创建后不可修改，Logo 上传成功后立即更新。'}
+                  ? '接口：PUT /v1/organization/{id} · 系统默认组织仅支持修改名称、Logo 与简介，状态与层级保持不可变。'
+                  : '接口：PUT /v1/organization/{id} · 组织编码创建后不可修改，Logo 上传成功后立即更新。'}
               </Typography>
             </>
           ) : (

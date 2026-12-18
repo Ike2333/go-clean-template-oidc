@@ -60,14 +60,14 @@ const permissions: ApiPermissionResp[] = [
     code: 'user:query',
     name: '查看用户',
     scopeType: 'ROLE',
-    endpoints: [{ action: 'HTTP_GET', path: '/api/user' }],
+    endpoints: [{ action: 'HTTP_GET', path: '/v1/user' }],
   },
   {
     id: 2,
     code: 'role:query',
     name: '查看角色',
     scopeType: 'ROLE',
-    endpoints: [{ action: 'HTTP_GET', path: '/api/role' }],
+    endpoints: [{ action: 'HTTP_GET', path: '/v1/role' }],
   },
 ];
 

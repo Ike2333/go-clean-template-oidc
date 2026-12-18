@@ -33,7 +33,7 @@ describe('API session handling', () => {
     expect(first).toBe(true);
     expect(second).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/refresh', {
+    expect(fetchMock).toHaveBeenCalledWith('/v1/auth/refresh', {
       method: 'POST',
       credentials: 'include',
     });
@@ -75,13 +75,13 @@ describe('API session handling', () => {
     const fetchMock = vi.fn((input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const auth = new Headers(init?.headers).get('Authorization');
-      if (url === '/api/auth/refresh') {
+      if (url === '/v1/auth/refresh') {
         return Promise.resolve(json({ accessToken: 'new-token', tokenType: 'Bearer', expiresIn: 900 }));
       }
-      if (url === '/api/first') {
+      if (url === '/v1/first') {
         return Promise.resolve(auth === 'Bearer new-token' ? json({ ok: 1 }) : json({ detail: 'unauthorized' }, 401));
       }
-      if (url === '/api/second') {
+      if (url === '/v1/second') {
         if (auth === 'Bearer new-token') return Promise.resolve(json({ ok: 2 }));
         return delayed401;
       }
@@ -97,7 +97,7 @@ describe('API session handling', () => {
 
     expect(firstResult).toEqual({ ok: 1 });
     expect(secondResult).toEqual({ ok: 2 });
-    const refreshCalls = fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh');
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) => url === '/v1/auth/refresh');
     expect(refreshCalls).toHaveLength(1);
   });
 
@@ -220,7 +220,7 @@ describe('API organization context', () => {
 
     await apiFetch('/me');
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/me');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/me');
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const headers = new Headers(init.headers);
     expect(headers.get('X-Organization-Id')).toBe('0');
@@ -234,7 +234,7 @@ describe('API organization context', () => {
 
     await apiFetch('/me');
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/me');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/me');
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).get('X-Organization-Id')).toBeNull();
   });
@@ -309,10 +309,10 @@ describe('media upload API', () => {
   };
 
   it.each([
-    { presignPath: '/api/me/avatar/presign', confirmPath: '/api/me/avatar/confirm', upload: uploadAvatar },
+    { presignPath: '/v1/me/avatar/presign', confirmPath: '/v1/me/avatar/confirm', upload: uploadAvatar },
     {
-      presignPath: '/api/organization/42/logo',
-      confirmPath: '/api/organization/42/logo/confirm',
+      presignPath: '/v1/organization/42/logo',
+      confirmPath: '/v1/organization/42/logo/confirm',
       upload: (blob: Blob) => uploadOrganizationLogo(42, blob),
     },
   ])('uploads directly and confirms with the app token at $confirmPath', async ({ presignPath, confirmPath, upload }) => {
@@ -349,4 +349,11 @@ describe('media upload API', () => {
     await expect(uploadAvatar(new Blob(['x'], { type: 'image/jpeg' }))).rejects.toBeInstanceOf(ApiError);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+});
+
+it('keeps exactly one version prefix for a pre-versioned request', async () => {
+  const request = vi.fn().mockResolvedValue(new Response('{}'));
+  vi.stubGlobal('fetch', request);
+  await apiFetch('/v1/me');
+  expect(request).toHaveBeenCalledWith('/v1/me', expect.objectContaining({ credentials: 'include' }));
 });

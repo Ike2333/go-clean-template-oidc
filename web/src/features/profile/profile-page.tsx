@@ -51,7 +51,7 @@ function profileError(error: unknown): string {
   return describeApiError(error, {
     fallback: '保存失败，请稍后重试。',
     method: 'PUT',
-    path: '/api/me',
+    path: '/v1/me',
   });
 }
 
@@ -59,7 +59,7 @@ function passwordError(error: unknown): string {
   return describeApiError(error, {
     fallback: '密码修改失败，请稍后重试。',
     method: 'POST',
-    path: '/api/me',
+    path: '/v1/me',
   });
 }
 
@@ -291,7 +291,7 @@ export default function ProfilePage() {
             </Box>
             <Divider sx={{ my: 3 }} />
             <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-              接口：PUT /api/me · 若返回 403，说明当前角色缺少该接口权限，请联系管理员。
+              接口：PUT /v1/me · 若返回 403，说明当前角色缺少该接口权限，请联系管理员。
             </Typography>
           </SectionCard>
         ) : (
@@ -358,7 +358,7 @@ export default function ProfilePage() {
             </Box>
             <Divider sx={{ my: 3 }} />
             <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-              接口：POST /api/me · 密码修改后，所有既有会话会立即失效，需要重新登录。
+              接口：POST /v1/me · 密码修改后，所有既有会话会立即失效，需要重新登录。
             </Typography>
           </SectionCard>
         )}

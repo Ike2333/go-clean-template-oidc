@@ -46,8 +46,8 @@ import {
   withRefreshLock,
 } from './session-sync';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-export const API_PREFIX = '/api';
+export const API_PREFIX = '/v1';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '').replace(/\/(?:v1|api)$/, '');
 let refreshPromise: Promise<boolean> | null = null;
 
 export class ApiError extends Error {
@@ -74,10 +74,6 @@ interface ApiOptions {
 }
 
 function apiUrl(path: string) {
-  if (API_BASE.endsWith(API_PREFIX)) {
-    const stripped = path.startsWith(`${API_PREFIX}/`) ? path.slice(API_PREFIX.length) : path;
-    return `${API_BASE}${stripped}`;
-  }
   const prefixed = path === API_PREFIX || path.startsWith(`${API_PREFIX}/`) ? path : `${API_PREFIX}${path}`;
   return `${API_BASE}${prefixed}`;
 }
@@ -247,11 +243,7 @@ export async function register(values: RegisterReq): Promise<void> {
   if (!response.ok) throw await toApiError(response);
 }
 
-/**
- * Public username availability check used by register and user-create forms.
- * The backend answers from a Bloom filter and only hits the database on a
- * possible match, so this stays cheap even while typing.
- */
+/** Registration and administration check the same username constraint. */
 export function checkUsernameAvailability(username: string) {
   const search = queryString({ username });
   return apiFetch<UsernameAvailabilityResp>(`/auth/username-available${search}`);

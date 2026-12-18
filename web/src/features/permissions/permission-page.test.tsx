@@ -20,8 +20,8 @@ const permissions: ApiPermissionResp[] = [
     name: '分页查询系统用户',
     scopeType: 'ROLE',
     endpoints: [
-      { action: 'HTTP_GET', path: '/api/user' },
-      { action: 'HTTP_GET', path: '/api/user/{id}' },
+      { action: 'HTTP_GET', path: '/v1/user' },
+      { action: 'HTTP_GET', path: '/v1/user/{id}' },
     ],
   },
   {
@@ -30,8 +30,8 @@ const permissions: ApiPermissionResp[] = [
     name: '分页查询系统角色',
     scopeType: 'ROLE',
     endpoints: [
-      { action: 'HTTP_GET', path: '/api/role' },
-      { action: 'HTTP_GET', path: '/api/role/{id}' },
+      { action: 'HTTP_GET', path: '/v1/role' },
+      { action: 'HTTP_GET', path: '/v1/role/{id}' },
     ],
   },
 ];

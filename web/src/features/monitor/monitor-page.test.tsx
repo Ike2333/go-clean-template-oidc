@@ -117,7 +117,7 @@ describe('MonitorPage', () => {
       { bucketStart: '2026-01-01T10:00:00Z', requests: 7 },
     ]);
     vi.mocked(api.getApiHotspots).mockImplementation(async (start) => start === '2026-01-01T10:00:00Z'
-      ? [{ method: 'GET', path: '/api/me', requests: 7, p50Ms: 1.25, p95Ms: 3.5, p99Ms: 4 }]
+      ? [{ method: 'GET', path: '/v1/me', requests: 7, p50Ms: 1.25, p95Ms: 3.5, p99Ms: 4 }]
       : []);
   });
 
@@ -184,7 +184,7 @@ describe('MonitorPage', () => {
 
     fireEvent.click(plot, pointer);
     const table = within(await screen.findByRole('table', { name: '所选时段调用量前 10 的接口' }));
-    expect(table.getByRole('rowheader', { name: 'GET /api/me' })).toBeInTheDocument();
+    expect(table.getByRole('rowheader', { name: 'GET /v1/me' })).toBeInTheDocument();
     expect(table.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['7', '1.25', '3.5', '4']);
     expect(api.getApiHotspots).toHaveBeenLastCalledWith('2026-01-01T10:00:00Z');
     fireEvent.keyDown(chart.getByRole('button', { name: /0 次请求/ }), { key: 'Enter' });

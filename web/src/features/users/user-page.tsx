@@ -103,7 +103,7 @@ export default function UserPage() {
       setDeletingUser(null);
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, { fallback: '用户删除失败。', method: 'DELETE', path: '/api/user' }));
+      notify(describeApiError(error, { fallback: '用户删除失败。', method: 'DELETE', path: '/v1/user' }));
     },
   });
 

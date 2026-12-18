@@ -33,10 +33,10 @@ describe('AvatarUpload', () => {
       await userEvent.upload(screen.getByLabelText('选择头像图片'), new File(['source'], 'source.png', { type: 'image/png' }));
       expect(fetchMock).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: '确认裁剪' }));
-      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/me/avatar/presign', uploadUrl, '/api/me/avatar/confirm']);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/v1/me/avatar/presign', uploadUrl, '/v1/me/avatar/confirm']);
       finishConfirm(new Response(null, { status: 204 }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
-      expect(fetchMock.mock.calls[3][0]).toBe('/api/me');
+      expect(fetchMock.mock.calls[3][0]).toBe('/v1/me');
     } finally {
       createUrl.mockRestore();
       vi.unstubAllGlobals();

@@ -99,8 +99,8 @@ function problemPath(raw: string): string {
 function normalizePath(raw: string): string {
   const withoutQuery = raw.split('?')[0]?.split('#')[0] ?? '';
   const trimmed = withoutQuery === '/' ? '/' : withoutQuery.replace(/\/+$/, '');
-  if (trimmed === '/api') return '/';
-  if (trimmed.startsWith('/api/')) return trimmed.slice('/api'.length);
+  if (trimmed === '/v1') return '/';
+  if (trimmed.startsWith('/v1/')) return trimmed.slice('/v1'.length);
   return trimmed;
 }
 
