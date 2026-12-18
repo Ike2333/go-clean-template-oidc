@@ -11,6 +11,7 @@ import (
 type (
 	// Config -.
 	Config struct {
+		Bloom            Bloom
 		Redis            redis
 		App              app
 		TranslationProxy string `env:"TRANSLATION_PROXY" envDefault:"http://127.0.0.1:7897"`
@@ -41,6 +42,11 @@ type (
 		Level string `env:"LOG_LEVEL" envDefault:"debug"`
 	}
 
+	Bloom struct {
+		Capacity    int64   `env:"USERNAME_BLOOM_EXPECTED_INSERTIONS" envDefault:"100000000"`
+		Probability float64 `env:"USERNAME_BLOOM_FPP" envDefault:"0.001"`
+		Generations int     `env:"USERNAME_BLOOM_MAX_GENERATIONS" envDefault:"64"`
+	}
 	redis struct {
 		Address  string        `env:"REDIS_ADDR" envDefault:"127.0.0.1:6379"`
 		Password string        `env:"REDIS_PASSWORD"`

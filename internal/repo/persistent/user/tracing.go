@@ -113,3 +113,19 @@ func (r *tracedRepo) ChangePassword(ctx context.Context, id int64, oldHash, newH
 
 	return err
 }
+
+func (r *tracedRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.UsernameExists")
+	result, err := r.next.UsernameExists(ctx, name)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (r *tracedRepo) WalkUsernames(ctx context.Context, visit func(string) error) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "UserRepo.WalkUsernames")
+	err := r.next.WalkUsernames(ctx, visit)
+	endSpan(span, err)
+
+	return err
+}

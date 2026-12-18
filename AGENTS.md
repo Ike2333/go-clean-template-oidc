@@ -144,16 +144,16 @@ around blocks), `funlen` (65 lines / 40 statements), `gocyclo` (10), `gocognit` 
 
 ## READMEs must be updated as a set
 
-`README.md` (English) is canonical. `README_RU.md`, `README_CN.md` and `README_zh-TW.md` are full translations that
-mirror it **section for section, table row for table row** — same headings in the same order, same
+`README.md` (English) is canonical. `README_CN.md` (Simplified Chinese) is its translation. Both files
+match **section for section, table row for table row** — same headings in the same order, same
 tables, same code blocks, same links. Changing one and not the others is the most common
 regression in this repo.
 
-Update all four whenever a change touches what they document:
+Update both whenever a change touches what they document:
 
 | Change | What to update in every README |
 | --- | --- |
-| New or changed REST / gRPC endpoint | the domain table under `Domains` (`Домены` / `领域` / `領域`) |
+| New or changed REST / gRPC endpoint | the domain table under `Domains` (`领域`) |
 | New domain | the `Overview` bullet list, `Content` index, and a new `Domains` subsection |
 | New or renamed env var | the config table under `Observability` if tracing-related; otherwise the `config` section |
 | New transport, server, port or service URL | the `Quick start` service list |
@@ -164,12 +164,12 @@ Rules for the translations:
 
 - Translate the prose; leave identifiers, paths, `make` targets, URLs, env var names, code blocks
   and route strings verbatim in English.
-- Headings are translated, so the `Content` index anchors are localized too (`#домены`, `#领域`).
+- Headings are translated, so the `Content` index anchors are localized too (`#领域`).
   Adding or renaming a section means updating that file's own anchors — an anchor copied from the
   English file will not resolve.
-- Keep the heading level identical across the three files.
-- If you genuinely cannot produce a translation, still add the section in English to the other two
-  files so the structure stays aligned, and say so in the change description.
+- Keep the heading level identical across both files.
+- If you genuinely cannot produce a translation, still add the section in English to the other
+  file so the structure stays aligned, and say so in the change description.
 
 ## Adding a use case to an existing domain
 
@@ -215,7 +215,7 @@ before writing.
    added to the `V1` / controller struct in `<transport>/v1/controller.go`. gRPC also needs
    `docs/proto/v1/<domain>.proto` and `make proto-v1`.
 10. **Docs** — swagger annotations on the REST handlers, `make swag-v1`, and the README updates
-    listed above in all four READMEs.
+    listed above in both READMEs.
 11. **Integration test** — `integration-test/<domain>_test.go` exercising the domain over the
     transports you exposed.
 

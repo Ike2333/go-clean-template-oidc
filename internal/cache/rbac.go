@@ -46,7 +46,7 @@ func (c *access) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error
 	key := _prefix + _access
 
 	err := c.RBACRepo.Mutate(ctx, func(tx repo.RBACRepo) error {
-		if err := fn(tx); err != nil {
+		if err := fn(&accessTx{RBACRepo: tx, store: c.store}); err != nil {
 			return err
 		}
 
@@ -70,4 +70,29 @@ func (c *access) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error
 
 func (c *access) Image(ctx context.Context, key string) ([]byte, error) {
 	return load(ctx, c.store, _access, "media:"+key, func() ([]byte, error) { return c.RBACRepo.Image(ctx, key) })
+}
+
+// Only username checks use the filter in a write transaction. All grant
+// and membership decisions still use the transaction's database snapshot.
+type accessTx struct {
+	repo.RBACRepo
+	store *Store
+}
+
+func (c *accessTx) UsernameExists(ctx context.Context, name string) (bool, error) {
+	return c.store.usernameExists(ctx, name, c.RBACRepo.UsernameExists)
+}
+
+func (c *accessTx) SaveAccount(ctx context.Context, a *entity.Account, hash, creator string) error {
+	creating := a.ID == 0
+	if err := c.RBACRepo.SaveAccount(ctx, a, hash, creator); err != nil {
+		return err
+	}
+
+	if creating {
+		// A rollback may leave a false positive, always confirmed against SQL.
+		c.store.remember(ctx, a.Username)
+	}
+
+	return nil
 }

@@ -36,6 +36,7 @@ func TestRegister(t *testing.T) {
 		t.Parallel()
 
 		uc, repo := newUserUseCase(t)
+		repo.EXPECT().UsernameExists(gomock.Any(), "testuser").Return(false, nil)
 		repo.EXPECT().Store(gomock.Any(), gomock.Any()).Do(func(_ context.Context, stored *entity.User) {
 			if stored.ID != 0 {
 				t.Errorf("Register assigned ID %d before Store, want 0", stored.ID)
@@ -56,10 +57,20 @@ func TestRegister(t *testing.T) {
 		assert.Equal(t, "test@example.com", u.Email)
 	})
 
+	t.Run("reject existing username before insert", func(t *testing.T) {
+		t.Parallel()
+		uc, r := newUserUseCase(t)
+		r.EXPECT().UsernameExists(gomock.Any(), "registered").Return(true, nil)
+
+		_, err := uc.Register(t.Context(), "registered", "", "password123")
+		require.ErrorIs(t, err, entity.ErrUserAlreadyExists)
+	})
+
 	t.Run("register duplicate", func(t *testing.T) {
 		t.Parallel()
 
 		uc, repo := newUserUseCase(t)
+		repo.EXPECT().UsernameExists(gomock.Any(), "testuser").Return(false, nil)
 		repo.EXPECT().Store(gomock.Any(), gomock.Any()).Return(entity.ErrUserAlreadyExists)
 
 		_, err := uc.Register(context.Background(), "testuser", "test@example.com", "password123")
@@ -181,11 +192,11 @@ func TestUsernameAvailable(t *testing.T) {
 		name      string
 		err       error
 		available bool
-	}{{name: "taken"}, {name: "new", err: entity.ErrUserNotFound, available: true}} {
+	}{{name: "taken"}, {name: "new", available: true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			uc, r := newUserUseCase(t)
-			r.EXPECT().GetByUsername(gomock.Any(), tc.name).Return(entity.User{}, tc.err)
+			r.EXPECT().UsernameExists(gomock.Any(), tc.name).Return(!tc.available, tc.err)
 
 			got, err := uc.UsernameAvailable(t.Context(), tc.name)
 			if err != nil || got != tc.available {

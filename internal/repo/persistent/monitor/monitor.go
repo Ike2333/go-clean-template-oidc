@@ -3,6 +3,7 @@ package monitor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -49,4 +50,17 @@ func (r *Repo) Hours(ctx context.Context, from, to time.Time) ([]entity.Visit, e
 	}
 
 	return result, nil
+}
+
+func (r *Repo) PriorTotal(ctx context.Context, before time.Time) (*int64, error) {
+	row, err := gorm.G[model.VisitorHour](r.DB).Select("total_visitors").Where("hour_start < ?", before).Order("hour_start DESC").First(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("VisitorRepo - PriorTotal: %w", err)
+	}
+
+	return &row.TotalVisitors, nil
 }

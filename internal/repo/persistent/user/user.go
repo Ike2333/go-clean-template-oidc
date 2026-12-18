@@ -213,3 +213,34 @@ func (r *Repo) ChangePassword(ctx context.Context, id int64, oldHash, newHash st
 		return tx.Where("user_id = ?", id).Delete(&model.Session{}).Error
 	})
 }
+
+func (r *Repo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	n, err := gorm.G[model.SysUser](r.DB).Where("username = ?", name).Count(ctx, "id")
+	if err != nil {
+		return false, fmt.Errorf("userRepo - UsernameExists: %w", err)
+	}
+
+	return n != 0, nil
+}
+
+// WalkUsernames streams only the indexed column, without materializing user records.
+func (r *Repo) WalkUsernames(ctx context.Context, visit func(string) error) error {
+	rows, err := r.DB.WithContext(ctx).Model(&model.SysUser{}).Select("username").Rows()
+	if err != nil {
+		return fmt.Errorf("UserRepo - WalkUsernames: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return fmt.Errorf("UserRepo - WalkUsernames - scan: %w", err)
+		}
+
+		if err := visit(name); err != nil {
+			return err
+		}
+	}
+
+	return rows.Err()
+}

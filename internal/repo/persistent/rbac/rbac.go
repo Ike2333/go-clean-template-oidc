@@ -478,3 +478,12 @@ func (r *Repo) Attach(ctx context.Context, owner, orgID int64, key, url string) 
 
 	return db.Model(&model.SysOrganization{}).Where("id = ?", orgID).Update("logo", value).Error
 }
+
+func (r *Repo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	n, err := gorm.G[model.SysUser](r.db).Where("username = ?", name).Count(ctx, "id")
+	if err != nil {
+		return false, fmt.Errorf("rbacRepo - UsernameExists: %w", err)
+	}
+
+	return n != 0, nil
+}

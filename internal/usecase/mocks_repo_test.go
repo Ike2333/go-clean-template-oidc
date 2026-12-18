@@ -117,6 +117,21 @@ func (mr *MockMonitorRepoMockRecorder) Hours(ctx, from, to any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hours", reflect.TypeOf((*MockMonitorRepo)(nil).Hours), ctx, from, to)
 }
 
+// PriorTotal mocks base method.
+func (m *MockMonitorRepo) PriorTotal(ctx context.Context, before time.Time) (*int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PriorTotal", ctx, before)
+	ret0, _ := ret[0].(*int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PriorTotal indicates an expected call of PriorTotal.
+func (mr *MockMonitorRepoMockRecorder) PriorTotal(ctx, before any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PriorTotal", reflect.TypeOf((*MockMonitorRepo)(nil).PriorTotal), ctx, before)
+}
+
 // Record mocks base method.
 func (m *MockMonitorRepo) Record(ctx context.Context, event entity.Sample) error {
 	m.ctrl.T.Helper()
@@ -197,6 +212,21 @@ func (m *MockVisitorRepo) Hours(ctx context.Context, from, to time.Time) ([]enti
 func (mr *MockVisitorRepoMockRecorder) Hours(ctx, from, to any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hours", reflect.TypeOf((*MockVisitorRepo)(nil).Hours), ctx, from, to)
+}
+
+// PriorTotal mocks base method.
+func (m *MockVisitorRepo) PriorTotal(ctx context.Context, before time.Time) (*int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PriorTotal", ctx, before)
+	ret0, _ := ret[0].(*int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PriorTotal indicates an expected call of PriorTotal.
+func (mr *MockVisitorRepoMockRecorder) PriorTotal(ctx, before any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PriorTotal", reflect.TypeOf((*MockVisitorRepo)(nil).PriorTotal), ctx, before)
 }
 
 // MockRBACRepo is a mock of RBACRepo interface.
@@ -423,6 +453,21 @@ func (m *MockRBACRepo) StoreImage(ctx context.Context, key, digest string, data 
 func (mr *MockRBACRepoMockRecorder) StoreImage(ctx, key, digest, data any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreImage", reflect.TypeOf((*MockRBACRepo)(nil).StoreImage), ctx, key, digest, data)
+}
+
+// UsernameExists mocks base method.
+func (m *MockRBACRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UsernameExists", ctx, name)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UsernameExists indicates an expected call of UsernameExists.
+func (mr *MockRBACRepoMockRecorder) UsernameExists(ctx, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UsernameExists", reflect.TypeOf((*MockRBACRepo)(nil).UsernameExists), ctx, name)
 }
 
 // MockTranslationRepo is a mock of TranslationRepo interface.
@@ -670,6 +715,35 @@ func (m *MockUserRepo) Store(ctx context.Context, user *entity.User) error {
 func (mr *MockUserRepoMockRecorder) Store(ctx, user any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Store", reflect.TypeOf((*MockUserRepo)(nil).Store), ctx, user)
+}
+
+// UsernameExists mocks base method.
+func (m *MockUserRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UsernameExists", ctx, name)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UsernameExists indicates an expected call of UsernameExists.
+func (mr *MockUserRepoMockRecorder) UsernameExists(ctx, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UsernameExists", reflect.TypeOf((*MockUserRepo)(nil).UsernameExists), ctx, name)
+}
+
+// WalkUsernames mocks base method.
+func (m *MockUserRepo) WalkUsernames(ctx context.Context, visit func(string) error) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WalkUsernames", ctx, visit)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// WalkUsernames indicates an expected call of WalkUsernames.
+func (mr *MockUserRepoMockRecorder) WalkUsernames(ctx, visit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WalkUsernames", reflect.TypeOf((*MockUserRepo)(nil).WalkUsernames), ctx, visit)
 }
 
 // MockTaskRepo is a mock of TaskRepo interface.

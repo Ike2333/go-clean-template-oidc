@@ -2,6 +2,8 @@
 
 # Go 整洁模板
 
+[English](README.md)
+
 golang服务的整洁架构模板
 
 [![Release](https://img.shields.io/github/v/release/evrone/go-clean-template.svg)](https://github.com/evrone/go-clean-template/releases/)
@@ -136,7 +138,7 @@ PostgreSQL 存储的 JPEG 文件最大为 1 MiB，尺寸不超过 1024 × 1024 �
 
 每次成功的 REST 登录或续期记为一次访问。Redis 按 UTC 保存最近 48 小时的计数。服务启动时和每小时第 5 分钟会把已结束小时的数据归档至 PostgreSQL。较长时间范围内的实时数据和归档数据合并为最多 12 个点。使用 `hours=0` 查看全部保留的历史记录。
 
-请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
+请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis Lua 脚本更新计数，并批量读取榜单中各接口的延迟分布。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
 
 ## Quick start
 
@@ -209,7 +211,15 @@ make compose-up-all
 
 `REDIS_ADDR` 默认为 `127.0.0.1:6379`。启用认证时设置 `REDIS_PASSWORD`。`REDIS_CACHE_TTL` 默认为 `5m`，必须为正值。
 
-用例调用 `internal/cache` 中的 Redis 装饰器。缓存未命中时从 PostgreSQL 加载，写入后切换缓存版本。任务和翻译按用户分页缓存。权限、成员关系和用户列表共用一个版本。授权变更在事务锁内查库校验，并在提交前写入 Redis 失效标记。密码、用户名查重和会话有效性始终直接查询 PostgreSQL。
+用例调用 `internal/cache` 中的 Redis 装饰器。缓存未命中时从 PostgreSQL 加载，写入后切换缓存版本。任务和翻译按用户分页缓存。权限、成员关系和用户列表共用一个版本。授权变更在事务锁内查库校验，并在提交前写入 Redis 失效标记。密码和会话有效性始终直接查询 PostgreSQL。
+
+启动时若 Redis 布隆过滤器未就绪，服务会从 PostgreSQL 流式读取用户名进行预热。注册和管理员创建用户都会更新过滤器。只有明确未命中时才跳过 SQL。可能命中、位图缺失或 Redis 异常时，服务会通过数据库索引确认。删除用户时保留共享位，并发注册由数据库唯一索引保证一致性。
+
+| 配置项 | 默认值 | 用途 |
+|---|---|---|
+| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代位图的容量。按默认配置，每代完整位图约需 172 MiB。 |
+| `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
+| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 达到上限后继续写入最后一代。 |
 
 `JWT_TOKEN_EXPIRY` 默认为 15m。REST 轮换 Secure HttpOnly 刷新 Cookie，滑动有效期 7 天，最长 30 天。请使用 HTTPS 或 localhost。
 

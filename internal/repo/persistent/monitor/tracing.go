@@ -40,3 +40,11 @@ func (t *tracedRepo) Hours(ctx context.Context, from, to time.Time) ([]entity.Vi
 
 	return result, err
 }
+
+func (t *tracedRepo) PriorTotal(ctx context.Context, before time.Time) (*int64, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "VisitorRepo.PriorTotal")
+	result, err := t.next.PriorTotal(ctx, before)
+	endSpan(span, err)
+
+	return result, err
+}

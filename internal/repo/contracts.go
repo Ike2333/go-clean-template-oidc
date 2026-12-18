@@ -21,11 +21,13 @@ type (
 	}
 
 	VisitorRepo interface {
+		PriorTotal(ctx context.Context, before time.Time) (*int64, error)
 		Archive(ctx context.Context, hours []entity.Visit) error
 		Hours(ctx context.Context, from, to time.Time) ([]entity.Visit, error)
 	}
 
 	RBACRepo interface {
+		UsernameExists(ctx context.Context, name string) (bool, error)
 		Reserve(ctx context.Context, ticket *entity.Upload) error
 		StoreImage(ctx context.Context, key, digest string, data []byte) error
 		Image(ctx context.Context, key string) ([]byte, error)
@@ -55,6 +57,8 @@ type (
 
 	// UserRepo -.
 	UserRepo interface {
+		UsernameExists(ctx context.Context, name string) (bool, error)
+		WalkUsernames(ctx context.Context, visit func(string) error) error
 		GetByUsername(ctx context.Context, name string) (entity.User, error)
 		ChangePassword(ctx context.Context, id int64, oldHash, newHash string) error
 		StartSession(ctx context.Context, user *entity.User, grant *entity.Grant) error

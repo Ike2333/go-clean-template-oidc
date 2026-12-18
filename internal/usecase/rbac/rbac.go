@@ -704,11 +704,15 @@ func prepareAccount(ctx context.Context, tx repo.RBACRepo, a *entity.Access, in 
 			return err
 		}
 
-		if err := editAccount(a, target, in); err != nil {
-			return err
-		}
-	} else if strings.TrimSpace(in.Username) == "" || strings.IndexFunc(in.Username, unicode.IsSpace) >= 0 || in.Password == "" {
+		return editAccount(a, target, in)
+	}
+
+	if strings.TrimSpace(in.Username) == "" || strings.IndexFunc(in.Username, unicode.IsSpace) >= 0 || in.Password == "" {
 		return entity.ErrInvalidInput
+	} else if exists, err := tx.UsernameExists(ctx, in.Username); err != nil {
+		return err
+	} else if exists {
+		return entity.ErrConflict
 	}
 
 	return nil

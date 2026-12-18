@@ -19,9 +19,6 @@ const (
 	_visits    = _monitor + "visits:total"
 	_dailyTTL  = 7 * 24 * time.Hour
 	_top       = 10
-	_median    = 0.5
-	_p95       = 0.95
-	_p99       = 0.99
 	_quantiles = 3
 	_pair      = 2
 )
@@ -39,7 +36,10 @@ func bucket(t time.Time) string {
 	return _monitor + "api:15m:" + strconv.FormatInt(t.Unix(), 10) + ":"
 }
 func daily(t time.Time) string { return _monitor + "requests:daily:" + t.UTC().Format("20060102") }
-func hour(t time.Time) string  { return _monitor + "visits:hour:" + strconv.FormatInt(t.Unix(), 10) }
+func closing(t time.Time) string {
+	return _monitor + "visits:closing-total:" + strconv.FormatInt(t.Unix(), 10)
+}
+func hour(t time.Time) string { return _monitor + "visits:hour:" + strconv.FormatInt(t.Unix(), 10) }
 
 // Keep the ranking and count even when Redis has no t-digest support.
 const _record = `
@@ -70,7 +70,7 @@ func (m *monitor) Record(ctx context.Context, event entity.Sample) error {
 	start := now.Truncate(entity.FrequencyInterval)
 	prefix := bucket(start)
 	h := now.Truncate(time.Hour)
-	keys := []string{prefix + "volume", prefix + "ranking", _total, daily(now), prefix + "latency:" + event.Endpoint, _visits, hour(h), hour(h) + ":total"}
+	keys := []string{prefix + "volume", prefix + "ranking", _total, daily(now), prefix + "latency:" + event.Endpoint, _visits, hour(h), closing(h)}
 	expiry := start.Add(entity.FrequencyInterval * entity.FrequencyCount)
 	dayEnd := now.Truncate(entity.DayHours * time.Hour).Add(_dailyTTL)
 	ms := float64(event.Elapsed) / float64(time.Millisecond)
@@ -97,7 +97,7 @@ func (m *monitor) Window(ctx context.Context, to time.Time) (*entity.Window, err
 
 	keys := []string{_visits}
 	for t := from; t.Before(to); t = t.Add(time.Hour) {
-		keys = append(keys, hour(t), hour(t)+":total")
+		keys = append(keys, hour(t), closing(t))
 	}
 
 	counts, err := m.db.MGet(ctx, keys...).Result()
@@ -176,8 +176,11 @@ func (m *monitor) Hotspots(ctx context.Context, start time.Time) ([]entity.Hotsp
 	}
 
 	rows := make([]entity.Hotspot, len(ranked))
-	requests := make([]*redis.FloatSliceCmd, len(ranked))
-	pipe := m.db.Pipeline()
+	if len(rows) == 0 {
+		return rows, nil
+	}
+
+	keys := make([]string, len(rows))
 
 	for i, item := range ranked {
 		endpoint, ok := item.Member.(string)
@@ -187,20 +190,40 @@ func (m *monitor) Hotspots(ctx context.Context, start time.Time) ([]entity.Hotsp
 
 		method, path, _ := strings.Cut(endpoint, " ")
 		rows[i] = entity.Hotspot{Method: method, Path: path, Requests: int64(item.Score)}
-		requests[i] = pipe.TDigestQuantile(ctx, prefix+"latency:"+endpoint, _median, _p95, _p99)
+		keys[i] = prefix + "latency:" + endpoint
 	}
 
-	if _, err := pipe.Exec(ctx); err != nil && ctx.Err() != nil {
-		return nil, ctx.Err()
+	values, err := m.db.Eval(ctx, _readQuantiles, keys).Slice()
+	if err != nil {
+		return nil, fmt.Errorf("monitor - read latency: %w", err)
 	}
 
-	for i, cmd := range requests {
-		if values, err := cmd.Result(); err == nil && len(values) == _quantiles {
-			rows[i].P50, rows[i].P95, rows[i].P99 = quantile(values[0]), quantile(values[1]), quantile(values[2])
+	for i, raw := range values {
+		if v, ok := raw.([]any); ok && len(v) == _quantiles {
+			rows[i].P50, rows[i].P95, rows[i].P99 = latency(v[0]), latency(v[1]), latency(v[2])
 		}
 	}
 
 	return rows, nil
+}
+
+// Read all t-digests in one Redis operation. Missing digests have no
+// percentiles but the sorted-set rank and exact count remain available.
+const _readQuantiles = `
+local result={}
+for i,key in ipairs(KEYS) do
+ local values=redis.pcall('TDIGEST.QUANTILE',key,0.5,0.95,0.99)
+ result[i]=values.err and {} or values
+end
+return result`
+
+func latency(raw any) *float64 {
+	value, err := strconv.ParseFloat(fmt.Sprint(raw), 64)
+	if err != nil || value < 0 {
+		return nil
+	}
+
+	return quantile(value)
 }
 
 func quantile(value float64) *float64 {

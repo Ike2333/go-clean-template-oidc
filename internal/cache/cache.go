@@ -23,9 +23,10 @@ const (
 )
 
 type Store struct {
-	db  redis.Cmdable
-	ttl time.Duration
-	log logger.Interface
+	bloom *usernameBloom
+	db    redis.Cmdable
+	ttl   time.Duration
+	log   logger.Interface
 }
 
 func New(client *redis.Client, ttl time.Duration, log logger.Interface) *Store {

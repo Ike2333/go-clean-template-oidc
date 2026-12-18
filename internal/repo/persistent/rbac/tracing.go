@@ -135,3 +135,11 @@ func (t *tracedRepo) Attach(ctx context.Context, owner, orgID int64, key, url st
 
 	return err
 }
+
+func (t *tracedRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.UsernameExists")
+	result, err := t.next.UsernameExists(ctx, name)
+	endSpan(span, err)
+
+	return result, err
+}

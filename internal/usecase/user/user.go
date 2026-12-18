@@ -40,6 +40,15 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 		return entity.User{}, entity.ErrInvalidInput
 	}
 
+	exists, err := uc.repo.UsernameExists(ctx, username)
+	if err != nil {
+		return entity.User{}, fmt.Errorf("UserUseCase - Register - UsernameExists: %w", err)
+	}
+
+	if exists {
+		return entity.User{}, entity.ErrUserAlreadyExists
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return entity.User{}, fmt.Errorf("UserUseCase - Register - bcrypt.GenerateFromPassword: %w", err)
@@ -189,16 +198,12 @@ func (uc *UseCase) GetUser(ctx context.Context, userID int64) (entity.User, erro
 }
 
 func (uc *UseCase) UsernameAvailable(ctx context.Context, username string) (bool, error) {
-	_, err := uc.repo.GetByUsername(ctx, username)
-	if errors.Is(err, entity.ErrUserNotFound) {
-		return true, nil
-	}
-
+	exists, err := uc.repo.UsernameExists(ctx, strings.TrimSpace(username))
 	if err != nil {
 		return false, fmt.Errorf("UserUseCase - UsernameAvailable: %w", err)
 	}
 
-	return false, nil
+	return !exists, nil
 }
 
 func (uc *UseCase) ChangePassword(ctx context.Context, id int64, oldPassword, newPassword string) error {

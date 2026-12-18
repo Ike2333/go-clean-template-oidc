@@ -6,6 +6,8 @@ services:
     build:
       context: .
       dockerfile: integration-test/Dockerfile
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
     depends_on:
       - app
     networks:

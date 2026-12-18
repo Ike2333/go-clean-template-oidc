@@ -51,14 +51,21 @@ type servers struct {
 	http *httpserver.Server
 }
 
-func initUseCases(pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, store *cache.Store) useCases {
+func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, store *cache.Store, l logger.Interface) useCases {
 	translationRepo := store.Translations(persistTranslationRepo.New(pg))
 	taskRepo := store.Tasks(persistTaskRepo.New(pg))
 	userRepo := store.Users(persistUserRepo.New(pg))
 
+	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions())
+	initialize(ctx, rb, l)
+
+	if err := store.WarmUsernames(ctx, userRepo); err != nil {
+		l.Warn("Username filter unavailable, using PostgreSQL: %v", err)
+	}
+
 	return useCases{
 		monitor:     monitor.New(store.Monitor(monitorRepo.New(pg))),
-		rbac:        rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions()),
+		rbac:        rb,
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
 		translation: translation.New(translationRepo, webapi.New(proxy)),
@@ -166,9 +173,11 @@ func Run(cfg *config.Config) {
 	}()
 
 	store := cache.New(client, cfg.Redis.TTL, l)
-	uc := initUseCases(pg, jwtManager, cfg.TranslationProxy, store)
+	if err := store.ConfigureBloom(cfg.Bloom.Capacity, cfg.Bloom.Probability, cfg.Bloom.Generations); err != nil {
+		l.Fatal(err)
+	}
 
-	initialize(ctx, uc.rbac, l)
+	uc := initUseCases(ctx, pg, jwtManager, cfg.TranslationProxy, store, l)
 
 	stopArchive := scheduleArchive(ctx, uc.monitor, l)
 	defer stopArchive()

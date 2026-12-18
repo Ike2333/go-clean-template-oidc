@@ -2,9 +2,7 @@
 
 # Go Clean template
 
-[🇨🇳 中文](README_CN.md)
-[🇷🇺 RU](README_RU.md)
-[🇹🇼 繁體中文](README_zh-TW.md)
+[简体中文](README_CN.md)
 
 Clean Architecture template for Golang services
 
@@ -140,7 +138,7 @@ Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warni
 
 Each successful REST login or refresh counts as one visit. Redis holds 48 hours of UTC counters. On startup and five minutes after each hour the service archives completed hours to PostgreSQL. Longer windows merge live and archived data into up to 12 points. Use `hours=0` for all retained history.
 
-Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
+Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis Lua scripts update the counts and read all ranked latency distributions in batches. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
 
 ## Quick start
 
@@ -217,7 +215,15 @@ Configuration and logger initialization. Then the main function "continues" in
 
 `REDIS_ADDR` defaults to `127.0.0.1:6379`. Set `REDIS_PASSWORD` when authentication is required. `REDIS_CACHE_TTL` defaults to `5m` and must be positive.
 
-Use cases call Redis decorators in `internal/cache`. They load missing data from PostgreSQL and replace the cache generation after writes. Task and translation pages are scoped by user. Permissions, memberships and user lists share an access generation. Authorization changes check the database under a transaction lock and require a Redis invalidation marker before committing. Passwords, username checks and session validity always use PostgreSQL.
+Use cases call Redis decorators in `internal/cache`. They load missing data from PostgreSQL and replace the cache generation after writes. Task and translation pages are scoped by user. Permissions, memberships and user lists share an access generation. Authorization changes check the database under a transaction lock and require a Redis invalidation marker before committing. Passwords and session validity always use PostgreSQL.
+
+On startup the service streams usernames from PostgreSQL into a Redis Bloom filter if it is not ready. Signup and administrator-created users populate it. Only definite misses skip SQL. Possible matches, missing bitmaps and Redis failures fall back to an indexed database lookup. Deletion leaves the shared bits intact. The database unique index resolves concurrent registrations.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Capacity per bitmap. Allow about 172 MiB per full-size generation with the defaults. |
+| `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
+| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | At this limit, new names keep using the last generation. |
 
 `JWT_TOKEN_EXPIRY` defaults to 15m. REST rotates a Secure HttpOnly refresh cookie with a 7-day sliding window and a 30-day maximum. Use HTTPS or localhost.
 

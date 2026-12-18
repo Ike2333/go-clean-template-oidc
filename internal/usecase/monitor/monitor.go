@@ -78,11 +78,31 @@ func (uc *UseCase) Archive(ctx context.Context) error {
 		return fmt.Errorf("MonitorUseCase - Archive - Window: %w", err)
 	}
 
-	closed := make([]entity.Visit, 0, len(window.Hours))
+	var (
+		closed   []entity.Visit
+		previous int64
+	)
+
 	for _, h := range window.Hours {
-		if h.Start.Before(current) && h.Visits > 0 {
-			closed = append(closed, h)
+		if !h.Start.Before(current) || h.Visits == 0 {
+			continue
 		}
+
+		if h.Total < h.Visits {
+			prior, err := uc.repo.PriorTotal(ctx, h.Start)
+			if err != nil {
+				return fmt.Errorf("MonitorUseCase - Archive - PriorTotal: %w", err)
+			}
+
+			if prior != nil {
+				previous = max(previous, *prior)
+			}
+
+			h.Total = previous + h.Visits
+		}
+
+		previous = h.Total
+		closed = append(closed, h)
 	}
 
 	return uc.repo.Archive(ctx, closed)
@@ -102,7 +122,7 @@ func (uc *UseCase) History(ctx context.Context, hours int) (*entity.History, err
 
 	from := to.Add(-time.Duration(max(0, hours)) * time.Hour)
 	if hours > 0 && hours <= entity.DayHours {
-		return aggregate(from, to, window, nil), nil
+		return aggregate(from, to, window, nil, nil), nil
 	}
 
 	if hours <= 0 {
@@ -121,15 +141,20 @@ func (uc *UseCase) History(ctx context.Context, hours int) (*entity.History, err
 		}
 	}
 
-	return aggregate(from, to, window, archived), nil
+	prior, err := uc.repo.PriorTotal(ctx, from)
+	if err != nil {
+		return nil, fmt.Errorf("MonitorUseCase - History - PriorTotal: %w", err)
+	}
+
+	return aggregate(from, to, window, archived, prior), nil
 }
 
-func aggregate(from, to time.Time, window *entity.Window, archived []entity.Visit) *entity.History {
+func aggregate(from, to time.Time, window *entity.Window, archived []entity.Visit, prior *int64) *entity.History {
 	byHour := make(map[int64]entity.Visit)
 
 	for _, h := range window.Hours {
 		if !h.Start.Before(from) && h.Start.Before(to) {
-			byHour[h.Start.Unix()] = h
+			byHour[h.Start.Unix()] = entity.Visit{Start: h.Start, Visits: h.Visits}
 		}
 	}
 
@@ -143,6 +168,10 @@ func aggregate(from, to time.Time, window *entity.Window, archived []entity.Visi
 	}
 
 	cumulative = max(0, cumulative)
+	if prior != nil {
+		cumulative = *prior
+	}
+
 	hours := int(to.Sub(from) / time.Hour)
 	buckets := min(_points, hours)
 
