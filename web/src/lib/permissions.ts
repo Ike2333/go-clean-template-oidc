@@ -1,6 +1,6 @@
 /**
  * Permission codes used by API endpoints and by the frontend route guard.
- * Keep these in sync with the @ApiPermissionDefinition annotations.
+ * Keep active grants in sync with the REST management route catalog.
  */
 export const PERMISSIONS = {
   oidcClientQuery: 'oidc-client:query',

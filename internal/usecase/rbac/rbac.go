@@ -377,6 +377,10 @@ func (uc *UseCase) Account(ctx context.Context, actor entity.Actor, in *entity.A
 	var hash string
 
 	if in.Password != "" {
+		if strings.TrimSpace(in.Password) == "" {
+			return nil, entity.ErrInvalidInput
+		}
+
 		encoded, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
 		if err != nil {
 			return nil, entity.ErrInvalidInput

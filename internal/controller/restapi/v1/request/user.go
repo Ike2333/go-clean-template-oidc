@@ -1,7 +1,7 @@
 package request
 
 type Register struct {
-	Username string `json:"username" validate:"required,min=3,max=64"`
+	Username string `json:"username" validate:"required,max=64"`
 	Email    string `json:"email" validate:"omitempty,email,max=256"`
 	Password string `json:"password" validate:"required,min=8,max=72"`
 } // @name v1.Register

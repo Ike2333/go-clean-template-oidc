@@ -4156,8 +4156,7 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string",
-                    "maxLength": 64,
-                    "minLength": 3
+                    "maxLength": 64
                 }
             }
         },

@@ -12,27 +12,16 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-// HTTP POST: /v1/auth/register.
-func TestHTTPRegisterV1(t *testing.T) {
-	// Pre-register a user for the duplicate test case.
-	name := sanitizeTestName(t)
-	dupEmail := name + "_dup@test.com"
-	dupUser := name + "_dup"
+type registrationCase struct {
+	description string
+	username    string
+	email       string
+	password    string
+	expected    int
+}
 
-	resp := registerUser(t, dupUser, dupEmail, testPassword)
-	resp.Body.Close()
-
-	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("pre-register: expected 201, got %d", resp.StatusCode)
-	}
-
-	tests := []struct {
-		description string
-		username    string
-		email       string
-		password    string
-		expected    int
-	}{
+func registrationCases(name, dupEmail string) []registrationCase {
+	return []registrationCase{
 		{
 			description: "success",
 			username:    name + "_ok",
@@ -55,6 +44,24 @@ func TestHTTPRegisterV1(t *testing.T) {
 			expected:    http.StatusBadRequest,
 		},
 		{
+			description: "two-character username without email",
+			username:    "小明",
+			password:    testPassword,
+			expected:    http.StatusCreated,
+		},
+		{
+			description: "whitespace in username",
+			username:    " a b ",
+			password:    testPassword,
+			expected:    http.StatusBadRequest,
+		},
+		{
+			description: "blank password",
+			username:    name + "_blank",
+			password:    "        ",
+			expected:    http.StatusBadRequest,
+		},
+		{
 			description: "short username",
 			username:    "ab",
 			email:       name + "_short@test.com",
@@ -62,6 +69,23 @@ func TestHTTPRegisterV1(t *testing.T) {
 			expected:    http.StatusBadRequest,
 		},
 	}
+}
+
+// HTTP POST: /v1/auth/register.
+func TestHTTPRegisterV1(t *testing.T) {
+	// Pre-register a user for the duplicate test case.
+	name := sanitizeTestName(t)
+	dupEmail := name + "_dup@test.com"
+	dupUser := name + "_dup"
+
+	resp := registerUser(t, dupUser, dupEmail, testPassword)
+	resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("pre-register: expected 201, got %d", resp.StatusCode)
+	}
+
+	tests := registrationCases(name, dupEmail)
 
 	for _, tt := range tests {
 		t.Run(tt.description, func(t *testing.T) {

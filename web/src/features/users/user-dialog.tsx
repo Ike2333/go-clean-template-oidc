@@ -1,3 +1,4 @@
+import { passwordError } from '../../lib/password';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -161,8 +162,10 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
     if (!user && usernameCheck.status === 'taken' && usernameCheck.checkedUsername === username) {
       return '用户名已被占用，请换一个。';
     }
-    if (!user && password.length < 8) return '初始密码至少 8 个字符。';
-    if (user && password && password.length < 8) return '重置密码至少 8 个字符。';
+    if (!user || password) {
+      const message = passwordError(password, user ? '重置密码' : '初始密码');
+      if (message) return message;
+    }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '请输入有效的邮箱地址。';
     return null;
   }
@@ -263,7 +266,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
                 type='password'
                 value={draft.password}
                 onChange={(event) => setDraft({ ...draft, password: event.target.value })}
-                helperText={user ? '留空表示不修改密码' : '至少 8 个字符'}
+                helperText={user ? '留空表示不修改密码' : '至少 8 个字符，最多 72 个 UTF-8 字节。'}
                 autoComplete='new-password'
                 fullWidth
               />

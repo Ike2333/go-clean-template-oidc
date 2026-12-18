@@ -502,4 +502,3 @@ export function getApiHotspots(bucketStart: string) {
 export function getMonitorRuntime() {
   return apiFetch<MonitorRuntime>('/monitor/runtime');
 }
-

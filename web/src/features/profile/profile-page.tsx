@@ -1,3 +1,4 @@
+import { passwordError as validateNewPassword } from '../../lib/password';
 import { useEffect, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -148,8 +149,8 @@ export default function ProfilePage() {
   function validatePassword(): boolean {
     const next: Partial<Record<keyof PasswordDraft, string>> = {};
     if (!passwordDraft.originalPwd) next.originalPwd = '请输入当前密码。';
-    if (passwordDraft.newPwd.length < 8) next.newPwd = '新密码至少 8 个字符。';
-    else if (passwordDraft.newPwd.length > 72) next.newPwd = '新密码最多 72 个字符。';
+    const message = validateNewPassword(passwordDraft.newPwd, '新密码');
+    if (message) next.newPwd = message;
     if (passwordDraft.confirmPwd !== passwordDraft.newPwd) next.confirmPwd = '两次输入的新密码不一致。';
     setPasswordErrors(next);
     return Object.keys(next).length === 0;
@@ -321,7 +322,7 @@ export default function ProfilePage() {
                 autoComplete='new-password'
                 required
                 error={Boolean(passwordErrors.newPwd)}
-                helperText={passwordErrors.newPwd ?? '使用 8–72 个字符。'}
+                helperText={passwordErrors.newPwd ?? '至少 8 个字符，最多 72 个 UTF-8 字节。'}
               />
               <PasswordField
                 label='确认新密码'

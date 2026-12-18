@@ -41,6 +41,13 @@ func (r *V1) register(ctx *gin.Context) {
 		return
 	}
 
+	// Legacy registrations with an email retain the original username minimum.
+	if body.Email != "" && r.v.Var(body.Username, "min=3") != nil {
+		errorResponse(ctx, http.StatusBadRequest, "invalid username")
+
+		return
+	}
+
 	user, err := r.u.Register(ctx.Request.Context(), body.Username, body.Email, body.Password)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - register")

@@ -1,3 +1,4 @@
+import { passwordError } from '../../lib/password';
 import type {SyntheticEvent} from 'react';
 import {useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
@@ -100,8 +101,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     if (!isRegister) {
       if (!password) next.password = '请输入密码。';
     } else {
-      if (password.length < 8) next.password = '密码至少 8 个字符。';
-      else if (password.length > 72) next.password = '密码最多 72 个字符。';
+      const message = passwordError(password, '密码');
+      if (message) next.password = message;
       if (confirmPassword !== password) next.confirmPassword = '两次输入的密码不一致。';
     }
 
@@ -314,7 +315,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   required
                   error={Boolean(fieldErrors.password)}
-                  helperText={fieldErrors.password ?? (isRegister ? '使用 8–72 个字符。' : undefined)}
+                  helperText={fieldErrors.password ?? (isRegister ? '至少 8 个字符，最多 72 个 UTF-8 字节。' : undefined)}
                 />
                 {isRegister && (
                   <PasswordField

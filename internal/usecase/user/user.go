@@ -36,8 +36,7 @@ func New(r repo.UserRepo, j *jwt.Manager) usecase.User {
 
 // Register -.
 func (uc *UseCase) Register(ctx context.Context, username, email, password string) (entity.User, error) {
-	username = strings.TrimSpace(username)
-	if username == "" || strings.IndexFunc(username, unicode.IsSpace) >= 0 || len(password) > _maxPasswordBytes {
+	if username == "" || strings.IndexFunc(username, unicode.IsSpace) >= 0 || strings.TrimSpace(password) == "" || len(password) > _maxPasswordBytes {
 		return entity.User{}, entity.ErrInvalidInput
 	}
 
@@ -208,7 +207,7 @@ func (uc *UseCase) ChangePassword(ctx context.Context, id int64, oldPassword, ne
 		return fmt.Errorf("UserUseCase - ChangePassword - GetByID: %w", err)
 	}
 
-	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(oldPassword)) != nil || len(newPassword) > _maxPasswordBytes {
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(oldPassword)) != nil || strings.TrimSpace(newPassword) == "" || len(newPassword) > _maxPasswordBytes {
 		return entity.ErrInvalidInput
 	}
 
