@@ -55,7 +55,7 @@ func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u use
 			apiV1Group.Use(middleware.Monitor(mon, l))
 		}
 
-		routes := v1.NewRoutes(apiV1Group, t, u, tk, rb, mon, l)
+		routes := v1.NewRoutes(apiV1Group, t, u, tk, rb, mon, cfg.Media.PublicBase(), l)
 		routes.CountRoutes(app.Routes())
 	}
 }

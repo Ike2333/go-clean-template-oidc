@@ -1,19 +1,14 @@
 package v1
 
 import (
-	"io"
+	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/gin-gonic/gin"
-)
-
-const (
-	_mediaPath    = "/v1/media/"
-	_jpeg         = "image/jpeg"
-	_uploadHeader = "X-Upload-Token"
 )
 
 func (r *V1) personalImage(handle func(*gin.Context, *managementRequest)) gin.HandlerFunc {
@@ -48,48 +43,9 @@ func (r *V1) reserve(ctx *gin.Context, m *managementRequest) {
 
 	ctx.Header("Cache-Control", "no-store")
 	ctx.JSON(http.StatusOK, response.Upload{
-		UploadURL: _mediaPath + t.Key, Method: http.MethodPut, ContentType: _jpeg,
-		Headers: map[string]string{"Content-Type": _jpeg, _uploadHeader: t.Token}, ObjectKey: t.Key, ExpiresAt: t.ExpiresAt,
+		UploadURL: t.URL, Method: http.MethodPut, ContentType: entity.JPEG,
+		Headers: t.Headers, ObjectKey: t.Key, ExpiresAt: t.ExpiresAt,
 	})
-}
-
-// @Summary Upload a JPEG using its one-time credential
-// @Tags media
-// @Param key path string true "Object key"
-// @Param X-Upload-Token header string true "Upload credential"
-// @Accept jpeg
-// @Success 204
-// @Router /media/{key} [put]
-func (r *V1) upload(ctx *gin.Context) {
-	key := ctx.Param("key")
-
-	token := ctx.GetHeader(_uploadHeader)
-	if token == "" {
-		r.failure(ctx, entity.ErrForbidden)
-
-		return
-	}
-
-	if ctx.ContentType() != _jpeg || r.v.Var(key, "uuid4") != nil {
-		r.failure(ctx, entity.ErrInvalidInput)
-
-		return
-	}
-
-	data, err := io.ReadAll(http.MaxBytesReader(ctx.Writer, ctx.Request.Body, entity.MaxImageSize))
-	if err != nil {
-		r.failure(ctx, entity.ErrInvalidInput)
-
-		return
-	}
-
-	if err := r.rb.StoreImage(ctx.Request.Context(), key, token, data); err != nil {
-		r.failure(ctx, err)
-
-		return
-	}
-
-	ctx.Status(http.StatusNoContent)
 }
 
 // @Summary Publish the uploaded JPEG
@@ -121,7 +77,7 @@ func (r *V1) removeImage(ctx *gin.Context, m *managementRequest) {
 }
 
 func (r *V1) attach(ctx *gin.Context, m *managementRequest, key string) {
-	if err := r.rb.Attach(ctx.Request.Context(), m.Actor, m.id, key, _mediaPath+key); err != nil {
+	if err := r.rb.Attach(ctx.Request.Context(), m.Actor, m.id, key); err != nil {
 		r.failure(ctx, err)
 
 		return
@@ -130,7 +86,7 @@ func (r *V1) attach(ctx *gin.Context, m *managementRequest, key string) {
 	ctx.Status(http.StatusNoContent)
 }
 
-// @Summary Read a published avatar or logo
+// @Summary Read a legacy PostgreSQL image
 // @Tags media
 // @Param key path string true "Object key"
 // @Produce jpeg
@@ -152,5 +108,46 @@ func (r *V1) image(ctx *gin.Context) {
 	}
 
 	ctx.Header("X-Content-Type-Options", "nosniff")
-	ctx.Data(http.StatusOK, _jpeg, data)
+	ctx.Data(http.StatusOK, entity.JPEG, data)
+}
+
+func (r *V1) mediaURL(scene entity.MediaScene, id int64, key *string) *string {
+	if key == nil || strings.HasPrefix(*key, "/v1/media/") {
+		return key
+	}
+
+	obj := entity.MediaObject{Scene: scene, TargetID: id, Key: *key}
+	if !obj.ValidKey(0) {
+		return nil
+	}
+
+	url := r.mediaBase + "/" + *key
+
+	return &url
+}
+
+func (r *V1) showLogo(org *entity.Organization) {
+	if org != nil {
+		org.Logo = r.mediaURL(entity.Logo, org.ID, org.Logo)
+	}
+}
+
+func (r *V1) showAvatar(account *entity.Account) {
+	account.Avatar = r.mediaURL(entity.Avatar, account.ID, account.Avatar)
+}
+
+// General profile edits may clear a reference, but only confirmation can set one.
+func (r *V1) validClear(ctx *gin.Context, field json.RawMessage) bool {
+	if field == nil {
+		return true
+	}
+
+	var text string
+	if json.Unmarshal(field, &text) != nil || strings.TrimSpace(text) != "" {
+		r.failure(ctx, entity.ErrInvalidInput)
+
+		return false
+	}
+
+	return true
 }

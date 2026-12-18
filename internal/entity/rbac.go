@@ -54,7 +54,7 @@ type Organization struct {
 
 type OrganizationChange struct {
 	Organization
-	Move, ChangeDescription, ChangeStatus bool
+	Move, ChangeDescription, ChangeStatus, ClearLogo bool
 }
 
 type Role struct {
@@ -87,6 +87,7 @@ type Account struct {
 }
 
 type AccountChange struct {
+	ClearAvatar bool
 	Account
 	Password string `json:"-"`
 }

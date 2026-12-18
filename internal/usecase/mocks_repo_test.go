@@ -19,6 +19,213 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockMediaStorage is a mock of MediaStorage interface.
+type MockMediaStorage struct {
+	ctrl     *gomock.Controller
+	recorder *MockMediaStorageMockRecorder
+	isgomock struct{}
+}
+
+// MockMediaStorageMockRecorder is the mock recorder for MockMediaStorage.
+type MockMediaStorageMockRecorder struct {
+	mock *MockMediaStorage
+}
+
+// NewMockMediaStorage creates a new mock instance.
+func NewMockMediaStorage(ctrl *gomock.Controller) *MockMediaStorage {
+	mock := &MockMediaStorage{ctrl: ctrl}
+	mock.recorder = &MockMediaStorageMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockMediaStorage) EXPECT() *MockMediaStorageMockRecorder {
+	return m.recorder
+}
+
+// Delete mocks base method.
+func (m *MockMediaStorage) Delete(ctx context.Context, keys []string) (map[string]bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, keys)
+	ret0, _ := ret[0].(map[string]bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockMediaStorageMockRecorder) Delete(ctx, keys any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockMediaStorage)(nil).Delete), ctx, keys)
+}
+
+// Initialize mocks base method.
+func (m *MockMediaStorage) Initialize(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Initialize", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Initialize indicates an expected call of Initialize.
+func (mr *MockMediaStorageMockRecorder) Initialize(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Initialize", reflect.TypeOf((*MockMediaStorage)(nil).Initialize), ctx)
+}
+
+// Matches mocks base method.
+func (m *MockMediaStorage) Matches(ctx context.Context, obj *entity.MediaObject) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Matches", ctx, obj)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Matches indicates an expected call of Matches.
+func (mr *MockMediaStorageMockRecorder) Matches(ctx, obj any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Matches", reflect.TypeOf((*MockMediaStorage)(nil).Matches), ctx, obj)
+}
+
+// Presign mocks base method.
+func (m *MockMediaStorage) Presign(ctx context.Context, obj *entity.MediaObject, ttl time.Duration) (*entity.Upload, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Presign", ctx, obj, ttl)
+	ret0, _ := ret[0].(*entity.Upload)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Presign indicates an expected call of Presign.
+func (mr *MockMediaStorageMockRecorder) Presign(ctx, obj, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Presign", reflect.TypeOf((*MockMediaStorage)(nil).Presign), ctx, obj, ttl)
+}
+
+// MockMediaQueue is a mock of MediaQueue interface.
+type MockMediaQueue struct {
+	ctrl     *gomock.Controller
+	recorder *MockMediaQueueMockRecorder
+	isgomock struct{}
+}
+
+// MockMediaQueueMockRecorder is the mock recorder for MockMediaQueue.
+type MockMediaQueueMockRecorder struct {
+	mock *MockMediaQueue
+}
+
+// NewMockMediaQueue creates a new mock instance.
+func NewMockMediaQueue(ctrl *gomock.Controller) *MockMediaQueue {
+	mock := &MockMediaQueue{ctrl: ctrl}
+	mock.recorder = &MockMediaQueueMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockMediaQueue) EXPECT() *MockMediaQueueMockRecorder {
+	return m.recorder
+}
+
+// Acknowledge mocks base method.
+func (m *MockMediaQueue) Acknowledge(ctx context.Context, items []entity.MediaObject) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Acknowledge", ctx, items)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Acknowledge indicates an expected call of Acknowledge.
+func (mr *MockMediaQueueMockRecorder) Acknowledge(ctx, items any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Acknowledge", reflect.TypeOf((*MockMediaQueue)(nil).Acknowledge), ctx, items)
+}
+
+// Claim mocks base method.
+func (m *MockMediaQueue) Claim(ctx context.Context, limit int) ([]entity.MediaObject, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Claim", ctx, limit)
+	ret0, _ := ret[0].([]entity.MediaObject)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Claim indicates an expected call of Claim.
+func (mr *MockMediaQueueMockRecorder) Claim(ctx, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Claim", reflect.TypeOf((*MockMediaQueue)(nil).Claim), ctx, limit)
+}
+
+// Confirmed mocks base method.
+func (m *MockMediaQueue) Confirmed(ctx context.Context, obj *entity.MediaObject) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Confirmed", ctx, obj)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Confirmed indicates an expected call of Confirmed.
+func (mr *MockMediaQueueMockRecorder) Confirmed(ctx, obj any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Confirmed", reflect.TypeOf((*MockMediaQueue)(nil).Confirmed), ctx, obj)
+}
+
+// Invalidate mocks base method.
+func (m *MockMediaQueue) Invalidate(ctx context.Context, obj *entity.MediaObject) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Invalidate", ctx, obj)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Invalidate indicates an expected call of Invalidate.
+func (mr *MockMediaQueueMockRecorder) Invalidate(ctx, obj any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Invalidate", reflect.TypeOf((*MockMediaQueue)(nil).Invalidate), ctx, obj)
+}
+
+// Pending mocks base method.
+func (m *MockMediaQueue) Pending(ctx context.Context, obj *entity.MediaObject) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Pending", ctx, obj)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Pending indicates an expected call of Pending.
+func (mr *MockMediaQueueMockRecorder) Pending(ctx, obj any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pending", reflect.TypeOf((*MockMediaQueue)(nil).Pending), ctx, obj)
+}
+
+// Register mocks base method.
+func (m *MockMediaQueue) Register(ctx context.Context, obj *entity.MediaObject, deadline time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Register", ctx, obj, deadline)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Register indicates an expected call of Register.
+func (mr *MockMediaQueueMockRecorder) Register(ctx, obj, deadline any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Register", reflect.TypeOf((*MockMediaQueue)(nil).Register), ctx, obj, deadline)
+}
+
+// Schedule mocks base method.
+func (m *MockMediaQueue) Schedule(ctx context.Context, obj *entity.MediaObject) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Schedule", ctx, obj)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Schedule indicates an expected call of Schedule.
+func (mr *MockMediaQueueMockRecorder) Schedule(ctx, obj any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Schedule", reflect.TypeOf((*MockMediaQueue)(nil).Schedule), ctx, obj)
+}
+
 // MockMonitorRepo is a mock of MonitorRepo interface.
 type MockMonitorRepo struct {
 	ctrl     *gomock.Controller
@@ -284,17 +491,17 @@ func (mr *MockRBACRepoMockRecorder) Accounts(ctx, query any) *gomock.Call {
 }
 
 // Attach mocks base method.
-func (m *MockRBACRepo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+func (m *MockRBACRepo) Attach(ctx context.Context, obj *entity.MediaObject) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Attach", ctx, owner, orgID, key, url)
+	ret := m.ctrl.Call(m, "Attach", ctx, obj)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Attach indicates an expected call of Attach.
-func (mr *MockRBACRepoMockRecorder) Attach(ctx, owner, orgID, key, url any) *gomock.Call {
+func (mr *MockRBACRepoMockRecorder) Attach(ctx, obj any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Attach", reflect.TypeOf((*MockRBACRepo)(nil).Attach), ctx, owner, orgID, key, url)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Attach", reflect.TypeOf((*MockRBACRepo)(nil).Attach), ctx, obj)
 }
 
 // Directory mocks base method.
@@ -371,6 +578,21 @@ func (mr *MockRBACRepoMockRecorder) Mutate(ctx, fn any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Mutate", reflect.TypeOf((*MockRBACRepo)(nil).Mutate), ctx, fn)
 }
 
+// References mocks base method.
+func (m *MockRBACRepo) References(ctx context.Context, scene entity.MediaScene, ids []int64) (map[int64]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "References", ctx, scene, ids)
+	ret0, _ := ret[0].(map[int64]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// References indicates an expected call of References.
+func (mr *MockRBACRepoMockRecorder) References(ctx, scene, ids any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "References", reflect.TypeOf((*MockRBACRepo)(nil).References), ctx, scene, ids)
+}
+
 // Remove mocks base method.
 func (m *MockRBACRepo) Remove(ctx context.Context, kind string, ids []int64) error {
 	m.ctrl.T.Helper()
@@ -383,20 +605,6 @@ func (m *MockRBACRepo) Remove(ctx context.Context, kind string, ids []int64) err
 func (mr *MockRBACRepoMockRecorder) Remove(ctx, kind, ids any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Remove", reflect.TypeOf((*MockRBACRepo)(nil).Remove), ctx, kind, ids)
-}
-
-// Reserve mocks base method.
-func (m *MockRBACRepo) Reserve(ctx context.Context, ticket *entity.Upload) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Reserve", ctx, ticket)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Reserve indicates an expected call of Reserve.
-func (mr *MockRBACRepoMockRecorder) Reserve(ctx, ticket any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Reserve", reflect.TypeOf((*MockRBACRepo)(nil).Reserve), ctx, ticket)
 }
 
 // SaveAccount mocks base method.
@@ -439,20 +647,6 @@ func (m *MockRBACRepo) SaveRole(ctx context.Context, role *entity.Role) error {
 func (mr *MockRBACRepoMockRecorder) SaveRole(ctx, role any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveRole", reflect.TypeOf((*MockRBACRepo)(nil).SaveRole), ctx, role)
-}
-
-// StoreImage mocks base method.
-func (m *MockRBACRepo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "StoreImage", ctx, key, digest, data)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// StoreImage indicates an expected call of StoreImage.
-func (mr *MockRBACRepoMockRecorder) StoreImage(ctx, key, digest, data any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreImage", reflect.TypeOf((*MockRBACRepo)(nil).StoreImage), ctx, key, digest, data)
 }
 
 // UsernameExists mocks base method.

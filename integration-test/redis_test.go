@@ -139,3 +139,39 @@ func TestRedisMonitor(t *testing.T) {
 	require.LessOrEqual(t, *first.P50, *first.P95)
 	require.LessOrEqual(t, *first.P95, *first.P99)
 }
+
+func TestMediaQueueLease(t *testing.T) {
+	c := redisTestClient(t)
+	ctx := t.Context()
+	q := cache.New(c, time.Minute, logger.New("error")).MediaQueue()
+	obj := entity.MediaObject{Scene: entity.Avatar, TargetID: 17, Size: 123}
+	obj.Key = obj.NewKey(obj.TargetID)
+	deadline := time.Now().Add(time.Minute)
+	require.NoError(t, q.Register(ctx, &obj, deadline))
+	next := obj
+	next.Key = next.NewKey(next.TargetID)
+	require.NoError(t, q.Register(ctx, &next, deadline))
+	_, err := q.Pending(ctx, &obj)
+	require.ErrorIs(t, err, entity.ErrConflict)
+	require.NoError(t, q.Confirmed(ctx, &obj))
+	size, err := q.Pending(ctx, &next)
+	require.NoError(t, err)
+	require.Equal(t, next.Size, size)
+	require.NoError(t, q.Confirmed(ctx, &next))
+	require.NoError(t, q.Schedule(ctx, &next))
+	member := "AVATAR:17:" + next.Key
+	score, err := c.ZScore(ctx, "media:cleanup", member).Result()
+	require.NoError(t, err)
+	require.Equal(t, float64(deadline.UnixMilli()), score)
+	require.NoError(t, c.ZAdd(ctx, "media:cleanup", redis.Z{Member: member, Score: 0}).Err())
+	batch, err := q.Claim(ctx, 100)
+	require.NoError(t, err)
+
+	next.Size = 0
+	require.Contains(t, batch, next)
+
+	again, err := q.Claim(ctx, 100)
+	require.NoError(t, err)
+	require.NotContains(t, again, next)
+	require.NoError(t, q.Acknowledge(ctx, append(batch, obj)))
+}

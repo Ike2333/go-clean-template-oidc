@@ -11,6 +11,23 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=../usecase/mocks_repo_test.go -package=usecase_test
 
 type (
+	MediaStorage interface {
+		Initialize(ctx context.Context) error
+		Presign(ctx context.Context, obj *entity.MediaObject, ttl time.Duration) (*entity.Upload, error)
+		Matches(ctx context.Context, obj *entity.MediaObject) (bool, error)
+		Delete(ctx context.Context, keys []string) (map[string]bool, error)
+	}
+
+	MediaQueue interface {
+		Register(ctx context.Context, obj *entity.MediaObject, deadline time.Time) error
+		Pending(ctx context.Context, obj *entity.MediaObject) (int64, error)
+		Confirmed(ctx context.Context, obj *entity.MediaObject) error
+		Invalidate(ctx context.Context, obj *entity.MediaObject) error
+		Schedule(ctx context.Context, obj *entity.MediaObject) error
+		Claim(ctx context.Context, limit int) ([]entity.MediaObject, error)
+		Acknowledge(ctx context.Context, items []entity.MediaObject) error
+	}
+
 	MonitorRepo interface {
 		VisitorRepo
 		Record(ctx context.Context, event entity.Sample) error
@@ -27,11 +44,12 @@ type (
 	}
 
 	RBACRepo interface {
+		Attach(ctx context.Context, obj *entity.MediaObject) error
+		References(ctx context.Context, scene entity.MediaScene, ids []int64) (map[int64]string, error)
 		UsernameExists(ctx context.Context, name string) (bool, error)
-		Reserve(ctx context.Context, ticket *entity.Upload) error
-		StoreImage(ctx context.Context, key, digest string, data []byte) error
+
 		Image(ctx context.Context, key string) ([]byte, error)
-		Attach(ctx context.Context, owner, orgID int64, key, url string) error
+
 		Directory(ctx context.Context) (*entity.Directory, error)
 		Account(ctx context.Context, id int64) (*entity.Account, error)
 		Accounts(ctx context.Context, query *entity.Query) (*entity.Page[entity.Account], error)

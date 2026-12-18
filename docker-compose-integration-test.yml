@@ -1,4 +1,7 @@
 services:
+  app:
+    environment:
+      S3_PRESIGN_ENDPOINT: "http://rustfs:9000"
   integration-test:
     container_name: integration-test
     platform: linux/amd64

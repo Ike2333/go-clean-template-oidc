@@ -104,14 +104,6 @@ func (t *tracedUseCase) Reserve(ctx context.Context, access *entity.Access, orgI
 	return result, err
 }
 
-func (t *tracedUseCase) StoreImage(ctx context.Context, key, token string, data []byte) error {
-	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.StoreImage")
-	err := t.next.StoreImage(ctx, key, token, data)
-	endSpan(span, err)
-
-	return err
-}
-
 func (t *tracedUseCase) Image(ctx context.Context, key string) ([]byte, error) {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Image")
 	result, err := t.next.Image(ctx, key)
@@ -120,9 +112,17 @@ func (t *tracedUseCase) Image(ctx context.Context, key string) ([]byte, error) {
 	return result, err
 }
 
-func (t *tracedUseCase) Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error {
+func (t *tracedUseCase) Attach(ctx context.Context, actor entity.Actor, orgID int64, key string) error {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Attach")
-	err := t.next.Attach(ctx, actor, orgID, key, url)
+	err := t.next.Attach(ctx, actor, orgID, key)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedUseCase) CleanMedia(ctx context.Context) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.CleanMedia")
+	err := t.next.CleanMedia(ctx)
 	endSpan(span, err)
 
 	return err

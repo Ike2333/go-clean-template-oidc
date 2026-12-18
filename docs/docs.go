@@ -587,7 +587,7 @@ const docTemplate = `{
                 "tags": [
                     "media"
                 ],
-                "summary": "Read a published avatar or logo",
+                "summary": "Read a legacy PostgreSQL image",
                 "parameters": [
                     {
                         "type": "string",
@@ -603,36 +603,6 @@ const docTemplate = `{
                         "schema": {
                             "type": "file"
                         }
-                    }
-                }
-            },
-            "put": {
-                "consumes": [
-                    "image/jpeg"
-                ],
-                "tags": [
-                    "media"
-                ],
-                "summary": "Upload a JPEG using its one-time credential",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Object key",
-                        "name": "key",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Upload credential",
-                        "name": "X-Upload-Token",
-                        "in": "header",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
                     }
                 }
             }
@@ -3298,6 +3268,9 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 128
                 },
+                "avatar": {
+                    "type": "string"
+                },
                 "email": {
                     "type": "string",
                     "maxLength": 256
@@ -3338,7 +3311,8 @@ const docTemplate = `{
             ],
             "properties": {
                 "objectKey": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 81
                 }
             }
         },
@@ -3369,6 +3343,9 @@ const docTemplate = `{
                     "maxLength": 64
                 },
                 "description": {
+                    "type": "string"
+                },
+                "logo": {
                     "type": "string"
                 },
                 "name": {
@@ -3411,6 +3388,9 @@ const docTemplate = `{
                 "alias": {
                     "type": "string",
                     "maxLength": 128
+                },
+                "avatar": {
+                    "type": "string"
                 },
                 "email": {
                     "type": "string",

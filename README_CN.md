@@ -121,10 +121,12 @@ CRUD 操作，支持状态状态机。
 | 权限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
 | 头像 | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
 | 组织标志 | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
-| JPEG 文件 | 使用一次性上传凭证调用 `PUT /v1/media/{key}`，确认后可公开访问 `GET /v1/media/{key}` |
+| JPEG 文件 | 通过返回的 `uploadUrl` 直接向 RustFS 发送 `PUT`。旧版图片仍可通过 `GET /v1/media/{key}` 读取。 |
 | 登录日志 | `GET/DELETE /v1/login-log` |
 
-PostgreSQL 存储的 JPEG 文件最大为 1 MiB，尺寸不超过 1024 × 1024 像素。控制台会将图片裁剪到 800 × 800 像素以内。头像上传凭证有效期为 5 分钟，组织标志为 10 分钟。上传者确认后图片才会公开。
+控制台将图片裁剪到 800 × 800 像素以内。服务端签发绑定 `Content-Type: image/jpeg`、字节数和 `If-None-Match: *` 的 S3 PUT 地址。浏览器携带返回的请求头直传，再把 `objectKey` 发送至确认接口。服务端检查上传者、权限、目标最新的待确认记录和 S3 HEAD 元数据，确认后仅在 PostgreSQL 中存储对象键。头像和组织标志分别使用 `me/avatar/` 和 `organization/avatar/` 前缀。持有地址的人在上传完成后即可公开读取对象。
+
+Redis 有序集合记录签名到期时间加宽限期。清理任务启动时执行一次，之后每分钟领取到期对象，每批最多 100 个。删除前会在事务中核对数据库引用。已被引用的图片会保留，未确认、被替换和已移除的图片会批量删除。删除失败时，一分钟的领取租约到期后会重试。
 
 启动时同步 `global`、`role_admin` 和 `admin`。临时密码会打印在启动警告中，修改密码前每次重启都会重新生成。
 
@@ -145,7 +147,7 @@ PostgreSQL 存储的 JPEG 文件最大为 1 MiB，尺寸不超过 1024 × 1024 �
 ### Local development
 
 ```sh
-# PostgreSQL and Redis
+# PostgreSQL, Redis and RustFS
 make compose-up
 # In another terminal, start the app and create the schema
 make run
@@ -174,6 +176,7 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
+- RustFS 对象存储位于 `http://127.0.0.1:9000`
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
@@ -220,6 +223,15 @@ make compose-up-all
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代位图的容量。按默认配置，每代完整位图约需 172 MiB。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 达到上限后继续写入最后一代。 |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Go 服务访问的 S3 地址。Compose 内使用 `http://rustfs:9000`。 |
+| `S3_PRESIGN_ENDPOINT` | 空 | 浏览器访问的签名和公开读取地址，默认使用服务端地址。Compose 中默认使用 `http://127.0.0.1:9000`。 |
+| `S3_REGION` | `us-east-1` | 签名区域。 |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | 本地 RustFS 凭据，部署前请更换。 |
+| `S3_BUCKET` | `bms` | 使用专用存储桶。启动时会创建缺失的桶，并设置公开读取策略和 CORS 规则。 |
+| `S3_CORS_ALLOWED_ORIGINS` | `localhost`、`127.0.0.1` 的 HTTP/HTTPS 5173 端口 | 以逗号分隔的控制台来源。 |
+| `S3_AVATAR_PRESIGN_TTL` / `S3_LOGO_PRESIGN_TTL` | `5m` / `10m` | 头像与组织标志签名有效期。 |
+| `S3_UPLOAD_CLEANUP_GRACE` | `1m` | 签名到期后额外等待确认的时间。 |
+| `S3_MAX_UPLOAD_SIZE` | `1048576` | 单次上传的字节数上限。 |
 
 `JWT_TOKEN_EXPIRY` 默认为 15m。REST 轮换 Secure HttpOnly 刷新 Cookie，滑动有效期 7 天，最长 30 天。请使用 HTTPS 或 localhost。
 

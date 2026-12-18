@@ -9,12 +9,12 @@ import (
 )
 
 // NewRoutes -.
-func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, l logger.Interface) *V1 {
-	r := &V1{monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
+func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, mediaBase string, l logger.Interface) *V1 {
+	r := &V1{mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
 
 	// Public routes
 	apiV1Group.GET("/media/:key", r.image)
-	apiV1Group.PUT("/media/:key", r.upload)
+
 	authGroup := apiV1Group.Group("/auth")
 	{
 		authGroup.POST("/register", r.register)

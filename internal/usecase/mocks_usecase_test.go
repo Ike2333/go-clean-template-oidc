@@ -185,17 +185,17 @@ func (mr *MockRBACMockRecorder) Account(ctx, actor, in any) *gomock.Call {
 }
 
 // Attach mocks base method.
-func (m *MockRBAC) Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error {
+func (m *MockRBAC) Attach(ctx context.Context, actor entity.Actor, orgID int64, key string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Attach", ctx, actor, orgID, key, url)
+	ret := m.ctrl.Call(m, "Attach", ctx, actor, orgID, key)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Attach indicates an expected call of Attach.
-func (mr *MockRBACMockRecorder) Attach(ctx, actor, orgID, key, url any) *gomock.Call {
+func (mr *MockRBACMockRecorder) Attach(ctx, actor, orgID, key any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Attach", reflect.TypeOf((*MockRBAC)(nil).Attach), ctx, actor, orgID, key, url)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Attach", reflect.TypeOf((*MockRBAC)(nil).Attach), ctx, actor, orgID, key)
 }
 
 // Authorize mocks base method.
@@ -211,6 +211,20 @@ func (m *MockRBAC) Authorize(ctx context.Context, actor entity.Actor) (*entity.A
 func (mr *MockRBACMockRecorder) Authorize(ctx, actor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authorize", reflect.TypeOf((*MockRBAC)(nil).Authorize), ctx, actor)
+}
+
+// CleanMedia mocks base method.
+func (m *MockRBAC) CleanMedia(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CleanMedia", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CleanMedia indicates an expected call of CleanMedia.
+func (mr *MockRBACMockRecorder) CleanMedia(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CleanMedia", reflect.TypeOf((*MockRBAC)(nil).CleanMedia), ctx)
 }
 
 // Image mocks base method.
@@ -315,20 +329,6 @@ func (m *MockRBAC) Role(ctx context.Context, actor entity.Actor, in *entity.Role
 func (mr *MockRBACMockRecorder) Role(ctx, actor, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Role", reflect.TypeOf((*MockRBAC)(nil).Role), ctx, actor, in)
-}
-
-// StoreImage mocks base method.
-func (m *MockRBAC) StoreImage(ctx context.Context, key, token string, data []byte) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "StoreImage", ctx, key, token, data)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// StoreImage indicates an expected call of StoreImage.
-func (mr *MockRBACMockRecorder) StoreImage(ctx, key, token, data any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreImage", reflect.TypeOf((*MockRBAC)(nil).StoreImage), ctx, key, token, data)
 }
 
 // User mocks base method.

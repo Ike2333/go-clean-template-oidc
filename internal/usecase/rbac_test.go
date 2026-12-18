@@ -1,11 +1,14 @@
 package usecase_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	"github.com/evrone/go-clean-template/internal/entity"
+	"github.com/evrone/go-clean-template/internal/repo"
 	"github.com/evrone/go-clean-template/internal/usecase/rbac"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -19,17 +22,17 @@ func TestInitialize(t *testing.T) {
 	}{{name: "default", temporary: true}, {name: "custom"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			repo := NewMockRBACRepo(gomock.NewController(t))
+			db := NewMockRBACRepo(gomock.NewController(t))
 
 			var hash string
 
-			repo.EXPECT().Initialize(gomock.Any(), gomock.Cond(func(h string) bool {
+			db.EXPECT().Initialize(gomock.Any(), gomock.Cond(func(h string) bool {
 				hash = h
 
 				return h != ""
 			}), []string{"user:query"}).Return(tc.temporary, nil)
 
-			password, err := rbac.New(repo, []entity.Permission{{Code: "user:query"}}).Initialize(t.Context())
+			password, err := rbac.New(db, []entity.Permission{{Code: "user:query"}}, nil).Initialize(t.Context())
 			if err != nil || (password != "") != tc.temporary {
 				t.Fatalf("Initialize(%s) = temporary %t, %v, want %t, nil", tc.name, password != "", err, tc.temporary)
 			}
@@ -60,7 +63,7 @@ func TestAuthorize(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			repo := NewMockRBACRepo(gomock.NewController(t))
+			db := NewMockRBACRepo(gomock.NewController(t))
 			directory := &entity.Directory{
 				Organizations: []*entity.Organization{{ID: 1, Code: entity.GlobalCode, Status: entity.Enabled}, {ID: 2, Code: "tenant", Status: entity.Enabled}},
 				Permissions:   map[string]int64{entity.OrgQuery: 1, entity.OrgRemove: 2},
@@ -70,9 +73,9 @@ func TestAuthorize(t *testing.T) {
 					3: {OrganizationID: 2, PermissionIDs: []int64{1}, Status: entity.Disabled},
 				},
 			}
-			repo.EXPECT().Account(gomock.Any(), _testUserID).Return(&entity.Account{ID: _testUserID, Status: entity.Enabled, RoleIDs: tc.roles}, nil)
-			repo.EXPECT().Directory(gomock.Any()).Return(directory, nil)
-			uc := rbac.New(repo, []entity.Permission{{Code: entity.OrgQuery}, {Code: entity.OrgRemove, Scope: entity.PrivilegedScope}})
+			db.EXPECT().Account(gomock.Any(), _testUserID).Return(&entity.Account{ID: _testUserID, Status: entity.Enabled, RoleIDs: tc.roles}, nil)
+			db.EXPECT().Directory(gomock.Any()).Return(directory, nil)
+			uc := rbac.New(db, []entity.Permission{{Code: entity.OrgQuery}, {Code: entity.OrgRemove, Scope: entity.PrivilegedScope}}, nil)
 
 			_, err := uc.Authorize(t.Context(), entity.Actor{ID: _testUserID, OrganizationID: tc.org, Permission: tc.permission})
 			if !errors.Is(err, tc.want) {
@@ -82,25 +85,77 @@ func TestAuthorize(t *testing.T) {
 	}
 }
 
-func TestImageUploadValidation(t *testing.T) {
+func TestCleanMedia(t *testing.T) {
+	t.Parallel()
+	ctrl := gomock.NewController(t)
+	db := NewMockRBACRepo(ctrl)
+	q := NewMockMediaQueue(ctrl)
+	storage := NewMockMediaStorage(ctrl)
+	uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage})
+	kept := entity.MediaObject{Scene: entity.Avatar, TargetID: 1}
+	kept.Key = kept.NewKey(1)
+	orphan := entity.MediaObject{Scene: entity.Logo, TargetID: 2}
+	orphan.Key = orphan.NewKey(1)
+	retry := entity.MediaObject{Scene: entity.Avatar, TargetID: 3}
+	retry.Key = retry.NewKey(3)
+	q.EXPECT().Claim(gomock.Any(), 100).Return([]entity.MediaObject{kept, orphan, retry}, nil)
+	db.EXPECT().Mutate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, fn func(repo.RBACRepo) error) error { return fn(db) })
+	db.EXPECT().References(gomock.Any(), entity.Avatar, []int64{1, 3}).Return(map[int64]string{1: kept.Key}, nil)
+	db.EXPECT().References(gomock.Any(), entity.Logo, []int64{2}).Return(map[int64]string{}, nil)
+	q.EXPECT().Acknowledge(gomock.Any(), []entity.MediaObject{kept}).Return(nil)
+	storage.EXPECT().Delete(gomock.Any(), []string{orphan.Key, retry.Key}).Return(map[string]bool{retry.Key: true}, nil)
+	q.EXPECT().Acknowledge(gomock.Any(), []entity.MediaObject{orphan}).Return(nil)
+	require.NoError(t, uc.CleanMedia(t.Context()))
+}
+
+func TestConfirmMedia(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name, token string
-		data        []byte
-		want        error
+		name            string
+		matches         bool
+		commitErr, want error
 	}{
-		{name: "missing credential", want: entity.ErrForbidden},
-		{name: "not a JPEG", token: "test", data: []byte("text"), want: entity.ErrInvalidInput},
-		{name: "oversized", token: "test", data: make([]byte, entity.MaxImageSize+1), want: entity.ErrInvalidInput},
+		{name: "mismatched metadata", want: entity.ErrConflict},
+		{name: "rolled back", matches: true, commitErr: entity.ErrForbidden, want: entity.ErrForbidden},
+		{name: "committed", matches: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			ctrl := gomock.NewController(t)
+			db := NewMockRBACRepo(ctrl)
+			q := NewMockMediaQueue(ctrl)
+			storage := NewMockMediaStorage(ctrl)
+			uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage})
+			actor := entity.Actor{ID: 1, Personal: true}
+			obj := entity.MediaObject{Scene: entity.Avatar, TargetID: 1}
+			obj.Key = obj.NewKey(1)
 
-			uc := rbac.New(NewMockRBACRepo(gomock.NewController(t)), nil)
-			if err := uc.StoreImage(t.Context(), "key", tc.token, tc.data); !errors.Is(err, tc.want) {
-				t.Fatalf("StoreImage() = %v, want %v", err, tc.want)
+			db.EXPECT().Mutate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, fn func(repo.RBACRepo) error) error {
+				if err := fn(db); err != nil {
+					return err
+				}
+
+				return tc.commitErr
+			})
+			db.EXPECT().Account(gomock.Any(), actor.ID).Return(&entity.Account{ID: 1, Status: entity.Enabled}, nil)
+			db.EXPECT().Directory(gomock.Any()).Return(&entity.Directory{}, nil)
+
+			pending := obj
+			q.EXPECT().Pending(gomock.Any(), &pending).Return(int64(10), nil)
+
+			obj.Size = 10
+			storage.EXPECT().Matches(gomock.Any(), &obj).Return(tc.matches, nil)
+
+			if tc.matches {
+				db.EXPECT().Attach(gomock.Any(), &obj).Return(nil)
 			}
+
+			if tc.want == nil {
+				q.EXPECT().Confirmed(gomock.Any(), &obj).Return(nil)
+			}
+
+			require.ErrorIs(t, uc.Attach(t.Context(), actor, 0, obj.Key), tc.want)
 		})
 	}
 }

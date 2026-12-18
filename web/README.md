@@ -99,7 +99,9 @@ Vite 已配置开发代理，浏览器请求保持同源，Cookie 的 `Path=/v1/
 
 控制台将图片裁剪为 JPEG，单张最大 1 MiB。头像通过 `POST /v1/me/avatar/presign` 申请 5 分钟有效的上传凭证。具备 `organization:modify` 权限的用户可通过 `POST /v1/organization/{id}/logo` 申请 10 分钟有效的凭证。
 
-浏览器携带响应中的请求头向 `/v1/media/{key}` 发送一次 PUT 请求，再把 `objectKey` 发送至 `/v1/me/avatar/confirm` 或 `/v1/organization/{id}/logo/confirm`。服务端校验图片格式、大小、归属和权限，将图片保存在 PostgreSQL。确认后，持有图片地址的访问者可以读取图片。通过 `DELETE /v1/me/avatar` 或 `DELETE /v1/organization/{id}/logo` 移除图片。
+浏览器向返回的 `uploadUrl` 直接发送 PUT 请求，原样携带 `Content-Type` 和 `If-None-Match`，由浏览器根据文件大小设置 `Content-Length`。直传成功后，将 `objectKey` 发送至 `/v1/me/avatar/confirm` 或 `/v1/organization/{id}/logo/confirm`。RustFS 允许持有对象地址的人读取图片。服务端确认后才会更新资料中的图片地址。
+
+通过 `DELETE /v1/me/avatar` 或 `DELETE /v1/organization/{id}/logo` 移除图片。未确认的上传在预签名到期并经过宽限期后进入清理流程。部署到其他域名时需配置浏览器可访问的 `S3_PRESIGN_ENDPOINT`，并将控制台来源加入 `S3_CORS_ALLOWED_ORIGINS`。
 
 ## 目录
 

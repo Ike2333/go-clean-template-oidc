@@ -16,8 +16,8 @@ INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-compose-up: ## Start PostgreSQL and Redis and follow their logs
-	$(BASE_STACK) up -d db redis && $(BASE_STACK) logs -f db redis
+compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
+	$(BASE_STACK) up -d db redis rustfs && $(BASE_STACK) logs -f db redis rustfs
 
 compose-up-all: ## Run docker compose (with backend, reverse proxy and web console)
 	$(BASE_STACK) --profile console up --build -d

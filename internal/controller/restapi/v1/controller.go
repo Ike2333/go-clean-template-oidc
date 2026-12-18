@@ -8,12 +8,13 @@ import (
 
 // V1 -.
 type V1 struct {
-	monitor usecase.Monitor
-	tracked int
-	rb      usecase.RBAC
-	t       usecase.Translation
-	u       usecase.User
-	tk      usecase.Task
-	l       logger.Interface
-	v       *validator.Validate
+	mediaBase string
+	monitor   usecase.Monitor
+	tracked   int
+	rb        usecase.RBAC
+	t         usecase.Translation
+	u         usecase.User
+	tk        usecase.Task
+	l         logger.Interface
+	v         *validator.Validate
 }

@@ -83,6 +83,8 @@ definitions:
       alias:
         maxLength: 128
         type: string
+      avatar:
+        type: string
       email:
         maxLength: 256
         type: string
@@ -110,6 +112,7 @@ definitions:
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ConfirmImage:
     properties:
       objectKey:
+        maxLength: 81
         type: string
     required:
     - objectKey
@@ -131,6 +134,8 @@ definitions:
         maxLength: 64
         type: string
       description:
+        type: string
+      logo:
         type: string
       name:
         maxLength: 128
@@ -162,6 +167,8 @@ definitions:
     properties:
       alias:
         maxLength: 128
+        type: string
+      avatar:
         type: string
       email:
         maxLength: 256
@@ -1102,27 +1109,7 @@ paths:
           description: OK
           schema:
             type: file
-      summary: Read a published avatar or logo
-      tags:
-      - media
-    put:
-      consumes:
-      - image/jpeg
-      parameters:
-      - description: Object key
-        in: path
-        name: key
-        required: true
-        type: string
-      - description: Upload credential
-        in: header
-        name: X-Upload-Token
-        required: true
-        type: string
-      responses:
-        "204":
-          description: No Content
-      summary: Upload a JPEG using its one-time credential
+      summary: Read a legacy PostgreSQL image
       tags:
       - media
   /monitor/api-frequency:

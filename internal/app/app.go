@@ -21,6 +21,7 @@ import (
 	persistTranslationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 	persistUserRepo "github.com/evrone/go-clean-template/internal/repo/persistent/user"
 	"github.com/evrone/go-clean-template/internal/repo/webapi"
+	"github.com/evrone/go-clean-template/internal/repo/webapi/media"
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/internal/usecase/monitor"
 	"github.com/evrone/go-clean-template/internal/usecase/rbac"
@@ -51,12 +52,12 @@ type servers struct {
 	http *httpserver.Server
 }
 
-func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, proxy string, store *cache.Store, l logger.Interface) useCases {
+func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, cfg *config.Config, store *cache.Store, l logger.Interface) useCases {
 	translationRepo := store.Translations(persistTranslationRepo.New(pg))
 	taskRepo := store.Tasks(persistTaskRepo.New(pg))
 	userRepo := store.Users(persistUserRepo.New(pg))
 
-	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions())
+	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions(), initMedia(ctx, &cfg.Media, store, l))
 	initialize(ctx, rb, l)
 
 	if err := store.WarmUsernames(ctx, userRepo); err != nil {
@@ -68,7 +69,7 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 		rbac:        rb,
 		user:        user.New(userRepo, jwtManager),
 		task:        task.New(taskRepo),
-		translation: translation.New(translationRepo, webapi.New(proxy)),
+		translation: translation.New(translationRepo, webapi.New(cfg.TranslationProxy)),
 	}
 }
 
@@ -177,10 +178,13 @@ func Run(cfg *config.Config) {
 		l.Fatal(err)
 	}
 
-	uc := initUseCases(ctx, pg, jwtManager, cfg.TranslationProxy, store, l)
+	uc := initUseCases(ctx, pg, jwtManager, cfg, store, l)
 
 	stopArchive := scheduleArchive(ctx, uc.monitor, l)
 	defer stopArchive()
+
+	stopMedia := scheduleCleanup(ctx, uc.rbac, l)
+	defer stopMedia()
 
 	s := initServers(cfg, &uc, l)
 	s.startServers()
@@ -217,6 +221,41 @@ func scheduleArchive(parent context.Context, mon usecase.Monitor, l logger.Inter
 			case <-ctx.Done():
 				return
 			case <-time.After(time.Until(next)):
+			}
+		}
+	}()
+
+	return func() { cancel(); <-done }
+}
+
+func initMedia(ctx context.Context, c *config.Media, store *cache.Store, l logger.Interface) *rbac.Media {
+	storage := media.New(&media.Options{Endpoint: c.Endpoint, PublicBase: c.PublicBase(), Region: c.Region, Bucket: c.Bucket, AccessKey: c.AccessKey, SecretKey: c.SecretKey, Origins: c.Origins})
+	if err := storage.Initialize(ctx); err != nil {
+		l.Error(fmt.Errorf("app - initMedia: %w", err))
+	}
+
+	return &rbac.Media{Storage: storage, Queue: store.MediaQueue(), AvatarTTL: c.AvatarTTL, LogoTTL: c.LogoTTL, MaxSize: c.MaxSize, Grace: c.Grace}
+}
+
+func scheduleCleanup(parent context.Context, rb usecase.RBAC, l logger.Interface) func() {
+	ctx, cancel := context.WithCancel(parent)
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+
+		for {
+			if err := rb.CleanMedia(ctx); err != nil && ctx.Err() == nil {
+				l.Warn("Media cleanup: %v", err)
+			}
+
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
 			}
 		}
 	}()

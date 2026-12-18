@@ -104,22 +104,6 @@ func (t *tracedRepo) Remove(ctx context.Context, kind string, ids []int64) error
 	return err
 }
 
-func (t *tracedRepo) Reserve(ctx context.Context, ticket *entity.Upload) error {
-	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Reserve")
-	err := t.next.Reserve(ctx, ticket)
-	endSpan(span, err)
-
-	return err
-}
-
-func (t *tracedRepo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
-	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.StoreImage")
-	err := t.next.StoreImage(ctx, key, digest, data)
-	endSpan(span, err)
-
-	return err
-}
-
 func (t *tracedRepo) Image(ctx context.Context, key string) ([]byte, error) {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Image")
 	result, err := t.next.Image(ctx, key)
@@ -128,17 +112,25 @@ func (t *tracedRepo) Image(ctx context.Context, key string) ([]byte, error) {
 	return result, err
 }
 
-func (t *tracedRepo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+func (t *tracedRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.UsernameExists")
+	result, err := t.next.UsernameExists(ctx, name)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Attach(ctx context.Context, obj *entity.MediaObject) error {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Attach")
-	err := t.next.Attach(ctx, owner, orgID, key, url)
+	err := t.next.Attach(ctx, obj)
 	endSpan(span, err)
 
 	return err
 }
 
-func (t *tracedRepo) UsernameExists(ctx context.Context, name string) (bool, error) {
-	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.UsernameExists")
-	result, err := t.next.UsernameExists(ctx, name)
+func (t *tracedRepo) References(ctx context.Context, scene entity.MediaScene, ids []int64) (map[int64]string, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.References")
+	result, err := t.next.References(ctx, scene, ids)
 	endSpan(span, err)
 
 	return result, err

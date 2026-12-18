@@ -2,17 +2,11 @@
 package rbac
 
 import (
-	"bytes"
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"image/jpeg"
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -23,12 +17,13 @@ import (
 )
 
 type UseCase struct {
+	media   *Media
 	repo    repo.RBACRepo
 	catalog []entity.Permission
 }
 
-func New(r repo.RBACRepo, catalog []entity.Permission) usecase.RBAC {
-	return newTraced(&UseCase{repo: r, catalog: catalog})
+func New(r repo.RBACRepo, catalog []entity.Permission, media *Media) usecase.RBAC {
+	return newTraced(&UseCase{repo: r, catalog: catalog, media: media})
 }
 
 // Initialize returns a one-time password only after the seed transaction commits.
@@ -156,6 +151,14 @@ func (uc *UseCase) Organization(ctx context.Context, actor entity.Actor, in *ent
 	err := uc.mutate(ctx, actor, func(tx repo.RBACRepo, a *entity.Access) error {
 		if err := checkOrganization(a, in); err != nil {
 			return err
+		}
+
+		if in.ClearLogo && in.ID > 0 {
+			if err := uc.media.clear(ctx, tx, imageTarget(0, in.ID), in.Logo); err != nil {
+				return err
+			}
+
+			in.Logo = nil
 		}
 
 		return tx.SaveOrganization(ctx, &in.Organization, in.ChangeStatus)
@@ -395,7 +398,7 @@ func (uc *UseCase) Account(ctx context.Context, actor entity.Actor, in *entity.A
 			profile.Alias, profile.Profile, profile.Email = in.Alias, in.Profile, in.Email
 			in.Account = profile
 
-			return tx.SaveAccount(ctx, &in.Account, "", a.Account.Username)
+			return uc.saveAccount(ctx, tx, in, "", a.Account.Username)
 		}
 
 		if err := prepareAccount(ctx, tx, a, in); err != nil {
@@ -406,7 +409,7 @@ func (uc *UseCase) Account(ctx context.Context, actor entity.Actor, in *entity.A
 			return err
 		}
 
-		return tx.SaveAccount(ctx, &in.Account, hash, a.Account.Username)
+		return uc.saveAccount(ctx, tx, in, hash, a.Account.Username)
 	})
 
 	return &in.Account, err
@@ -545,6 +548,10 @@ func (uc *UseCase) Remove(ctx context.Context, actor entity.Actor, ids []int64) 
 			if err := checkDelete(ctx, tx, a, id); err != nil {
 				return err
 			}
+		}
+
+		if err := uc.detachDeleted(ctx, tx, actor.Permission, ids); err != nil {
+			return err
 		}
 
 		return tx.Remove(ctx, actor.Permission, unique(ids))
@@ -810,94 +817,14 @@ func checkTarget(a *entity.Access, target *entity.Account, in *entity.AccountCha
 	return nil
 }
 
-const (
-	_avatarTTL    = 5 * time.Minute
-	_logoTTL      = 10 * time.Minute
-	_maxImageEdge = 1024
-)
-
-func mayEditImage(a *entity.Access, orgID int64) bool {
-	if orgID == 0 {
-		return a.Actor.Personal
-	}
-
-	org := a.Organization(orgID)
-
-	return org != nil && a.Actor.Permission == entity.OrgModify && a.Manage(orgID) && (org.Code != entity.GlobalCode || a.InGlobal())
-}
-
-func digest(token string) string {
-	sum := sha256.Sum256([]byte(token))
-
-	return hex.EncodeToString(sum[:])
-}
-
-func (uc *UseCase) Reserve(ctx context.Context, a *entity.Access, orgID int64, size int) (*entity.Upload, error) {
-	if !mayEditImage(a, orgID) {
-		return nil, entity.ErrForbidden
-	}
-
-	if size < 1 || size > entity.MaxImageSize {
-		return nil, entity.ErrInvalidInput
-	}
-
-	ttl := _avatarTTL
-	if orgID != 0 {
-		ttl = _logoTTL
-	}
-
-	token := rand.Text()
-
-	ticket := &entity.Upload{Key: uuid.NewString(), Owner: a.Actor.ID, OrganizationID: orgID, Digest: digest(token), Size: size, ExpiresAt: time.Now().Add(ttl)}
-	if err := uc.repo.Reserve(ctx, ticket); err != nil {
-		return nil, fmt.Errorf("RBAC - Reserve: %w", err)
-	}
-
-	ticket.Token = token
-
-	return ticket, nil
-}
-
-func (uc *UseCase) StoreImage(ctx context.Context, key, token string, data []byte) error {
-	if token == "" {
-		return entity.ErrForbidden
-	}
-
-	if len(data) > entity.MaxImageSize {
-		return entity.ErrInvalidInput
-	}
-
-	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
-	if err != nil || cfg.Width > _maxImageEdge || cfg.Height > _maxImageEdge {
-		return entity.ErrInvalidInput
-	}
-
-	if _, err := jpeg.Decode(bytes.NewReader(data)); err != nil {
-		return entity.ErrInvalidInput
-	}
-
-	if err := uc.repo.StoreImage(ctx, key, digest(token), data); err != nil {
-		return fmt.Errorf("RBAC - StoreImage: %w", err)
-	}
-
-	return nil
-}
-
-func (uc *UseCase) Image(ctx context.Context, key string) ([]byte, error) {
-	data, err := uc.repo.Image(ctx, key)
-	if err != nil {
-		return nil, fmt.Errorf("RBAC - Image: %w", err)
-	}
-
-	return data, nil
-}
-
-func (uc *UseCase) Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error {
-	return uc.mutate(ctx, actor, func(tx repo.RBACRepo, a *entity.Access) error {
-		if !mayEditImage(a, orgID) {
-			return entity.ErrForbidden
+func (uc *UseCase) saveAccount(ctx context.Context, tx repo.RBACRepo, in *entity.AccountChange, hash, creator string) error {
+	if in.ClearAvatar && in.ID > 0 {
+		if err := uc.media.clear(ctx, tx, imageTarget(in.ID, 0), in.Avatar); err != nil {
+			return err
 		}
 
-		return tx.Attach(ctx, actor.ID, orgID, key, url)
-	})
+		in.Avatar = nil
+	}
+
+	return tx.SaveAccount(ctx, &in.Account, hash, creator)
 }

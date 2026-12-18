@@ -121,10 +121,12 @@ Both task lists and translation history accept `limit` (default `10`) and `offse
 | Permissions | `GET /v1/permission`, `GET /v1/permission/{id}` |
 | Avatars | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
 | Organization logos | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
-| JPEG files | `PUT /v1/media/{key}` with a single-use upload token, public `GET /v1/media/{key}` after confirmation |
+| JPEG files | Send a direct `PUT` to the returned RustFS `uploadUrl`. Legacy images remain readable at `GET /v1/media/{key}`. |
 | Login logs | `GET/DELETE /v1/login-log` |
 
-PostgreSQL stores JPEGs up to 1 MiB and 1024 × 1024 pixels. The console crops them to at most 800 × 800. Uploads expire after five minutes for avatars or ten minutes for logos. The owner must confirm the file before it is visible.
+The console crops images to at most 800 × 800 pixels. The S3 PUT signature binds `Content-Type: image/jpeg`, the byte count and `If-None-Match: *`. Upload the JPEG with the returned headers, then send `objectKey` to the confirmation endpoint. The service checks the uploader, permission, latest pending record for that target and S3 HEAD metadata. PostgreSQL stores only the confirmed object key. Anyone with the object URL can read the file under `me/avatar/` or `organization/avatar/` once the upload finishes.
+
+A Redis sorted set schedules cleanup for signature expiry plus a grace period. At startup and every minute the worker claims batches of up to 100 due objects. It checks database references in a transaction, preserves attached objects and batch-deletes unconfirmed, replaced or removed files. Failed deletes become eligible again after a one-minute lease.
 
 Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warning for the temporary password. It rotates on restart until you change it.
 
@@ -145,7 +147,7 @@ Request counts cover 24 consecutive 15-minute intervals. For each interval a sor
 ### Local development
 
 ```sh
-# PostgreSQL and Redis
+# PostgreSQL, Redis and RustFS
 make compose-up
 # In another terminal, start the app and create the schema
 make run
@@ -174,6 +176,7 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
+- RustFS object storage at `http://127.0.0.1:9000`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
@@ -224,6 +227,15 @@ On startup the service streams usernames from PostgreSQL into a Redis Bloom filt
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Capacity per bitmap. Allow about 172 MiB per full-size generation with the defaults. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | At this limit, new names keep using the last generation. |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go. Compose uses `http://rustfs:9000` internally. |
+| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `http://127.0.0.1:9000` in Compose. |
+| `S3_REGION` | `us-east-1` | Signing region. |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |
+| `S3_BUCKET` | `bms` | Use a dedicated bucket. Startup creates it if missing and sets its public read policy and CORS rules. |
+| `S3_CORS_ALLOWED_ORIGINS` | HTTP/HTTPS on `localhost` and `127.0.0.1` port 5173 | Comma-separated console origins. |
+| `S3_AVATAR_PRESIGN_TTL` / `S3_LOGO_PRESIGN_TTL` | `5m` / `10m` | Signature lifetime for avatars and logos. |
+| `S3_UPLOAD_CLEANUP_GRACE` | `1m` | Extra time for confirmation after signature expiry. |
+| `S3_MAX_UPLOAD_SIZE` | `1048576` | Maximum bytes per upload. |
 
 `JWT_TOKEN_EXPIRY` defaults to 15m. REST rotates a Secure HttpOnly refresh cookie with a 7-day sliding window and a 30-day maximum. Use HTTPS or localhost.
 

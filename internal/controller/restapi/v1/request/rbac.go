@@ -25,6 +25,7 @@ type Switch struct {
 }
 
 type Organization struct {
+	Logo        json.RawMessage `json:"logo" swaggertype:"string"`
 	Code        string          `json:"code" validate:"max=64"`
 	Name        string          `json:"name" validate:"required,max=128"`
 	ParentID    json.RawMessage `json:"parentId" swaggertype:"integer"`
@@ -46,9 +47,10 @@ type Role struct {
 }
 
 type Profile struct {
-	Email   *string `json:"email" validate:"omitempty,email,max=256"`
-	Alias   *string `json:"alias" validate:"omitempty,max=128"`
-	Profile *string `json:"profile" validate:"omitempty,max=512"`
+	Avatar  json.RawMessage `json:"avatar" swaggertype:"string"`
+	Email   *string         `json:"email" validate:"omitempty,email,max=256"`
+	Alias   *string         `json:"alias" validate:"omitempty,max=128"`
+	Profile *string         `json:"profile" validate:"omitempty,max=512"`
 }
 
 type Account struct {

@@ -2,7 +2,9 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -11,6 +13,7 @@ import (
 type (
 	// Config -.
 	Config struct {
+		Media            Media
 		Bloom            Bloom
 		Redis            redis
 		App              app
@@ -42,6 +45,19 @@ type (
 		Level string `env:"LOG_LEVEL" envDefault:"debug"`
 	}
 
+	Media struct {
+		Endpoint        string        `env:"S3_ENDPOINT" envDefault:"http://127.0.0.1:9000"`
+		PresignEndpoint string        `env:"S3_PRESIGN_ENDPOINT"`
+		Region          string        `env:"S3_REGION" envDefault:"us-east-1"`
+		AccessKey       string        `env:"S3_ACCESS_KEY" envDefault:"admin"`
+		SecretKey       string        `env:"S3_SECRET_KEY" envDefault:"password"`
+		Bucket          string        `env:"S3_BUCKET" envDefault:"bms"`
+		Origins         []string      `env:"S3_CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173"`
+		AvatarTTL       time.Duration `env:"S3_AVATAR_PRESIGN_TTL" envDefault:"5m"`
+		LogoTTL         time.Duration `env:"S3_LOGO_PRESIGN_TTL" envDefault:"10m"`
+		Grace           time.Duration `env:"S3_UPLOAD_CLEANUP_GRACE" envDefault:"1m"`
+		MaxSize         int64         `env:"S3_MAX_UPLOAD_SIZE" envDefault:"1048576"`
+	}
 	Bloom struct {
 		Capacity    int64   `env:"USERNAME_BLOOM_EXPECTED_INSERTIONS" envDefault:"100000000"`
 		Probability float64 `env:"USERNAME_BLOOM_FPP" envDefault:"0.001"`
@@ -99,5 +115,49 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("REDIS_CACHE_TTL: %w", os.ErrInvalid)
 	}
 
+	if err := cfg.Media.validate(); err != nil {
+		return nil, err
+	}
+
 	return cfg, nil
+}
+
+func (m *Media) PublicBase() string {
+	endpoint := m.PresignEndpoint
+	if endpoint == "" {
+		endpoint = m.Endpoint
+	}
+
+	return strings.TrimRight(endpoint, "/") + "/" + m.Bucket
+}
+
+func (m *Media) validate() error {
+	const maxTTL = 7 * 24 * time.Hour
+	for _, ttl := range []time.Duration{m.AvatarTTL, m.LogoTTL} {
+		if ttl < time.Second || ttl > maxTTL || ttl%time.Second != 0 {
+			return fmt.Errorf("S3 presign TTL: %w", os.ErrInvalid)
+		}
+	}
+
+	if m.Grace < 0 || m.MaxSize <= 0 || m.Bucket == "" || strings.ContainsAny(m.Bucket, "/?#*") {
+		return fmt.Errorf("S3 upload settings: %w", os.ErrInvalid)
+	}
+
+	return m.validateEndpoints()
+}
+
+func (m *Media) validateEndpoints() error {
+	for _, endpoint := range []string{m.Endpoint, m.PublicBase()} {
+		if !validEndpoint(endpoint) {
+			return fmt.Errorf("S3 endpoint: %w", os.ErrInvalid)
+		}
+	}
+
+	return nil
+}
+
+func validEndpoint(endpoint string) bool {
+	parsed, err := url.Parse(endpoint)
+
+	return err == nil && parsed.Host != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.User == nil && parsed.RawQuery == "" && parsed.Fragment == ""
 }

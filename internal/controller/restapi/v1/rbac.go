@@ -146,6 +146,12 @@ func (r *V1) access(ctx *gin.Context, permission string, target int64) (*entity.
 		return nil, false
 	}
 
+	r.showAvatar(a.Account)
+
+	for _, org := range a.Directory.Organizations {
+		r.showLogo(org)
+	}
+
 	return a, true
 }
 
@@ -263,17 +269,18 @@ func (r *V1) updateMe(ctx *gin.Context) {
 	}
 
 	var req request.Profile
-	if !r.bind(ctx, &req) {
+	if !r.bind(ctx, &req) || !r.validClear(ctx, req.Avatar) {
 		return
 	}
 
-	account, err := r.rb.Account(ctx.Request.Context(), a.Actor, &entity.AccountChange{Account: accountFields(&req)})
+	account, err := r.rb.Account(ctx.Request.Context(), a.Actor, &entity.AccountChange{Account: accountFields(&req), ClearAvatar: req.Avatar != nil})
 	if err != nil {
 		r.failure(ctx, err)
 
 		return
 	}
 
+	r.showAvatar(account)
 	a.Account = account
 	ctx.JSON(http.StatusOK, response.NewMe(a))
 }
@@ -295,11 +302,11 @@ func (r *V1) remove(ctx *gin.Context, m *managementRequest) {
 
 func (r *V1) saveOrganization(ctx *gin.Context, m *managementRequest) {
 	var req request.Organization
-	if !r.bind(ctx, &req) {
+	if !r.bind(ctx, &req) || !r.validClear(ctx, req.Logo) {
 		return
 	}
 
-	in := entity.OrganizationChange{ID: m.id, Name: req.Name, Code: req.Code, Status: statusOrDefault(req.Status), Move: req.ParentID != nil, ChangeDescription: req.Description != nil}
+	in := entity.OrganizationChange{ClearLogo: req.Logo != nil, ID: m.id, Name: req.Name, Code: req.Code, Status: statusOrDefault(req.Status), Move: req.ParentID != nil, ChangeDescription: req.Description != nil}
 	if in.Move && (json.Unmarshal(req.ParentID, &in.ParentID) != nil || in.ParentID != nil && *in.ParentID <= 0) {
 		r.failure(ctx, entity.ErrInvalidInput)
 
@@ -313,6 +320,7 @@ func (r *V1) saveOrganization(ctx *gin.Context, m *managementRequest) {
 	}
 
 	org, err := r.rb.Organization(ctx.Request.Context(), m.Actor, &in)
+	r.showLogo(org)
 	r.result(ctx, org, err)
 }
 
@@ -343,11 +351,11 @@ func (r *V1) saveRole(ctx *gin.Context, m *managementRequest) {
 
 func (r *V1) saveUser(ctx *gin.Context, m *managementRequest) {
 	var req request.Account
-	if !r.bind(ctx, &req) {
+	if !r.bind(ctx, &req) || !r.validClear(ctx, req.Avatar) {
 		return
 	}
 
-	in := &entity.AccountChange{Account: accountFields(&req.Profile), Password: req.Password}
+	in := &entity.AccountChange{ClearAvatar: req.Avatar != nil, Account: accountFields(&req.Profile), Password: req.Password}
 
 	in.ID, in.Username, in.Status, in.RoleIDs = m.id, req.Username, req.Status, req.RoleIDs
 	if m.id == 0 {
@@ -361,6 +369,7 @@ func (r *V1) saveUser(ctx *gin.Context, m *managementRequest) {
 		return
 	}
 
+	r.showAvatar(user)
 	r.result(ctx, response.NewAccount(m.Access, user), nil)
 }
 
@@ -450,6 +459,7 @@ func (r *V1) organizationStatus(ctx *gin.Context, m *managementRequest) {
 	}
 
 	org, err := r.rb.Organization(ctx.Request.Context(), m.Actor, &entity.OrganizationChange{ID: m.id, Status: req.Status, ChangeStatus: true})
+	r.showLogo(org)
 	r.result(ctx, org, err)
 }
 
@@ -603,6 +613,7 @@ func (r *V1) listUsers(ctx *gin.Context, m *managementRequest) {
 
 	users := make([]response.Account, len(page.Content))
 	for i := range page.Content {
+		r.showAvatar(&page.Content[i])
 		users[i] = response.NewAccount(m.Access, &page.Content[i])
 	}
 
@@ -625,6 +636,7 @@ func (r *V1) getUser(ctx *gin.Context, m *managementRequest) {
 		return
 	}
 
+	r.showAvatar(user)
 	ctx.JSON(http.StatusOK, response.NewAccount(m.Access, user))
 }
 

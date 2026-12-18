@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
@@ -397,38 +396,6 @@ func updateAccount(db *gorm.DB, row *model.SysUser, a *entity.Account, hash stri
 	return nil
 }
 
-func (r *Repo) Reserve(ctx context.Context, ticket *entity.Upload) error {
-	err := r.write(ctx, func(tx *gorm.DB) error {
-		// A new reservation supersedes the caller's previous unconfirmed upload for this target.
-		if err := tx.Where("NOT confirmed AND (expires_at <= ? OR (owner = ? AND organization_id = ?))", time.Now(), ticket.Owner, ticket.OrganizationID).Delete(&model.Media{}).Error; err != nil {
-			return err
-		}
-
-		row := model.Media{Key: ticket.Key, Owner: ticket.Owner, OrganizationID: ticket.OrganizationID, Digest: ticket.Digest, Size: ticket.Size, ExpiresAt: ticket.ExpiresAt}
-
-		return tx.Create(&row).Error
-	})
-	if err != nil {
-		return fmt.Errorf("RBACRepo - Reserve: %w", err)
-	}
-
-	return nil
-}
-
-func (r *Repo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
-	n, err := gorm.G[model.Media](r.db).Where("key = ? AND digest = ? AND size = ?", key, digest, len(data)).
-		Where("data IS NULL AND expires_at > ?", time.Now()).Update(ctx, "data", data)
-	if err != nil {
-		return fmt.Errorf("RBACRepo - StoreImage: %w", err)
-	}
-
-	if n != 1 {
-		return entity.ErrForbidden
-	}
-
-	return nil
-}
-
 func (r *Repo) Image(ctx context.Context, key string) ([]byte, error) {
 	row, err := gorm.G[model.Media](r.db).Select("data").Where("key = ? AND confirmed", key).First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -442,41 +409,62 @@ func (r *Repo) Image(ctx context.Context, key string) ([]byte, error) {
 	return row.Data, nil
 }
 
-// Attach runs within Mutate, so publishing, updating the reference and replacing
-// the preceding image all commit or roll back together.
-func (r *Repo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+// Attach stores only the S3 object key. The media table is read-only for
+// legacy uploads and replaced blobs can be discarded within this transaction.
+func (r *Repo) Attach(ctx context.Context, obj *entity.MediaObject) error {
 	db := r.db.WithContext(ctx)
 
-	old := db.Where("confirmed AND organization_id = ? AND key <> ?", orgID, key)
-	if orgID == 0 {
-		old = old.Where("owner = ?", owner)
+	var key *string
+	if obj.Key != "" {
+		key = &obj.Key
 	}
 
-	if err := old.Delete(&model.Media{}).Error; err != nil {
+	if obj.Scene == entity.Avatar {
+		if err := db.Where("organization_id=0 AND owner=?", obj.TargetID).Delete(&model.Media{}).Error; err != nil {
+			return err
+		}
+
+		return db.Model(&model.SysUser{}).Where("id = ?", obj.TargetID).Update("avatar", key).Error
+	}
+
+	if err := db.Where("organization_id=?", obj.TargetID).Delete(&model.Media{}).Error; err != nil {
 		return err
 	}
 
-	var value *string
+	return db.Model(&model.SysOrganization{}).Where("id = ?", obj.TargetID).Update("logo", key).Error
+}
 
-	if key != "" {
-		result := db.Model(&model.Media{}).Where("key = ? AND owner = ? AND organization_id = ?", key, owner, orgID).
-			Where("data IS NOT NULL AND (confirmed OR expires_at > ?)", time.Now()).Update("confirmed", true)
-		if result.Error != nil {
-			return result.Error
-		}
-
-		if result.RowsAffected != 1 {
-			return entity.ErrForbidden
-		}
-
-		value = &url
+func (r *Repo) References(ctx context.Context, scene entity.MediaScene, ids []int64) (map[int64]string, error) {
+	refs := make(map[int64]string)
+	if len(ids) == 0 {
+		return refs, nil
 	}
 
-	if orgID == 0 {
-		return db.Model(&model.SysUser{}).Where("id = ?", owner).Update("avatar", value).Error
+	db := r.db.WithContext(ctx).Where("id IN ?", ids)
+
+	var rows []struct {
+		ID        int64
+		ObjectKey string
 	}
 
-	return db.Model(&model.SysOrganization{}).Where("id = ?", orgID).Update("logo", value).Error
+	switch scene {
+	case entity.Avatar:
+		db = db.Model(&model.SysUser{}).Select("id,avatar AS object_key").Where("avatar IS NOT NULL")
+	case entity.Logo:
+		db = db.Model(&model.SysOrganization{}).Select("id,logo AS object_key").Where("logo IS NOT NULL")
+	default:
+		return nil, entity.ErrInvalidInput
+	}
+
+	if err := db.Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("RBACRepo - References: %w", err)
+	}
+
+	for _, row := range rows {
+		refs[row.ID] = row.ObjectKey
+	}
+
+	return refs, nil
 }
 
 func (r *Repo) UsernameExists(ctx context.Context, name string) (bool, error) {
