@@ -43,11 +43,13 @@ golang服务的整洁架构模板
 - **任务管理** — CRUD 操作，支持状态转换（todo、in_progress、done）
 - **翻译** — 文本翻译与历史记录
 - **访问管理** — RBAC, REST
+- **监控** — 登录与续期次数、请求频率、延迟和运行时指标
 
 ## 内容
 
 - [领域](#领域)
   - [访问管理](#访问管理)
+  - [监控](#监控)
 - [快速开始](#快速开始)
 - [可观测性](#可观测性)
 - [工程架构](#工程架构)
@@ -56,7 +58,7 @@ golang服务的整洁架构模板
 
 ## 领域
 
-三个领域的 REST 和 gRPC 接口共用同一套业务逻辑。
+用户、任务和翻译的 REST 与 gRPC 接口共用同一套业务逻辑。管理控制台使用 REST。
 
 ### 用户认证
 
@@ -70,6 +72,8 @@ golang服务的整洁架构模板
 | 退出登录 | `POST /v1/auth/logout` | — |
 | 检查用户名 | `GET /v1/auth/username-available` | — |
 | 修改密码 | `POST /v1/me` | — |
+| 个人资料与权限 | `GET/PUT /v1/me` | — |
+| 切换组织 | `POST /v1/me/organization` | — |
 | 获取资料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密码使用 bcrypt 加密
@@ -113,16 +117,33 @@ CRUD 操作，支持状态状态机。
 | 角色 | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
 | 用户 | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
 | 权限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| 头像 | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
+| 组织标志 | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
+| JPEG 文件 | 使用一次性上传凭证调用 `PUT /v1/media/{key}`，确认后可公开访问 `GET /v1/media/{key}` |
 | 登录日志 | `GET/DELETE /v1/login-log` |
 
+PostgreSQL 存储的 JPEG 文件最大为 1 MiB，尺寸不超过 1024 × 1024 像素。控制台会将图片裁剪到 800 × 800 像素以内。头像上传凭证有效期为 5 分钟，组织标志为 10 分钟。上传者确认后图片才会公开。
+
 启动时同步 `global`、`role_admin` 和 `admin`。临时密码会打印在启动警告中，修改密码前每次重启都会重新生成。
+
+### 监控
+
+| 全局组织权限 | REST |
+|---|---|
+| `monitor:query` | `GET /v1/monitor/overview`, `GET /v1/monitor/runtime` |
+| `monitor:query` | `GET /v1/monitor/api-frequency`, `GET /v1/monitor/api-frequency/hotspots?bucketStart=<RFC3339>` |
+| `monitor:visitor-history` | `GET /v1/monitor/history?hours=24` |
+
+每次成功的 REST 登录或续期记为一次访问。Redis 按 UTC 保存最近 48 小时的计数。服务启动时和每小时第 5 分钟会把已结束小时的数据归档至 PostgreSQL。较长时间范围内的实时数据和归档数据合并为最多 12 个点。使用 `hours=0` 查看全部保留的历史记录。
+
+请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
 
 ## Quick start
 
 ### Local development
 
 ```sh
-# PostgreSQL
+# PostgreSQL and Redis
 make compose-up
 # In another terminal, start the app and create the schema
 make run
@@ -141,8 +162,7 @@ make compose-up-integration-test
 make compose-up-all 
 ```
 
-Check services:
-
+- [管理控制台](http://localhost:5173) 使用同源 `/v1` 请求。使用 `admin` 和应用日志中的临时密码登录后修改密码。
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -152,6 +172,7 @@ Check services:
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
+- Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (链路追踪 UI):
@@ -185,6 +206,10 @@ Check services:
 配置和日志能力初始化。主要的功能在 `internal/app/app.go`
 
 ### `config`
+
+`REDIS_ADDR` 默认为 `127.0.0.1:6379`。启用认证时设置 `REDIS_PASSWORD`。`REDIS_CACHE_TTL` 默认为 `5m`，必须为正值。
+
+用例调用 `internal/cache` 中的 Redis 装饰器。缓存未命中时从 PostgreSQL 加载，写入后切换缓存版本。任务和翻译按用户分页缓存。权限、成员关系和用户列表共用一个版本。授权变更在事务锁内查库校验，并在提交前写入 Redis 失效标记。密码、用户名查重和会话有效性始终直接查询 PostgreSQL。
 
 `JWT_TOKEN_EXPIRY` 默认为 15m。REST 轮换 Secure HttpOnly 刷新 Cookie，滑动有效期 7 天，最长 30 天。请使用 HTTPS 或 localhost。
 

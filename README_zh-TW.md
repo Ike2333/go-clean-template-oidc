@@ -47,11 +47,13 @@
 - **任務管理** — 含狀態轉換（todo、in_progress、done）的 CRUD 操作
 - **翻譯** — 文字翻譯，並記錄翻譯歷史
 - **存取管理** — RBAC, REST
+- **監控** — 登入與續期次數、請求頻率、延遲與執行階段指標
 
 ## 目錄
 
 - [領域](#領域)
   - [存取管理](#存取管理)
+  - [監控](#監控)
 - [快速開始](#快速開始)
 - [可觀測性](#可觀測性)
 - [專案結構](#專案結構)
@@ -60,7 +62,7 @@
 
 ## 領域
 
-三個領域的 REST 與 gRPC 介面共用同一套業務邏輯。
+使用者、任務與翻譯的 REST 與 gRPC 介面共用同一套業務邏輯。管理主控台使用 REST。
 
 ### 使用者驗證
 
@@ -74,6 +76,8 @@
 | 登出 | `POST /v1/auth/logout` | — |
 | 檢查使用者名稱 | `GET /v1/auth/username-available` | — |
 | 修改密碼 | `POST /v1/me` | — |
+| 個人資料與權限 | `GET/PUT /v1/me` | — |
+| 切換組織 | `POST /v1/me/organization` | — |
 | 取得個人資料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
 
 - 密碼以 bcrypt 雜湊
@@ -117,16 +121,33 @@
 | 角色 | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
 | 使用者 | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
 | 權限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| 頭像 | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
+| 組織標誌 | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
+| JPEG 檔案 | 使用一次性上傳憑證呼叫 `PUT /v1/media/{key}`，確認後可公開存取 `GET /v1/media/{key}` |
 | 登入紀錄 | `GET/DELETE /v1/login-log` |
 
+PostgreSQL 儲存的 JPEG 檔案最大為 1 MiB，尺寸不得超過 1024 × 1024 像素。主控台會將圖片裁切至 800 × 800 像素以內。頭像上傳憑證的有效期為 5 分鐘，組織標誌為 10 分鐘。上傳者確認後圖片才會公開。
+
 啟動時同步 `global`、`role_admin` 和 `admin`。暫時密碼會顯示在啟動警告中，修改密碼前每次重新啟動都會重新產生。
+
+### 監控
+
+| 全域組織權限 | REST |
+|---|---|
+| `monitor:query` | `GET /v1/monitor/overview`, `GET /v1/monitor/runtime` |
+| `monitor:query` | `GET /v1/monitor/api-frequency`, `GET /v1/monitor/api-frequency/hotspots?bucketStart=<RFC3339>` |
+| `monitor:visitor-history` | `GET /v1/monitor/history?hours=24` |
+
+每次成功的 REST 登入或續期都算一次造訪。Redis 以 UTC 保留最近 48 小時的計數。服務啟動時和每小時第 5 分鐘會將已結束時段的每小時計數封存至 PostgreSQL。較長的時間範圍會將即時與封存資料合併為最多 12 個資料點。使用 `hours=0` 查看所有保留的歷史紀錄。
+
+請求統計涵蓋連續 24 個 15 分鐘時段。每個時段透過有序集合列出請求最多的 10 個路由範本。Redis t-digest 以毫秒為單位計算 p50、p95 與 p99。不支援 t-digest 時這些欄位為 null，請求計數仍可使用。執行階段面板顯示 Go 堆積用量、下次 GC 目標、堆疊記憶體、goroutine 數量與 Redis INFO 指標。
 
 ## 快速開始
 
 ### 本機開發
 
 ```sh
-# PostgreSQL
+# PostgreSQL and Redis
 make compose-up
 # In another terminal, start the app and create the schema
 make run
@@ -145,8 +166,7 @@ make compose-up-integration-test
 make compose-up-all 
 ```
 
-檢查各項服務：
-
+- [管理主控台](http://localhost:5173) 使用同源 `/v1` 請求。使用 `admin` 和應用程式記錄中的暫時密碼登入後變更密碼。
 - REST API：
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -156,6 +176,7 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
+- Redis 位於 `127.0.0.1:6379`
 - PostgreSQL：
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger（追蹤介面）：
@@ -191,6 +212,10 @@ collector — 在 Docker 環境中是 [Jaeger](https://www.jaegertracing.io/)。
 `internal/app/app.go`。
 
 ### `config`
+
+`REDIS_ADDR` 預設為 `127.0.0.1:6379`。啟用驗證時設定 `REDIS_PASSWORD`。`REDIS_CACHE_TTL` 預設為 `5m`，必須為正值。
+
+使用案例呼叫 `internal/cache` 中的 Redis 裝飾器。快取未命中時從 PostgreSQL 載入，寫入後切換快取版本。任務與翻譯依使用者分頁快取。權限、成員關係與使用者清單共用一個版本。授權變更在交易鎖內查詢資料庫並驗證，提交前須寫入 Redis 失效標記。密碼、使用者名稱重複檢查及工作階段有效性一律直接查詢 PostgreSQL。
 
 `JWT_TOKEN_EXPIRY` 預設為 15m。REST 輪替 Secure HttpOnly 更新 Cookie，滑動有效期 7 天，最長 30 天。請使用 HTTPS 或 localhost。
 
