@@ -13,12 +13,24 @@ import (
 
 func (r *V1) getHistory() server.CallHandler {
 	return func(ctx context.Context, d *amqp.Delivery) (any, error) {
-		userID, _, err := extractUserID(d, r.j)
+		userID, data, err := extractUserID(d, r.j)
 		if err != nil {
 			return nil, fmt.Errorf("amqp_rpc - V1 - getHistory - auth: %w", err)
 		}
 
-		translationHistory, err := r.t.History(ctx, userID)
+		var req request.Pagination
+
+		if len(data) > 0 {
+			if err = json.Unmarshal(data, &req); err != nil {
+				return nil, fmt.Errorf("amqp_rpc - V1 - getHistory - json.Unmarshal: %w", err)
+			}
+		}
+
+		if err = r.v.Struct(req); err != nil {
+			return nil, fmt.Errorf("amqp_rpc - V1 - getHistory - validation: %w", err)
+		}
+
+		translationHistory, err := r.t.History(ctx, userID, req.Limit, req.Offset)
 		if err != nil {
 			r.l.Error(err, "amqp_rpc - V1 - getHistory")
 

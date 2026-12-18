@@ -87,14 +87,14 @@
 | 操作     | REST                         | gRPC                         |
 |----------|------------------------------|------------------------------|
 | 建立     | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| 列表     | `GET /v1/tasks`              | `TaskService/ListTasks`      |
+| 分頁列表 | `GET /v1/tasks`              | `TaskService/ListTasks`      |
 | 取得     | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
 | 更新     | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
 | 狀態轉換 | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
 | 刪除     | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
 
 - 狀態轉換：`todo` → `in_progress` → `done`（以及 `in_progress` → `todo`）
-- 以 `limit`/`offset` 分頁，並可選擇性地依狀態篩選
+- 可依 `status` 篩選任務。`total` 表示目前使用者符合條件的任務總數，不受分頁影響。
 - 任務僅限於已驗證的使用者本人
 
 ### 翻譯
@@ -103,8 +103,10 @@
 
 | 操作 | REST                                | gRPC                                    |
 |------|-------------------------------------|-----------------------------------------|
-| 翻譯 | `POST /v1/translation/do-translate` | `TranslationHistoryService/DoTranslate` |
-| 歷史 | `GET /v1/translation/history`       | `TranslationHistoryService/ShowHistory` |
+| 翻譯 | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
+| 歷史 | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+
+任務列表和翻譯歷史都支援 `limit`（預設 `10`）和 `offset`（預設 `0`），依 `created_at DESC, id DESC` 排序。翻譯歷史會傳回 `history` 和 `total`，即使當頁為空也會傳回總數。
 
 ## 快速開始
 

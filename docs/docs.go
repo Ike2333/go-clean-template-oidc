@@ -123,7 +123,7 @@ const docTemplate = `{
         },
         "/tasks": {
             "get": {
-                "description": "List tasks for the current user with optional filtering",
+                "description": "List tasks by creation time descending, then ID descending. Total includes all tasks matching the user and status filter.",
                 "produces": [
                     "application/json"
                 ],
@@ -164,6 +164,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/v1.TaskList"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/v1.Error"
                         }
                     },
                     "401": {
@@ -558,7 +564,7 @@ const docTemplate = `{
         },
         "/translation/history": {
             "get": {
-                "description": "Show all translation history for current user",
+                "description": "List translations by creation time descending, then ID descending. Total includes all translations for the current user.",
                 "produces": [
                     "application/json"
                 ],
@@ -567,6 +573,22 @@ const docTemplate = `{
                 ],
                 "summary": "Show history",
                 "operationId": "history",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -719,6 +741,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/entity.Translation"
                     }
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
                 }
             }
         },

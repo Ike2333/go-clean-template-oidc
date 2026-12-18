@@ -12,13 +12,13 @@ import (
 )
 
 // GetHistory -.
-func (c *TranslationController) GetHistory(ctx context.Context, _ *v1.GetHistoryRequest) (*v1.GetHistoryResponse, error) {
+func (c *TranslationController) GetHistory(ctx context.Context, req *v1.GetHistoryRequest) (*v1.GetHistoryResponse, error) {
 	userID, ok := grpcmw.UserIDFromContext(ctx)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "unauthorized")
 	}
 
-	translationHistory, err := c.t.History(ctx, userID)
+	translationHistory, err := c.t.History(ctx, userID, int(req.GetLimit()), int(req.GetOffset()))
 	if err != nil {
 		c.l.Error(err, "grpc - v1 - GetHistory")
 

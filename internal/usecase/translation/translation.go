@@ -23,14 +23,16 @@ func New(r repo.TranslationRepo, w repo.TranslationWebAPI) usecase.Translation {
 	})
 }
 
-// History - getting translate history from store.
-func (uc *UseCase) History(ctx context.Context, userID string) (entity.TranslationHistory, error) {
-	translations, err := uc.repo.GetHistory(ctx, userID)
+// History returns one page and the total number of translations for the user.
+func (uc *UseCase) History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error) {
+	limit, offset = usecase.NormalizePagination(limit, offset)
+
+	translations, total, err := uc.repo.GetHistory(ctx, userID, limit, offset)
 	if err != nil {
-		return entity.TranslationHistory{}, fmt.Errorf("TranslationUseCase - History - s.repo.GetHistory: %w", err)
+		return entity.TranslationHistory{}, fmt.Errorf("TranslationUseCase - History - uc.repo.GetHistory: %w", err)
 	}
 
-	return entity.TranslationHistory{History: translations}, nil
+	return entity.TranslationHistory{History: translations, Total: total}, nil
 }
 
 // Translate -.

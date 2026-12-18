@@ -13,7 +13,7 @@ type (
 	// TranslationRepo -.
 	TranslationRepo interface {
 		Store(ctx context.Context, userID string, t entity.Translation) error
-		GetHistory(ctx context.Context, userID string) ([]entity.Translation, error)
+		GetHistory(ctx context.Context, userID string, limit, offset int) ([]entity.Translation, int, error)
 	}
 
 	// TranslationWebAPI -.
@@ -40,7 +40,7 @@ type (
 	// TaskFilter -.
 	TaskFilter struct {
 		Status *entity.TaskStatus
-		Limit  uint64
-		Offset uint64
+		Limit  int
+		Offset int
 	}
 )

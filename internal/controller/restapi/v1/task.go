@@ -3,18 +3,12 @@ package v1
 import (
 	"errors"
 	"net/http"
-	"strconv"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/gin-gonic/gin"
-)
-
-const (
-	_defaultTaskLimit  = 10
-	_defaultTaskOffset = 0
 )
 
 // @Summary     Create task
@@ -66,7 +60,7 @@ func (r *V1) createTask(ctx *gin.Context) {
 }
 
 // @Summary     List tasks
-// @Description List tasks for the current user with optional filtering
+// @Description List tasks by creation time descending, then ID descending. Total includes all tasks matching the user and status filter.
 // @ID          list-tasks
 // @Tags        tasks
 // @Produce     json
@@ -74,6 +68,7 @@ func (r *V1) createTask(ctx *gin.Context) {
 // @Param       limit  query    int    false "Limit"  default(10)
 // @Param       offset query    int    false "Offset" default(0)
 // @Success     200    {object} response.TaskList
+// @Failure     400    {object} response.Error
 // @Failure     401    {object} response.Error
 // @Failure     500    {object} response.Error
 // @Security    BearerAuth
@@ -99,17 +94,9 @@ func (r *V1) listTasks(ctx *gin.Context) {
 		status = &ts
 	}
 
-	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", strconv.Itoa(_defaultTaskLimit)))
-	if err != nil {
-		limit = _defaultTaskLimit
-	}
+	req := request.NewPagination(ctx.Request.URL.Query())
 
-	offset, err := strconv.Atoi(ctx.DefaultQuery("offset", strconv.Itoa(_defaultTaskOffset)))
-	if err != nil {
-		offset = _defaultTaskOffset
-	}
-
-	tasks, total, err := r.tk.List(ctx.Request.Context(), userID, status, limit, offset)
+	tasks, total, err := r.tk.List(ctx.Request.Context(), userID, status, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - listTasks")
 		errorResponse(ctx, http.StatusInternalServerError, "internal server error")

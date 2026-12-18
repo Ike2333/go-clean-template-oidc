@@ -56,6 +56,9 @@ definitions:
         items:
           $ref: '#/definitions/entity.Translation'
         type: array
+      total:
+        example: 42
+        type: integer
     type: object
   entity.User:
     properties:
@@ -263,7 +266,8 @@ paths:
       - auth
   /tasks:
     get:
-      description: List tasks for the current user with optional filtering
+      description: List tasks by creation time descending, then ID descending. Total
+        includes all tasks matching the user and status filter.
       operationId: list-tasks
       parameters:
       - description: Filter by status
@@ -291,6 +295,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/v1.TaskList'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
         "401":
           description: Unauthorized
           schema:
@@ -546,8 +554,20 @@ paths:
       - translation
   /translation/history:
     get:
-      description: Show all translation history for current user
+      description: List translations by creation time descending, then ID descending.
+        Total includes all translations for the current user.
       operationId: history
+      parameters:
+      - default: 10
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:

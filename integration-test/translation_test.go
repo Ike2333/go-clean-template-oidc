@@ -97,13 +97,29 @@ func TestHTTPHistoryV1(t *testing.T) {
 		t.Fatalf("Expected status %d for translation, got %d", http.StatusOK, resp.StatusCode)
 	}
 
-	// Now fetch history.
-	historyURL := basePathV1 + "/translation/history"
+	for _, tt := range []struct {
+		query string
+		want  int
+	}{
+		{query: "", want: 1},
+		{query: "?limit=1&offset=1", want: 0},
+		{query: "?limit=invalid&offset=1", want: 0},
+	} {
+		t.Run("history"+tt.query, func(t *testing.T) {
+			checkHistoryPage(t, token, tt.query, tt.want)
+		})
+	}
+}
 
-	ctx2, cancel2 := context.WithTimeout(t.Context(), requestTimeout)
-	defer cancel2()
+func checkHistoryPage(t *testing.T, token, query string, want int) {
+	t.Helper()
 
-	resp, err = doAuthenticatedRequest(ctx2, http.MethodGet, historyURL, http.NoBody, token)
+	historyURL := basePathV1 + "/translation/history" + query
+
+	ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
+	defer cancel()
+
+	resp, err := doAuthenticatedRequest(ctx, http.MethodGet, historyURL, http.NoBody, token)
 	if err != nil {
 		t.Fatalf("Failed to send request: %v", err)
 	}
@@ -115,18 +131,14 @@ func TestHTTPHistoryV1(t *testing.T) {
 	}
 
 	type historyBody struct {
-		History []struct {
-			Source      string `json:"source"`
-			Destination string `json:"destination"`
-			Original    string `json:"original"`
-			Translation string `json:"translation"`
-		} `json:"history"`
+		History []struct{} `json:"history"`
+		Total   int        `json:"total"`
 	}
 
 	body := parseJSON[historyBody](t, resp)
 
-	if len(body.History) == 0 {
-		t.Error("Expected non-empty history")
+	if body.History == nil || len(body.History) != want || body.Total != 1 {
+		t.Errorf("GET %s = %+v, want %d entries and total 1", historyURL, body, want)
 	}
 }
 

@@ -13,9 +13,8 @@ type GetTask struct {
 
 // ListTasks -.
 type ListTasks struct {
+	Pagination
 	Status string `json:"status" validate:"omitempty,oneof=todo in_progress done"`
-	Limit  int    `json:"limit"`
-	Offset int    `json:"offset"`
 }
 
 // UpdateTask -.

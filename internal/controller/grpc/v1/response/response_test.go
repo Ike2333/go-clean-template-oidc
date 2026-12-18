@@ -155,6 +155,7 @@ func TestNewTranslationHistory(t *testing.T) {
 	t.Parallel()
 
 	history := entity.TranslationHistory{
+		Total: 17,
 		History: []entity.Translation{
 			{
 				Source:      "en",
@@ -175,6 +176,11 @@ func TestNewTranslationHistory(t *testing.T) {
 
 	require.NotNil(t, resp)
 	require.Len(t, resp.History, 2)
+
+	if got := resp.GetTotal(); int(got) != history.Total {
+		t.Errorf("NewTranslationHistory(%+v).Total = %d, want %d", history, got, history.Total)
+	}
+
 	assert.Equal(t, "en", resp.History[0].Source)
 	assert.Equal(t, "ru", resp.History[0].Destination)
 	assert.Equal(t, "hello", resp.History[0].Original)

@@ -87,14 +87,14 @@ CRUD operations with a status state machine.
 | Operation  | REST                         | gRPC                         |
 |------------|------------------------------|------------------------------|
 | Create     | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| List       | `GET /v1/tasks`              | `TaskService/ListTasks`      |
+| Paged list | `GET /v1/tasks`              | `TaskService/ListTasks`      |
 | Get        | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
 | Update     | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
 | Transition | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
 | Delete     | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
 
 - Status transitions: `todo` → `in_progress` → `done` (and `in_progress` → `todo`)
-- Pagination with `limit`/`offset` and optional status filter
+- Filter by `status` to count and list matching tasks. The `total` field is the count before pagination.
 - Tasks scoped to the authenticated user
 
 ### Translation
@@ -103,8 +103,10 @@ Text translation via external API with history tracking.
 
 | Operation | REST                                | gRPC                                    |
 |-----------|-------------------------------------|-----------------------------------------|
-| Translate | `POST /v1/translation/do-translate` | `TranslationHistoryService/DoTranslate` |
-| History   | `GET /v1/translation/history`       | `TranslationHistoryService/ShowHistory` |
+| Translate | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
+| History   | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+
+Both task lists and translation history accept `limit` (default `10`) and `offset` (default `0`). Results are sorted by `created_at DESC, id DESC`. History returns `history` and `total`, including on empty pages.
 
 ## Quick start
 

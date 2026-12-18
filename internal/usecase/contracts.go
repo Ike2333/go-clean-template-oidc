@@ -13,7 +13,7 @@ type (
 	// Translation -.
 	Translation interface {
 		Translate(ctx context.Context, userID string, t entity.Translation) (entity.Translation, error)
-		History(ctx context.Context, userID string) (entity.TranslationHistory, error)
+		History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error)
 	}
 
 	// User -.

@@ -11,7 +11,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const _tracerName = "github.com/evrone/go-clean-template/internal/repo/persistent/task"
+const _tracerName = "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 
 // tracedRepo wraps a TranslationRepo with OpenTelemetry spans.
 type tracedRepo struct {
@@ -49,11 +49,16 @@ func (r *tracedRepo) Store(ctx context.Context, userID string, t entity.Translat
 	return err
 }
 
-func (r *tracedRepo) GetHistory(ctx context.Context, userID string) ([]entity.Translation, error) {
-	ctx, span := startSpan(ctx, "TranslationRepo.GetHistory", attribute.String("user.id", userID))
+func (r *tracedRepo) GetHistory(ctx context.Context, userID string, limit, offset int) ([]entity.Translation, int, error) {
+	ctx, span := startSpan(
+		ctx, "TranslationRepo.GetHistory",
+		attribute.String("user.id", userID),
+		attribute.Int("translation.limit", limit),
+		attribute.Int("translation.offset", offset),
+	)
 
-	result, err := r.next.GetHistory(ctx, userID)
+	result, total, err := r.next.GetHistory(ctx, userID, limit, offset)
 	endSpan(span, err)
 
-	return result, err
+	return result, total, err
 }

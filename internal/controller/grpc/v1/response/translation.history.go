@@ -18,5 +18,8 @@ func NewTranslationHistory(translationHistory entity.TranslationHistory) *v1.Get
 		}
 	}
 
-	return &v1.GetHistoryResponse{History: history}
+	return &v1.GetHistoryResponse{
+		History: history,
+		Total:   totalCount(translationHistory.Total),
+	}
 }

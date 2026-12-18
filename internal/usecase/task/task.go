@@ -55,18 +55,12 @@ func (uc *UseCase) Get(ctx context.Context, userID, taskID string) (entity.Task,
 
 // List -.
 func (uc *UseCase) List(ctx context.Context, userID string, status *entity.TaskStatus, limit, offset int) ([]entity.Task, int, error) {
-	if limit <= 0 {
-		limit = 10
-	}
-
-	if offset < 0 {
-		offset = 0
-	}
+	limit, offset = usecase.NormalizePagination(limit, offset)
 
 	tasks, total, err := uc.repo.List(ctx, userID, repo.TaskFilter{
 		Status: status,
-		Limit:  uint64(limit),
-		Offset: uint64(offset),
+		Limit:  limit,
+		Offset: offset,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("TaskUseCase - List - uc.repo.List: %w", err)

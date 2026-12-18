@@ -3,6 +3,7 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -30,29 +31,39 @@ func newTranslationUseCase(t *testing.T) (usecase.Translation, *MockTranslationR
 func TestHistory(t *testing.T) {
 	t.Parallel()
 
-	t.Run("empty result", func(t *testing.T) {
-		t.Parallel()
+	tests := []struct {
+		name                  string
+		limit, offset         int
+		wantLimit, wantOffset int
+		rows                  []entity.Translation
+		total                 int
+		err                   error
+	}{
+		{name: "default page", wantLimit: 10},
+		{name: "negative values", limit: -1, offset: -2, wantLimit: 10},
+		{
+			name: "partial page", limit: 2, offset: 4, wantLimit: 2, wantOffset: 4,
+			rows: []entity.Translation{{Original: "hello"}}, total: 5,
+		},
+		{name: "past last page", limit: 2, offset: 6, wantLimit: 2, wantOffset: 6, total: 5},
+		{name: "repository error", wantLimit: 10, err: errInternalServErr},
+	}
 
-		uc, repo, _ := newTranslationUseCase(t)
-		repo.EXPECT().GetHistory(gomock.Any(), "").Return(nil, nil)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-		res, err := uc.History(context.Background(), "")
+			uc, repo, _ := newTranslationUseCase(t)
+			repo.EXPECT().GetHistory(gomock.Any(), "user-1", tt.wantLimit, tt.wantOffset).
+				Return(tt.rows, tt.total, tt.err)
 
-		require.Equal(t, entity.TranslationHistory{}, res)
-		require.NoError(t, err)
-	})
-
-	t.Run("result with error", func(t *testing.T) {
-		t.Parallel()
-
-		uc, repo, _ := newTranslationUseCase(t)
-		repo.EXPECT().GetHistory(gomock.Any(), "").Return(nil, errInternalServErr)
-
-		res, err := uc.History(context.Background(), "")
-
-		require.Equal(t, entity.TranslationHistory{}, res)
-		require.ErrorIs(t, err, errInternalServErr)
-	})
+			got, err := uc.History(t.Context(), "user-1", tt.limit, tt.offset)
+			if !errors.Is(err, tt.err) || got.Total != tt.total || !slices.Equal(got.History, tt.rows) {
+				t.Errorf("History(user-1, %d, %d) = (%+v, %v), want (%v, total %d, %v)",
+					tt.limit, tt.offset, got, err, tt.rows, tt.total, tt.err)
+			}
+		})
+	}
 }
 
 func TestTranslate(t *testing.T) {

@@ -89,7 +89,7 @@ func TestTaskList(t *testing.T) {
 		t.Parallel()
 
 		uc, mockRepo := newTaskUseCase(t)
-		mockRepo.EXPECT().List(gomock.Any(), "user-id-123", gomock.Any()).Return([]entity.Task{task1, task2}, 2, nil)
+		mockRepo.EXPECT().List(gomock.Any(), "user-id-123", repo.TaskFilter{Limit: 10}).Return([]entity.Task{task1, task2}, 2, nil)
 
 		tasks, total, err := uc.List(context.Background(), "user-id-123", nil, 10, 0)
 
@@ -104,8 +104,8 @@ func TestTaskList(t *testing.T) {
 		uc, mockRepo := newTaskUseCase(t)
 		mockRepo.EXPECT().List(gomock.Any(), "user-id-123", repo.TaskFilter{
 			Status: nil,
-			Limit:  uint64(10),
-			Offset: uint64(0),
+			Limit:  10,
+			Offset: 0,
 		}).Return([]entity.Task{task1, task2}, 2, nil)
 
 		tasks, total, err := uc.List(context.Background(), "user-id-123", nil, 0, -1)
@@ -114,6 +114,21 @@ func TestTaskList(t *testing.T) {
 		assert.Equal(t, 2, total)
 		assert.Len(t, tasks, 2)
 	})
+}
+
+func TestTaskListFilteredPage(t *testing.T) {
+	t.Parallel()
+
+	status := entity.TaskStatusDone
+	filter := repo.TaskFilter{Status: &status, Limit: 1, Offset: 2}
+	want := entity.Task{ID: "task-3", UserID: "user-1", Status: status}
+	uc, mockRepo := newTaskUseCase(t)
+	mockRepo.EXPECT().List(gomock.Any(), want.UserID, filter).Return([]entity.Task{want}, 4, nil)
+
+	tasks, total, err := uc.List(t.Context(), want.UserID, &status, 1, 2)
+	if err != nil || total != 4 || len(tasks) != 1 || tasks[0] != want {
+		t.Errorf("List(%q, %s, 1, 2) = (%v, %d, %v), want ([%v], 4, nil)", want.UserID, status, tasks, total, err, want)
+	}
 }
 
 func TestTaskUpdate(t *testing.T) {
@@ -311,7 +326,7 @@ func TestTaskList_RepoError(t *testing.T) {
 	uc, mockRepo := newTaskUseCase(t)
 
 	mockRepo.EXPECT().
-		List(gomock.Any(), "user-id-123", repo.TaskFilter{Limit: uint64(10), Offset: uint64(0)}).
+		List(gomock.Any(), "user-id-123", repo.TaskFilter{Limit: 10}).
 		Return(nil, 0, errRepoGeneric)
 
 	_, _, err := uc.List(context.Background(), "user-id-123", nil, 10, 0)

@@ -81,14 +81,14 @@ CRUD-операции со стейт-машиной статусов.
 | Операция      | REST                         | gRPC                         |
 |---------------|------------------------------|------------------------------|
 | Создание      | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| Список        | `GET /v1/tasks`              | `TaskService/ListTasks`      |
+| Список задач  | `GET /v1/tasks`              | `TaskService/ListTasks`      |
 | Получение     | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
 | Обновление    | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
 | Смена статуса | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
 | Удаление      | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
 
 - Переходы статусов: `todo` → `in_progress` → `done` (и `in_progress` → `todo`)
-- Пагинация с `limit`/`offset` и опциональная фильтрация по статусу
+- Задачи можно отфильтровать по `status`. Поле `total` показывает число подходящих задач до разбивки на страницы.
 - Задачи привязаны к аутентифицированному пользователю
 
 ### Перевод
@@ -97,8 +97,10 @@ CRUD-операции со стейт-машиной статусов.
 
 | Операция | REST                                | gRPC                                    |
 |----------|-------------------------------------|-----------------------------------------|
-| Перевод  | `POST /v1/translation/do-translate` | `TranslationHistoryService/DoTranslate` |
-| История  | `GET /v1/translation/history`       | `TranslationHistoryService/ShowHistory` |
+| Перевод  | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
+| История  | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+
+Список задач и история переводов принимают `limit` (по умолчанию `10`) и `offset` (по умолчанию `0`). Порядок сортировки — `created_at DESC, id DESC`. История возвращает `history` и `total` даже для пустой страницы.
 
 ## Быстрый старт
 

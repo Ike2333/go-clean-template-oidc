@@ -51,10 +51,15 @@ func (t *tracedUseCase) Translate(ctx context.Context, userID string, tr entity.
 	return result, err
 }
 
-func (t *tracedUseCase) History(ctx context.Context, userID string) (entity.TranslationHistory, error) {
-	ctx, span := startSpan(ctx, "TranslationUseCase.History", attribute.String("user.id", userID))
+func (t *tracedUseCase) History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error) {
+	ctx, span := startSpan(
+		ctx, "TranslationUseCase.History",
+		attribute.String("user.id", userID),
+		attribute.Int("translation.limit", limit),
+		attribute.Int("translation.offset", offset),
+	)
 
-	result, err := t.next.History(ctx, userID)
+	result, err := t.next.History(ctx, userID, limit, offset)
 	endSpan(span, err)
 
 	return result, err

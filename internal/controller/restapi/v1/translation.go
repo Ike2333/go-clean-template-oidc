@@ -11,10 +11,12 @@ import (
 )
 
 // @Summary     Show history
-// @Description Show all translation history for current user
+// @Description List translations by creation time descending, then ID descending. Total includes all translations for the current user.
 // @ID          history
 // @Tags        translation
 // @Produce     json
+// @Param       limit  query int false "Limit"  default(10)
+// @Param       offset query int false "Offset" default(0)
 // @Success     200 {object} entity.TranslationHistory
 // @Failure     401 {object} response.Error
 // @Failure     500 {object} response.Error
@@ -28,7 +30,9 @@ func (r *V1) history(ctx *gin.Context) {
 		return
 	}
 
-	translationHistory, err := r.t.History(ctx.Request.Context(), userID)
+	req := request.NewPagination(ctx.Request.URL.Query())
+
+	translationHistory, err := r.t.History(ctx.Request.Context(), userID, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - history")
 		errorResponse(ctx, http.StatusInternalServerError, "database problems")

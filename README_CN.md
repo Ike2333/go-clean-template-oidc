@@ -81,14 +81,14 @@ CRUD 操作，支持状态状态机。
 | 操作   | REST                         | gRPC                         |
 |------|------------------------------|------------------------------|
 | 创建   | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| 列表   | `GET /v1/tasks`              | `TaskService/ListTasks`      |
+| 分页列表 | `GET /v1/tasks`              | `TaskService/ListTasks`      |
 | 获取   | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
 | 更新   | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
 | 状态转换 | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
 | 删除   | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
 
 - 状态转换：`todo` → `in_progress` → `done`（以及 `in_progress` → `todo`）
-- 支持 `limit`/`offset` 分页和可选状态过滤
+- 可按 `status` 筛选任务。`total` 表示当前用户符合条件的任务总数，不受分页影响。
 - 任务绑定到已认证的用户
 
 ### 翻译
@@ -97,8 +97,10 @@ CRUD 操作，支持状态状态机。
 
 | 操作 | REST                                | gRPC                                    |
 |----|-------------------------------------|-----------------------------------------|
-| 翻译 | `POST /v1/translation/do-translate` | `TranslationHistoryService/DoTranslate` |
-| 历史 | `GET /v1/translation/history`       | `TranslationHistoryService/ShowHistory` |
+| 翻译 | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
+| 历史 | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+
+任务列表和翻译历史都支持 `limit`（默认 `10`）和 `offset`（默认 `0`），按 `created_at DESC, id DESC` 排序。翻译历史返回 `history` 和 `total`，即使当前页为空也会返回总数。
 
 ## Quick start
 

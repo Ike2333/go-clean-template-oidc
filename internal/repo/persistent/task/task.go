@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
@@ -62,18 +61,19 @@ func (r *Repo) GetByID(ctx context.Context, userID, taskID string) (entity.Task,
 	return toEntity(&record), nil
 }
 
-// List -.
+// List returns the requested tasks and the count before pagination.
 func (r *Repo) List(ctx context.Context, userID string, filter repo.TaskFilter) ([]entity.Task, int, error) {
-	total, err := r.listQuery(userID, filter).Count(ctx, "*")
+	query := gorm.G[model.Task](r.DB).Where("user_id = ?", userID)
+	if filter.Status != nil {
+		query = query.Where("status = ?", string(*filter.Status))
+	}
+
+	total, err := query.Count(ctx, "*")
 	if err != nil {
 		return nil, 0, fmt.Errorf("TaskRepo - List - gorm.Count: %w", err)
 	}
 
-	rows, err := r.listQuery(userID, filter).
-		Order("created_at DESC").
-		Limit(safeUint64ToInt(filter.Limit)).
-		Offset(safeUint64ToInt(filter.Offset)).
-		Find(ctx)
+	rows, err := query.Order("created_at DESC, id DESC").Limit(filter.Limit).Offset(filter.Offset).Find(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("TaskRepo - List - gorm.Find: %w", err)
 	}
@@ -124,15 +124,6 @@ func (r *Repo) Delete(ctx context.Context, userID, taskID string) error {
 	return nil
 }
 
-func (r *Repo) listQuery(userID string, filter repo.TaskFilter) gorm.ChainInterface[model.Task] {
-	query := gorm.G[model.Task](r.DB).Where("user_id = ?", userID)
-	if filter.Status != nil {
-		query = query.Where("status = ?", string(*filter.Status))
-	}
-
-	return query
-}
-
 func toEntity(record *model.Task) entity.Task {
 	return entity.Task{
 		ID:          record.ID,
@@ -143,12 +134,4 @@ func toEntity(record *model.Task) entity.Task {
 		CreatedAt:   record.CreatedAt,
 		UpdatedAt:   record.UpdatedAt,
 	}
-}
-
-func safeUint64ToInt(v uint64) int {
-	if v > math.MaxInt {
-		return math.MaxInt
-	}
-
-	return int(v)
 }

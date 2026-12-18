@@ -107,12 +107,27 @@ func TestHTTPTaskGetV1(t *testing.T) {
 // HTTP: list tasks.
 func TestHTTPTaskListV1(t *testing.T) {
 	token := registerAndLogin(t)
-	httpCreateTask(t, token, "list task", "test description")
+	older := httpCreateTask(t, token, "first task", "")
+	httpCreateTask(t, token, "second task", "")
+	other := httpCreateTask(t, token, "different status", "")
+
+	updated, err := httpTransitionTask(t, token, other.ID, statusInProgress)
+	if err != nil {
+		t.Fatalf("httpTransitionTask(%q) error = %v, want nil", other.ID, err)
+	}
+
+	updated.Body.Close()
+
+	if updated.StatusCode != http.StatusOK {
+		t.Fatalf("httpTransitionTask(%q) status = %d, want 200", other.ID, updated.StatusCode)
+	}
 
 	ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
 	defer cancel()
 
-	resp, err := doAuthenticatedRequest(ctx, http.MethodGet, basePathV1+"/tasks/?limit=10&offset=0", http.NoBody, token)
+	url := basePathV1 + "/tasks/?status=todo&limit=1&offset=1"
+
+	resp, err := doAuthenticatedRequest(ctx, http.MethodGet, url, http.NoBody, token)
 	if err != nil {
 		t.Fatalf("List tasks: %v", err)
 	}
@@ -130,8 +145,8 @@ func TestHTTPTaskListV1(t *testing.T) {
 
 	listed := parseJSON[listResponse](t, resp)
 
-	if listed.Total < 1 {
-		t.Errorf("expected total >= 1, got %d", listed.Total)
+	if listed.Total != 2 || len(listed.Tasks) != 1 || listed.Tasks[0].ID != older.ID {
+		t.Errorf("GET %s = %+v, want task %q and total 2", url, listed, older.ID)
 	}
 }
 

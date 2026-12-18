@@ -27,12 +27,20 @@ func NewListTasksResponse(tasks []entity.Task, total int) *v1.ListTasksResponse 
 		pbTasks[i] = NewTaskResponse(&tasks[i])
 	}
 
-	if total > math.MaxInt32 {
-		total = math.MaxInt32
-	}
-
 	return &v1.ListTasksResponse{
 		Tasks: pbTasks,
-		Total: int32(total),
+		Total: totalCount(total),
 	}
+}
+
+func totalCount(total int) int32 {
+	if total > math.MaxInt32 {
+		return math.MaxInt32
+	}
+
+	if total < 0 {
+		return 0
+	}
+
+	return int32(total)
 }

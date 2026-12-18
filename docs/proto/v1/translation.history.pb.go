@@ -23,6 +23,8 @@ const (
 
 type GetHistoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -57,9 +59,24 @@ func (*GetHistoryRequest) Descriptor() ([]byte, []int) {
 	return file_docs_proto_v1_translation_history_proto_rawDescGZIP(), []int{0}
 }
 
+func (x *GetHistoryRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *GetHistoryRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
 type GetHistoryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	History       []*TranslationHistory  `protobuf:"bytes,1,rep,name=history,proto3" json:"history,omitempty"`
+	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -99,6 +116,13 @@ func (x *GetHistoryResponse) GetHistory() []*TranslationHistory {
 		return x.History
 	}
 	return nil
+}
+
+func (x *GetHistoryResponse) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
 }
 
 type TranslationHistory struct {
@@ -301,10 +325,13 @@ var File_docs_proto_v1_translation_history_proto protoreflect.FileDescriptor
 
 const file_docs_proto_v1_translation_history_proto_rawDesc = "" +
 	"\n" +
-	"'docs/proto/v1/translation.history.proto\x12\agrpc.v1\"\x13\n" +
-	"\x11GetHistoryRequest\"K\n" +
+	"'docs/proto/v1/translation.history.proto\x12\agrpc.v1\"A\n" +
+	"\x11GetHistoryRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"a\n" +
 	"\x12GetHistoryResponse\x125\n" +
-	"\ahistory\x18\x01 \x03(\v2\x1b.grpc.v1.TranslationHistoryR\ahistory\"\x8c\x01\n" +
+	"\ahistory\x18\x01 \x03(\v2\x1b.grpc.v1.TranslationHistoryR\ahistory\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\x8c\x01\n" +
 	"\x12TranslationHistory\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12 \n" +
 	"\vdestination\x18\x02 \x01(\tR\vdestination\x12\x1a\n" +

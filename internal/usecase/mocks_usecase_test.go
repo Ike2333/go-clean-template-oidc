@@ -42,18 +42,18 @@ func (m *MockTranslation) EXPECT() *MockTranslationMockRecorder {
 }
 
 // History mocks base method.
-func (m *MockTranslation) History(ctx context.Context, userID string) (entity.TranslationHistory, error) {
+func (m *MockTranslation) History(ctx context.Context, userID string, limit, offset int) (entity.TranslationHistory, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "History", ctx, userID)
+	ret := m.ctrl.Call(m, "History", ctx, userID, limit, offset)
 	ret0, _ := ret[0].(entity.TranslationHistory)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // History indicates an expected call of History.
-func (mr *MockTranslationMockRecorder) History(ctx, userID any) *gomock.Call {
+func (mr *MockTranslationMockRecorder) History(ctx, userID, limit, offset any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "History", reflect.TypeOf((*MockTranslation)(nil).History), ctx, userID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "History", reflect.TypeOf((*MockTranslation)(nil).History), ctx, userID, limit, offset)
 }
 
 // Translate mocks base method.

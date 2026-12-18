@@ -13,12 +13,24 @@ import (
 
 func (r *V1) getHistory() server.CallHandler {
 	return func(ctx context.Context, msg *nats.Msg) (any, error) {
-		userID, _, err := extractUserID(msg, r.j)
+		userID, data, err := extractUserID(msg, r.j)
 		if err != nil {
 			return nil, fmt.Errorf("nats_rpc - V1 - getHistory - auth: %w", err)
 		}
 
-		translationHistory, err := r.t.History(ctx, userID)
+		var req request.Pagination
+
+		if len(data) > 0 {
+			if err = json.Unmarshal(data, &req); err != nil {
+				return nil, fmt.Errorf("nats_rpc - V1 - getHistory - json.Unmarshal: %w", err)
+			}
+		}
+
+		if err = r.v.Struct(req); err != nil {
+			return nil, fmt.Errorf("nats_rpc - V1 - getHistory - validation: %w", err)
+		}
+
+		translationHistory, err := r.t.History(ctx, userID, req.Limit, req.Offset)
 		if err != nil {
 			r.l.Error(err, "nats_rpc - V1 - getHistory")
 

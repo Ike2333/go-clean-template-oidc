@@ -5,4 +5,5 @@ package entity
 // TranslationHistory -.
 type TranslationHistory struct {
 	History []Translation `json:"history"`
+	Total   int           `json:"total" example:"42"`
 } // @name entity.TranslationHistory
