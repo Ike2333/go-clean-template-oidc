@@ -41,15 +41,17 @@ The service exposes REST and gRPC APIs.
 - gRPC ([gRPC](https://grpc.io/) framework based on protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) framework)
 
-The template includes three domains to demonstrate multi-service architecture:
+The service exposes the following domains.
 
 - **User Authentication** — registration, login, JWT-based authorization
 - **Task Management** — CRUD operations with status transitions (todo, in_progress, done)
 - **Translation** — text translation with history tracking
+- **Access management** — RBAC, REST
 
 ## Content
 
 - [Domains](#domains)
+  - [Access management](#access-management)
 - [Quick start](#quick-start)
 - [Observability](#observability)
 - [Project structure](#project-structure)
@@ -102,6 +104,16 @@ Text translation via external API with history tracking.
 | History   | `GET /v1/translation/history`       | `Translation/GetHistory`                |
 
 Both task lists and translation history accept `limit` (default `10`) and `offset` (default `0`). Results are sorted by `created_at DESC, id DESC`. History returns `history` and `total`, including on empty pages.
+
+### Access management
+
+| Resource | REST |
+|---|---|
+| Organizations | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
+| Roles | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
+| Users | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
+| Permissions | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| Login logs | `GET/DELETE /v1/login-log` |
 
 ## Quick start
 

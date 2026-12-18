@@ -41,15 +41,17 @@
 - gRPC（以 protobuf 為基礎的 [gRPC](https://grpc.io/) 框架）
 - REST API（[Gin](https://github.com/gin-gonic/gin) 框架）
 
-範本包含三個領域，用來示範多服務架構：
+服務包含以下領域。
 
 - **使用者驗證** — 註冊、登入、以 JWT 為基礎的授權
 - **任務管理** — 含狀態轉換（todo、in_progress、done）的 CRUD 操作
 - **翻譯** — 文字翻譯，並記錄翻譯歷史
+- **存取管理** — RBAC, REST
 
 ## 目錄
 
 - [領域](#領域)
+  - [存取管理](#存取管理)
 - [快速開始](#快速開始)
 - [可觀測性](#可觀測性)
 - [專案結構](#專案結構)
@@ -102,6 +104,16 @@
 | 歷史 | `GET /v1/translation/history`       | `Translation/GetHistory`                |
 
 任務列表和翻譯歷史都支援 `limit`（預設 `10`）和 `offset`（預設 `0`），依 `created_at DESC, id DESC` 排序。翻譯歷史會傳回 `history` 和 `total`，即使當頁為空也會傳回總數。
+
+### 存取管理
+
+| 資源 | REST |
+|---|---|
+| 組織 | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
+| 角色 | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
+| 使用者 | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
+| 權限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| 登入紀錄 | `GET/DELETE /v1/login-log` |
 
 ## 快速開始
 

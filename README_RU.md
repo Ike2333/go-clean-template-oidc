@@ -35,15 +35,17 @@
 - gRPC ([gRPC](https://grpc.io/) фреймворк на основе protobuf)
 - REST API ([Gin](https://github.com/gin-gonic/gin) фреймворк)
 
-Шаблон включает три домена для демонстрации многосервисной архитектуры:
+Сервис включает следующие домены.
 
 - **Аутентификация пользователей** — регистрация, вход, авторизация на основе JWT
 - **Управление задачами** — CRUD-операции с переходами статусов (todo, in_progress, done)
 - **Перевод** — перевод текста с сохранением истории
+- **Управление доступом** — RBAC, REST
 
 ## Содержание
 
 - [Домены](#домены)
+  - [Управление доступом](#управление-доступом)
 - [Быстрый старт](#быстрый-старт)
 - [Наблюдаемость](#наблюдаемость)
 - [Структура проекта](#структура-проекта)
@@ -96,6 +98,16 @@ CRUD-операции со стейт-машиной статусов.
 | История  | `GET /v1/translation/history`       | `Translation/GetHistory`                |
 
 Список задач и история переводов принимают `limit` (по умолчанию `10`) и `offset` (по умолчанию `0`). Порядок сортировки — `created_at DESC, id DESC`. История возвращает `history` и `total` даже для пустой страницы.
+
+### Управление доступом
+
+| Ресурс | REST |
+|---|---|
+| Организации | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
+| Роли | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
+| Пользователи | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
+| Права | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| Журнал входа | `GET/DELETE /v1/login-log` |
 
 ## Быстрый старт
 

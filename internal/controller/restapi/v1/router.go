@@ -23,6 +23,8 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	// Protected routes
 	protected := apiV1Group.Group("", middleware.Auth(jwtManager))
 
+	r.managementRoutes(protected)
+
 	userGroup := protected.Group("/user")
 	{
 		userGroup.GET("/profile", r.profile)

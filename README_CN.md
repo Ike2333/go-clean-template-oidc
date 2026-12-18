@@ -37,15 +37,17 @@ golang服务的整洁架构模板
 - gRPC（基于 protobuf 的 [gRPC](https://grpc.io/) 框架）
 - REST API（基于 [Gin](https://github.com/gin-gonic/gin) 框架）
 
-模板包含三个领域，演示多服务架构：
+服务包含以下领域。
 
 - **用户认证** — 注册、登录、基于 JWT 的授权
 - **任务管理** — CRUD 操作，支持状态转换（todo、in_progress、done）
 - **翻译** — 文本翻译与历史记录
+- **访问管理** — RBAC, REST
 
 ## 内容
 
 - [领域](#领域)
+  - [访问管理](#访问管理)
 - [快速开始](#快速开始)
 - [可观测性](#可观测性)
 - [工程架构](#工程架构)
@@ -98,6 +100,16 @@ CRUD 操作，支持状态状态机。
 | 历史 | `GET /v1/translation/history`       | `Translation/GetHistory`                |
 
 任务列表和翻译历史都支持 `limit`（默认 `10`）和 `offset`（默认 `0`），按 `created_at DESC, id DESC` 排序。翻译历史返回 `history` 和 `total`，即使当前页为空也会返回总数。
+
+### 访问管理
+
+| 资源 | REST |
+|---|---|
+| 组织 | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
+| 角色 | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
+| 用户 | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
+| 权限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| 登录日志 | `GET/DELETE /v1/login-log` |
 
 ## Quick start
 
