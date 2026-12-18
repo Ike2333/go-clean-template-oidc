@@ -81,3 +81,26 @@ func TestAuthorize(t *testing.T) {
 		})
 	}
 }
+
+func TestImageUploadValidation(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, token string
+		data        []byte
+		want        error
+	}{
+		{name: "missing credential", want: entity.ErrForbidden},
+		{name: "not a JPEG", token: "test", data: []byte("text"), want: entity.ErrInvalidInput},
+		{name: "oversized", token: "test", data: make([]byte, entity.MaxImageSize+1), want: entity.ErrInvalidInput},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			uc := rbac.New(NewMockRBACRepo(gomock.NewController(t)), nil)
+			if err := uc.StoreImage(t.Context(), "key", tc.token, tc.data); !errors.Is(err, tc.want) {
+				t.Fatalf("StoreImage() = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}

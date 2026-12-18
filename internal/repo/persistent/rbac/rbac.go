@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/evrone/go-clean-template/internal/repo"
@@ -356,10 +357,18 @@ func (r *Repo) Remove(ctx context.Context, kind string, ids []int64) error {
 
 	switch kind {
 	case entity.OrgRemove:
+		if err := db.Where("organization_id IN ?", ids).Delete(&model.Media{}).Error; err != nil {
+			return err
+		}
+
 		return db.Delete(&model.SysOrganization{}, ids).Error
 	case entity.RoleRemove:
 		return db.Delete(&model.SysRole{}, ids).Error
 	case entity.UserRemove:
+		if err := db.Where("owner IN ? AND (organization_id = 0 OR NOT confirmed)", ids).Delete(&model.Media{}).Error; err != nil {
+			return err
+		}
+
 		return db.Delete(&model.SysUser{}, ids).Error
 	case entity.LogRemove:
 		return db.Delete(&model.LoginLog{}, ids).Error
@@ -386,4 +395,86 @@ func updateAccount(db *gorm.DB, row *model.SysUser, a *entity.Account, hash stri
 	}
 
 	return nil
+}
+
+func (r *Repo) Reserve(ctx context.Context, ticket *entity.Upload) error {
+	err := r.write(ctx, func(tx *gorm.DB) error {
+		// A new reservation supersedes the caller's previous unconfirmed upload for this target.
+		if err := tx.Where("NOT confirmed AND (expires_at <= ? OR (owner = ? AND organization_id = ?))", time.Now(), ticket.Owner, ticket.OrganizationID).Delete(&model.Media{}).Error; err != nil {
+			return err
+		}
+
+		row := model.Media{Key: ticket.Key, Owner: ticket.Owner, OrganizationID: ticket.OrganizationID, Digest: ticket.Digest, Size: ticket.Size, ExpiresAt: ticket.ExpiresAt}
+
+		return tx.Create(&row).Error
+	})
+	if err != nil {
+		return fmt.Errorf("RBACRepo - Reserve: %w", err)
+	}
+
+	return nil
+}
+
+func (r *Repo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
+	n, err := gorm.G[model.Media](r.db).Where("key = ? AND digest = ? AND size = ?", key, digest, len(data)).
+		Where("data IS NULL AND expires_at > ?", time.Now()).Update(ctx, "data", data)
+	if err != nil {
+		return fmt.Errorf("RBACRepo - StoreImage: %w", err)
+	}
+
+	if n != 1 {
+		return entity.ErrForbidden
+	}
+
+	return nil
+}
+
+func (r *Repo) Image(ctx context.Context, key string) ([]byte, error) {
+	row, err := gorm.G[model.Media](r.db).Select("data").Where("key = ? AND confirmed", key).First(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, entity.ErrNotFound
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("RBACRepo - Image: %w", err)
+	}
+
+	return row.Data, nil
+}
+
+// Attach runs within Mutate, so publishing, updating the reference and replacing
+// the preceding image all commit or roll back together.
+func (r *Repo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+	db := r.db.WithContext(ctx)
+
+	old := db.Where("confirmed AND organization_id = ? AND key <> ?", orgID, key)
+	if orgID == 0 {
+		old = old.Where("owner = ?", owner)
+	}
+
+	if err := old.Delete(&model.Media{}).Error; err != nil {
+		return err
+	}
+
+	var value *string
+
+	if key != "" {
+		result := db.Model(&model.Media{}).Where("key = ? AND owner = ? AND organization_id = ?", key, owner, orgID).
+			Where("data IS NOT NULL AND (confirmed OR expires_at > ?)", time.Now()).Update("confirmed", true)
+		if result.Error != nil {
+			return result.Error
+		}
+
+		if result.RowsAffected != 1 {
+			return entity.ErrForbidden
+		}
+
+		value = &url
+	}
+
+	if orgID == 0 {
+		return db.Model(&model.SysUser{}).Where("id = ?", owner).Update("avatar", value).Error
+	}
+
+	return db.Model(&model.SysOrganization{}).Where("id = ?", orgID).Update("logo", value).Error
 }

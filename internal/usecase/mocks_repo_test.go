@@ -253,6 +253,20 @@ func (mr *MockRBACRepoMockRecorder) Accounts(ctx, query any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Accounts", reflect.TypeOf((*MockRBACRepo)(nil).Accounts), ctx, query)
 }
 
+// Attach mocks base method.
+func (m *MockRBACRepo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Attach", ctx, owner, orgID, key, url)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Attach indicates an expected call of Attach.
+func (mr *MockRBACRepoMockRecorder) Attach(ctx, owner, orgID, key, url any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Attach", reflect.TypeOf((*MockRBACRepo)(nil).Attach), ctx, owner, orgID, key, url)
+}
+
 // Directory mocks base method.
 func (m *MockRBACRepo) Directory(ctx context.Context) (*entity.Directory, error) {
 	m.ctrl.T.Helper()
@@ -266,6 +280,21 @@ func (m *MockRBACRepo) Directory(ctx context.Context) (*entity.Directory, error)
 func (mr *MockRBACRepoMockRecorder) Directory(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Directory", reflect.TypeOf((*MockRBACRepo)(nil).Directory), ctx)
+}
+
+// Image mocks base method.
+func (m *MockRBACRepo) Image(ctx context.Context, key string) ([]byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Image", ctx, key)
+	ret0, _ := ret[0].([]byte)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Image indicates an expected call of Image.
+func (mr *MockRBACRepoMockRecorder) Image(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Image", reflect.TypeOf((*MockRBACRepo)(nil).Image), ctx, key)
 }
 
 // Initialize mocks base method.
@@ -326,6 +355,20 @@ func (mr *MockRBACRepoMockRecorder) Remove(ctx, kind, ids any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Remove", reflect.TypeOf((*MockRBACRepo)(nil).Remove), ctx, kind, ids)
 }
 
+// Reserve mocks base method.
+func (m *MockRBACRepo) Reserve(ctx context.Context, ticket *entity.Upload) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Reserve", ctx, ticket)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Reserve indicates an expected call of Reserve.
+func (mr *MockRBACRepoMockRecorder) Reserve(ctx, ticket any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Reserve", reflect.TypeOf((*MockRBACRepo)(nil).Reserve), ctx, ticket)
+}
+
 // SaveAccount mocks base method.
 func (m *MockRBACRepo) SaveAccount(ctx context.Context, account *entity.Account, hash, creator string) error {
 	m.ctrl.T.Helper()
@@ -366,6 +409,20 @@ func (m *MockRBACRepo) SaveRole(ctx context.Context, role *entity.Role) error {
 func (mr *MockRBACRepoMockRecorder) SaveRole(ctx, role any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveRole", reflect.TypeOf((*MockRBACRepo)(nil).SaveRole), ctx, role)
+}
+
+// StoreImage mocks base method.
+func (m *MockRBACRepo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StoreImage", ctx, key, digest, data)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// StoreImage indicates an expected call of StoreImage.
+func (mr *MockRBACRepoMockRecorder) StoreImage(ctx, key, digest, data any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreImage", reflect.TypeOf((*MockRBACRepo)(nil).StoreImage), ctx, key, digest, data)
 }
 
 // MockTranslationRepo is a mock of TranslationRepo interface.

@@ -16,3 +16,5 @@ docker-compose.yml
 LICENSE
 Makefile
 README*
+
+web

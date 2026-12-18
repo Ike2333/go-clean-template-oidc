@@ -107,6 +107,13 @@ definitions:
         maxLength: 64
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ConfirmImage:
+    properties:
+      objectKey:
+        type: string
+    required:
+    - objectKey
+    type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.IDs:
     properties:
       ids:
@@ -162,6 +169,16 @@ definitions:
       profile:
         maxLength: 512
         type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ReserveImage:
+    properties:
+      contentType:
+        type: string
+      size:
+        type: integer
+    required:
+    - contentType
+    - size
     type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Role:
     properties:
@@ -329,6 +346,23 @@ definitions:
       status:
         type: string
       updatedAt:
+        type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Upload:
+    properties:
+      contentType:
+        type: string
+      expiresAt:
+        type: string
+      headers:
+        additionalProperties:
+          type: string
+        type: object
+      method:
+        type: string
+      objectKey:
+        type: string
+      uploadUrl:
         type: string
     type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Username:
@@ -989,6 +1023,52 @@ paths:
       summary: Update personal profile
       tags:
       - user
+  /me/avatar:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Remove the current avatar or organization logo
+      tags:
+      - media
+  /me/avatar/confirm:
+    post:
+      parameters:
+      - description: Object key
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ConfirmImage'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Publish the uploaded JPEG
+      tags:
+      - media
+  /me/avatar/presign:
+    post:
+      parameters:
+      - description: JPEG metadata
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ReserveImage'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Upload'
+      security:
+      - BearerAuth: []
+      summary: Reserve an avatar or organization logo upload
+      tags:
+      - media
   /me/organization:
     post:
       parameters:
@@ -1008,6 +1088,44 @@ paths:
       summary: Select current organization
       tags:
       - user
+  /media/{key}:
+    get:
+      parameters:
+      - description: Object key
+        in: path
+        name: key
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: Read a published avatar or logo
+      tags:
+      - media
+    put:
+      consumes:
+      - image/jpeg
+      parameters:
+      - description: Object key
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Upload credential
+        in: header
+        name: X-Upload-Token
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      summary: Upload a JPEG using its one-time credential
+      tags:
+      - media
   /monitor/api-frequency:
     get:
       parameters:
@@ -1464,6 +1582,67 @@ paths:
       summary: 修改组织 (updateOrganization)
       tags:
       - organization
+  /organization/{id}/logo:
+    delete:
+      parameters:
+      - description: Organization ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Remove the current avatar or organization logo
+      tags:
+      - media
+    post:
+      parameters:
+      - description: JPEG metadata
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ReserveImage'
+      - description: Organization ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Upload'
+      security:
+      - BearerAuth: []
+      summary: Reserve an avatar or organization logo upload
+      tags:
+      - media
+  /organization/{id}/logo/confirm:
+    post:
+      parameters:
+      - description: Object key
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ConfirmImage'
+      - description: Organization ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Publish the uploaded JPEG
+      tags:
+      - media
   /organization/{id}/status:
     patch:
       parameters:

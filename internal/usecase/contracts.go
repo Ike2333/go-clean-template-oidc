@@ -22,6 +22,10 @@ type (
 	}
 
 	RBAC interface {
+		Reserve(ctx context.Context, access *entity.Access, orgID int64, size int) (*entity.Upload, error)
+		StoreImage(ctx context.Context, key, token string, data []byte) error
+		Image(ctx context.Context, key string) ([]byte, error)
+		Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error
 		Authorize(ctx context.Context, actor entity.Actor) (*entity.Access, error)
 		Users(ctx context.Context, a *entity.Access, q *entity.Query) (*entity.Page[entity.Account], error)
 		User(ctx context.Context, a *entity.Access, id int64) (*entity.Account, error)

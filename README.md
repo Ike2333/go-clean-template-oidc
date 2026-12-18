@@ -121,7 +121,12 @@ Both task lists and translation history accept `limit` (default `10`) and `offse
 | Roles | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
 | Users | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
 | Permissions | `GET /v1/permission`, `GET /v1/permission/{id}` |
+| Avatars | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
+| Organization logos | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
+| JPEG files | `PUT /v1/media/{key}` with a single-use upload token, public `GET /v1/media/{key}` after confirmation |
 | Login logs | `GET/DELETE /v1/login-log` |
+
+PostgreSQL stores JPEGs up to 1 MiB and 1024 × 1024 pixels. The console crops them to at most 800 × 800. Uploads expire after five minutes for avatars or ten minutes for logos. The owner must confirm the file before it is visible.
 
 Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warning for the temporary password. It rotates on restart until you change it.
 
@@ -161,8 +166,7 @@ make compose-up-integration-test
 make compose-up-all 
 ```
 
-Check services:
-
+- [Administration console](http://localhost:5173) with same-origin `/v1` requests. Sign in as `admin` with the temporary password from the app logs and change it.
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics

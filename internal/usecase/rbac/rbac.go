@@ -2,11 +2,17 @@
 package rbac
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"image/jpeg"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -794,4 +800,96 @@ func checkTarget(a *entity.Access, target *entity.Account, in *entity.AccountCha
 	}
 
 	return nil
+}
+
+const (
+	_avatarTTL    = 5 * time.Minute
+	_logoTTL      = 10 * time.Minute
+	_maxImageEdge = 1024
+)
+
+func mayEditImage(a *entity.Access, orgID int64) bool {
+	if orgID == 0 {
+		return a.Actor.Personal
+	}
+
+	org := a.Organization(orgID)
+
+	return org != nil && a.Actor.Permission == entity.OrgModify && a.Manage(orgID) && (org.Code != entity.GlobalCode || a.InGlobal())
+}
+
+func digest(token string) string {
+	sum := sha256.Sum256([]byte(token))
+
+	return hex.EncodeToString(sum[:])
+}
+
+func (uc *UseCase) Reserve(ctx context.Context, a *entity.Access, orgID int64, size int) (*entity.Upload, error) {
+	if !mayEditImage(a, orgID) {
+		return nil, entity.ErrForbidden
+	}
+
+	if size < 1 || size > entity.MaxImageSize {
+		return nil, entity.ErrInvalidInput
+	}
+
+	ttl := _avatarTTL
+	if orgID != 0 {
+		ttl = _logoTTL
+	}
+
+	token := rand.Text()
+
+	ticket := &entity.Upload{Key: uuid.NewString(), Owner: a.Actor.ID, OrganizationID: orgID, Digest: digest(token), Size: size, ExpiresAt: time.Now().Add(ttl)}
+	if err := uc.repo.Reserve(ctx, ticket); err != nil {
+		return nil, fmt.Errorf("RBAC - Reserve: %w", err)
+	}
+
+	ticket.Token = token
+
+	return ticket, nil
+}
+
+func (uc *UseCase) StoreImage(ctx context.Context, key, token string, data []byte) error {
+	if token == "" {
+		return entity.ErrForbidden
+	}
+
+	if len(data) > entity.MaxImageSize {
+		return entity.ErrInvalidInput
+	}
+
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width > _maxImageEdge || cfg.Height > _maxImageEdge {
+		return entity.ErrInvalidInput
+	}
+
+	if _, err := jpeg.Decode(bytes.NewReader(data)); err != nil {
+		return entity.ErrInvalidInput
+	}
+
+	if err := uc.repo.StoreImage(ctx, key, digest(token), data); err != nil {
+		return fmt.Errorf("RBAC - StoreImage: %w", err)
+	}
+
+	return nil
+}
+
+func (uc *UseCase) Image(ctx context.Context, key string) ([]byte, error) {
+	data, err := uc.repo.Image(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("RBAC - Image: %w", err)
+	}
+
+	return data, nil
+}
+
+func (uc *UseCase) Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error {
+	return uc.mutate(ctx, actor, func(tx repo.RBACRepo, a *entity.Access) error {
+		if !mayEditImage(a, orgID) {
+			return entity.ErrForbidden
+		}
+
+		return tx.Attach(ctx, actor.ID, orgID, key, url)
+	})
 }

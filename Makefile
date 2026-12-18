@@ -19,15 +19,15 @@ help: ## Display this help screen
 compose-up: ## Start PostgreSQL and Redis and follow their logs
 	$(BASE_STACK) up -d db redis && $(BASE_STACK) logs -f db redis
 
-compose-up-all: ## Run docker compose (with backend and reverse proxy)
-	$(BASE_STACK) up --build -d
+compose-up-all: ## Run docker compose (with backend, reverse proxy and web console)
+	$(BASE_STACK) --profile console up --build -d
 
 compose-up-integration-test: ## Run docker compose with integration test
 	$(INTEGRATION_TEST_STACK) up --build --abort-on-container-exit --exit-code-from integration-test; exit_code=$$?; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 
 compose-down: ## Down docker compose
-	$(INTEGRATION_TEST_STACK) down --remove-orphans
+	$(INTEGRATION_TEST_STACK) --profile console down --remove-orphans
 
 swag-v1: ## Generate Swagger docs
 	go tool swag init --parseDependency -g internal/controller/restapi/router.go

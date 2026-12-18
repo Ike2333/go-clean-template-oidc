@@ -1,17 +1,14 @@
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.4-alpine AS builder
 
 WORKDIR /build
-
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
-RUN bun run build
+RUN bun run --bun build
 
-FROM nginx:1.29-alpine
-
-RUN mkdir -p /etc/nginx/templates && rm /etc/nginx/conf.d/default.conf
-COPY nginx.conf /etc/nginx/templates/default.conf.template
+FROM nginx:1.31.11-alpine
+COPY nginx.local.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /build/dist /usr/share/nginx/html
 
-EXPOSE 80 443
+EXPOSE 80

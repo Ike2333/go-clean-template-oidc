@@ -95,3 +95,35 @@ func (t *tracedUseCase) Remove(ctx context.Context, actor entity.Actor, ids []in
 
 	return err
 }
+
+func (t *tracedUseCase) Reserve(ctx context.Context, access *entity.Access, orgID int64, size int) (*entity.Upload, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Reserve")
+	result, err := t.next.Reserve(ctx, access, orgID, size)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) StoreImage(ctx context.Context, key, token string, data []byte) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.StoreImage")
+	err := t.next.StoreImage(ctx, key, token, data)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedUseCase) Image(ctx context.Context, key string) ([]byte, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Image")
+	result, err := t.next.Image(ctx, key)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedUseCase) Attach(ctx context.Context, actor entity.Actor, orgID int64, key, url string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBAC.Attach")
+	err := t.next.Attach(ctx, actor, orgID, key, url)
+	endSpan(span, err)
+
+	return err
+}

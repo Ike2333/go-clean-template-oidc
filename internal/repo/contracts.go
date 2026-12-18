@@ -26,6 +26,10 @@ type (
 	}
 
 	RBACRepo interface {
+		Reserve(ctx context.Context, ticket *entity.Upload) error
+		StoreImage(ctx context.Context, key, digest string, data []byte) error
+		Image(ctx context.Context, key string) ([]byte, error)
+		Attach(ctx context.Context, owner, orgID int64, key, url string) error
 		Directory(ctx context.Context) (*entity.Directory, error)
 		Account(ctx context.Context, id int64) (*entity.Account, error)
 		Accounts(ctx context.Context, query *entity.Query) (*entity.Page[entity.Account], error)

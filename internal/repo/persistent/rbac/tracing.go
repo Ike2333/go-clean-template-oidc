@@ -103,3 +103,35 @@ func (t *tracedRepo) Remove(ctx context.Context, kind string, ids []int64) error
 
 	return err
 }
+
+func (t *tracedRepo) Reserve(ctx context.Context, ticket *entity.Upload) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Reserve")
+	err := t.next.Reserve(ctx, ticket)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) StoreImage(ctx context.Context, key, digest string, data []byte) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.StoreImage")
+	err := t.next.StoreImage(ctx, key, digest, data)
+	endSpan(span, err)
+
+	return err
+}
+
+func (t *tracedRepo) Image(ctx context.Context, key string) ([]byte, error) {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Image")
+	result, err := t.next.Image(ctx, key)
+	endSpan(span, err)
+
+	return result, err
+}
+
+func (t *tracedRepo) Attach(ctx context.Context, owner, orgID int64, key, url string) error {
+	ctx, span := otel.Tracer(_tracerName).Start(ctx, "RBACRepo.Attach")
+	err := t.next.Attach(ctx, owner, orgID, key, url)
+	endSpan(span, err)
+
+	return err
+}

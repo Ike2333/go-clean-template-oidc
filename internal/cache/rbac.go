@@ -67,3 +67,7 @@ func (c *access) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error
 
 	return c.store.invalidate(ctx, _logs, nil)
 }
+
+func (c *access) Image(ctx context.Context, key string) ([]byte, error) {
+	return load(ctx, c.store, _access, "media:"+key, func() ([]byte, error) { return c.RBACRepo.Image(ctx, key) })
+}

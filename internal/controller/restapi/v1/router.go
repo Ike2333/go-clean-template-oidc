@@ -13,6 +13,8 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	r := &V1{monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
 
 	// Public routes
+	apiV1Group.GET("/media/:key", r.image)
+	apiV1Group.PUT("/media/:key", r.upload)
 	authGroup := apiV1Group.Group("/auth")
 	{
 		authGroup.POST("/register", r.register)
@@ -27,6 +29,9 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 
 	protected.POST("/me", r.changePassword)
 	protected.GET("/me", r.me)
+	protected.POST("/me/avatar/presign", r.personalImage(r.reserve))
+	protected.POST("/me/avatar/confirm", r.personalImage(r.confirm))
+	protected.DELETE("/me/avatar", r.personalImage(r.removeImage))
 	protected.PUT("/me", r.updateMe)
 	protected.POST("/me/organization", r.switchOrganization)
 	r.managementRoutes(protected)

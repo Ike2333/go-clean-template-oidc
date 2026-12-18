@@ -104,6 +104,15 @@ services:
         aliases:
           - app.lvh.me
 
+  web:
+    profiles: [console]
+    build:
+      context: ./web
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on: [app]
+    networks: [app_network]
+
   nginx:
     container_name: nginx
     image: nginx:1.31.11-alpine

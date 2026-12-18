@@ -13,13 +13,13 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 - 修改密码：`POST /v1/me`
 - 会话安全：展示 JWT 的 `sub / jti / iat / exp` 与当前组织上下文，支持手动刷新与退出登录
 - 退出登录：撤销当前会话、清除 Cookie
-- 权限管理：查询服务端生成的 API 权限并切换 `EnableStatus`，结果通过 TanStack Query 缓存
+- 权限管理：查看服务端注册的 API 权限、接口与作用域，结果通过 TanStack Query 缓存
 - 角色管理：分页查询角色（不含权限）、按 ID 查看权限 ID 集合、创建/编辑/删除角色、切换状态；
-  在全局域中创建的角色不绑定组织
+  在全局域中创建的角色归属全局组织
 - 用户管理：分页查询用户（直接返回角色与组织摘要）、创建/编辑/删除用户、分配角色与切换状态；
   超级管理员可以在全局域中维护用户的跨组织成员关系
 - 外观：四套主题与明暗模式
-- API 状态：后端健康检查与现有接口清单
+- API 状态：控制台调用的接口清单
 
 ## 交互与错误约定
 
@@ -29,7 +29,9 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-前置条件：
+从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](http://localhost:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 镜像使用 `nginx.local.conf`，将 `/v1/` 请求转发至 Go 服务。
+
+单独启动开发服务器时需要满足以下条件。
 
 - 后端已在 `http://127.0.0.1:8080` 运行
 - Node.js 24+，推荐使用 [Bun](https://bun.sh/) 1.4+
@@ -85,25 +87,19 @@ Vite 已配置开发代理，浏览器请求保持同源，Cookie 的 `Path=/v1/
 | `/login-logs` | 登录与刷新审计日志 | `GET/DELETE /v1/login-log` |
 | `/api-status` | 控制台接入的接口清单 | 静态清单 |
 
-权限清单由后端启动时根据控制器注解生成，接口返回 `List<ApiPermissionResp>` 且不分页。
+权限清单由 Go 后端根据 REST 路由表生成，接口返回 `List<ApiPermissionResp>` 且不分页。
 前端把结果缓存在 TanStack Query 的 `['permissions']` 键下；角色详情只返回 `permissionIds`，
 对话框再从该缓存里取出权限名称渲染。角色分页响应不包含权限数据；用户分页响应直接携带
 `roles: [{ id, name, code, organizationId }]` 与 `organizations` 用于渲染绑定关系。
 
 角色没有父子继承关系，也不按权重分级：管理能力完全由 API 权限决定，后端始终做最终校验。
-角色分为组织角色（归属当前组织）与全局域角色（不绑定组织）；全局域角色的权限在任意组织上下文中生效。
+角色分为组织角色（归属当前组织）与全局域角色（归属全局组织）；全局域角色的权限在任意组织上下文中生效。
 
-被管理员禁用的 API 会由后端在认证前拦截，并返回 RFC 9457 `application/problem+json`（403）。
+### 头像与组织 Logo
 
-头像上传不经过后端转发：浏览器裁剪压缩后调用 `POST /v1/me/avatar/presign` 获取 RustFS 的
-presigned PUT URL，再直接 `PUT` 文件。PUT 成功后用 `objectKey` 调用 `POST /v1/me/avatar/confirm`，
-接着用 `GET /v1/me` 更新资料。移除头像需确认，再通过 `DELETE /v1/me/avatar` 恢复默认头像。
-在「组织信息」页面（`/organization`），具备 `organization:modify` 权限的用户可在裁剪确认后立即调用 `POST /v1/organization/{org_id}/logo`，完成 PUT 后调用对应的 `/logo/confirm`；
-移除确认后立即调用 `DELETE /v1/organization/{org_id}/logo`。组织管理页的新增/编辑弹窗仅维护组织编码、名称与上级组织，不承载 Logo 上传。
-RustFS 的媒体桶默认为 `bms`，由后端启动时自动创建并写入
-公开读策略与 CORS 规则（默认允许 HTTPS 下的 5173 开发端口和 4173 预览端口）；
-部署到其它域名时请通过 `S3_CORS_ALLOWED_ORIGINS` 配置来源。上传文件限制为 1MB，
-服务端在确认上传时通过 HeadObject 校验对象大小和类型。
+控制台将图片裁剪为 JPEG，单张最大 1 MiB。头像通过 `POST /v1/me/avatar/presign` 申请 5 分钟有效的上传凭证。具备 `organization:modify` 权限的用户可通过 `POST /v1/organization/{id}/logo` 申请 10 分钟有效的凭证。
+
+浏览器携带响应中的请求头向 `/v1/media/{key}` 发送一次 PUT 请求，再把 `objectKey` 发送至 `/v1/me/avatar/confirm` 或 `/v1/organization/{id}/logo/confirm`。服务端校验图片格式、大小、归属和权限，将图片保存在 PostgreSQL。确认后，持有图片地址的访问者可以读取图片。通过 `DELETE /v1/me/avatar` 或 `DELETE /v1/organization/{id}/logo` 移除图片。
 
 ## 目录
 

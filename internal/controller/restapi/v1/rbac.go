@@ -14,6 +14,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const _modifyOrgName = "修改组织"
+
 type managementRoute struct {
 	code, name, method, path string
 	privileged               bool
@@ -32,8 +34,11 @@ func managementCatalog() []managementRoute {
 		{"organization:query", "查询组织", http.MethodGet, "/organization/tree", false, (*V1).organizationTree},
 		{"organization:query", "查询组织", http.MethodGet, "/organization/:id", false, (*V1).getOrganization},
 		{"organization:add", "新增组织", http.MethodPost, "/organization", false, (*V1).createOrganization},
-		{"organization:modify", "修改组织", http.MethodPut, "/organization/:id", false, (*V1).updateOrganization},
-		{"organization:modify", "修改组织", http.MethodPatch, "/organization/:id/status", false, (*V1).organizationStatus},
+		{entity.OrgModify, _modifyOrgName, http.MethodPut, "/organization/:id", false, (*V1).updateOrganization},
+		{entity.OrgModify, _modifyOrgName, http.MethodPost, "/organization/:id/logo", false, (*V1).reserve},
+		{entity.OrgModify, _modifyOrgName, http.MethodPost, "/organization/:id/logo/confirm", false, (*V1).confirm},
+		{entity.OrgModify, _modifyOrgName, http.MethodDelete, "/organization/:id/logo", false, (*V1).removeImage},
+		{entity.OrgModify, _modifyOrgName, http.MethodPatch, "/organization/:id/status", false, (*V1).organizationStatus},
 		{"organization:remove", "删除组织", http.MethodDelete, "/organization", true, (*V1).deleteOrganizations},
 		{"permission:query", "查询API权限", http.MethodGet, "/permission", false, (*V1).listPermissions},
 		{"permission:query", "查询API权限", http.MethodGet, "/permission/:id", false, (*V1).getPermission},
