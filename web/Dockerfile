@@ -8,7 +8,7 @@ COPY . .
 RUN bun run --bun build
 
 FROM nginx:1.31.11-alpine
-COPY nginx.local.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=builder /build/dist /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 5173

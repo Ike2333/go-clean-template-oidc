@@ -46,12 +46,14 @@ golang服务的整洁架构模板
 - **翻译** — 文本翻译与历史记录
 - **访问管理** — RBAC, REST
 - **监控** — 登录与续期次数、请求频率、延迟和运行时指标
+- **OpenID Connect 单点登录** — Ory Hydra 接入方管理和浏览器登录
 
 ## 内容
 
 - [领域](#领域)
   - [访问管理](#访问管理)
   - [监控](#监控)
+  - [OpenID Connect 单点登录](#openid-connect-单点登录)
 - [快速开始](#快速开始)
 - [可观测性](#可观测性)
 - [工程架构](#工程架构)
@@ -142,9 +144,31 @@ Redis 有序集合记录签名到期时间加宽限期。清理任务启动时�
 
 请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis Lua 脚本更新计数，并批量读取榜单中各接口的延迟分布。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
 
-## Quick start
+### OpenID Connect 单点登录
 
-### Local development
+Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只有平台处理登录密码。下列应用接口仅通过 REST 提供。
+
+| 调用方或权限 | REST |
+|---|---|
+| `oidc-client:query` | `GET /v1/oidc-client?pageToken=...`, `GET /v1/oidc-client/{clientId}` |
+| `oidc-client:add` | `POST /v1/oidc-client` |
+| `oidc-client:modify` | `PUT /v1/oidc-client/{clientId}` |
+| `oidc-client:remove` | `DELETE /v1/oidc-client/{clientId}` |
+| 匿名访问 | `POST /v1/auth/oidc/anonymous`, `POST /v1/auth/oidc/logout` |
+| 已登录 | `POST /v1/me/oidc/login`, `POST /v1/me/oidc/consent`, `POST /v1/me/oidc/logout` |
+| Hydra 公开接口 | `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /oauth2/auth`, `POST /oauth2/token`, `GET /userinfo`, `GET /oauth2/sessions/logout` |
+
+管理接入方需要全局权限。创建时传入 `clientId`、`redirectUris` 和 `clientSecret`，更新时省略密钥可保留原值。只有创建和轮换时会返回新密钥。密码登录可携带 `loginChallenge` 将认证绑定到本次请求。常规登录复用平台会话。接入方可以通过 `prompt=login` 或 `max_age=0` 要求重新验证身份。
+
+联调请使用完整容器栈，在独立浏览器配置中使用开发 CA。仓库中的开发私钥已公开，请勿将该 CA 加入全系统信任或用于生产环境。
+
+1. 在全局组织打开 [OIDC 接入方](https://127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` 并复制生成的密钥。
+2. 在 [RustFS 控制台](https://127.0.0.1.nip.io:9001) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
+3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 将接入方信息保存在独立的 PostgreSQL 数据卷中。退出平台不会结束已有的 RustFS 会话。
+
+## 快速开始
+
+### 本地开发
 
 ```sh
 # PostgreSQL, Redis and RustFS
@@ -153,20 +177,20 @@ make compose-up
 make run
 ```
 
-### Integration tests (can be run in CI)
+### 集成测试（可在 CI 中运行）
 
 ```sh
 # DB, app + migrations, integration tests
 make compose-up-integration-test
 ```
 
-### Full docker stack with reverse proxy
+### 包含反向代理的完整 Docker 环境
 
 ```sh
 make compose-up-all 
 ```
 
-- [管理控制台](http://localhost:5173) 使用同源 `/v1` 请求。使用 `admin` 和应用日志中的临时密码登录后修改密码。
+- [管理控制台](https://127.0.0.1.nip.io:5173) 使用同源 `/v1` 请求。使用 `admin` 和应用日志中的临时密码登录后修改密码。
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -176,7 +200,7 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- RustFS 对象存储位于 `http://127.0.0.1:9000`
+- [RustFS 控制台](https://127.0.0.1.nip.io:9001) 和 S3 服务 `https://localhost:9000`
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
@@ -223,12 +247,20 @@ make compose-up-all
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代位图的容量。按默认配置，每代完整位图约需 172 MiB。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 达到上限后继续写入最后一代。 |
-| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Go 服务访问的 S3 地址。Compose 内使用 `http://rustfs:9000`。 |
-| `S3_PRESIGN_ENDPOINT` | 空 | 浏览器访问的签名和公开读取地址，默认使用服务端地址。Compose 中默认使用 `http://127.0.0.1:9000`。 |
+| `DEV_TLS_DIR` | `./certs` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
+| `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
+| `HYDRA_ISSUER` | `https://127.0.0.1.nip.io:5173` | 对外 HTTPS 源地址，结尾不带斜杠。 |
+| `HYDRA_DB_PASSWORD` | `hydra-dev-only` | 开发环境的 PostgreSQL 密码，请替换成适合放入 URL 的随机值。 |
+| `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | 部署前请替换为持久保管的随机密钥。 |
+| `OIDC_REMEMBER_FOR` | `8h` | Hydra 登录及记住授权的时长。 |
+| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 将启用的全局角色映射到分组，例如 `role_admin=consoleAdmin;viewer=readonly`。 |
+| `OIDC_DEFAULT_GROUPS` | 空 | 其他用户的默认分组。设为 `readonly` 时也会覆盖自行注册的账号。 |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Go 服务访问的 S3 地址。完整 HTTPS 环境使用 `https://rustfs:9000`。 |
+| `S3_PRESIGN_ENDPOINT` | 空 | 浏览器访问的签名和公开读取地址，默认使用服务端地址。完整 HTTPS 环境默认使用 `https://localhost:9000`。 |
 | `S3_REGION` | `us-east-1` | 签名区域。 |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | 本地 RustFS 凭据，部署前请更换。 |
 | `S3_BUCKET` | `bms` | 使用专用存储桶。启动时会创建缺失的桶，并设置公开读取策略和 CORS 规则。 |
-| `S3_CORS_ALLOWED_ORIGINS` | `localhost`、`127.0.0.1` 的 HTTP/HTTPS 5173 端口 | 以逗号分隔的控制台来源。 |
+| `S3_CORS_ALLOWED_ORIGINS` | `localhost`、`127.0.0.1` 的 HTTP/HTTPS 5173 端口 | 还包括 `https://127.0.0.1.nip.io:5173`。 |
 | `S3_AVATAR_PRESIGN_TTL` / `S3_LOGO_PRESIGN_TTL` | `5m` / `10m` | 头像与组织标志签名有效期。 |
 | `S3_UPLOAD_CLEANUP_GRACE` | `1m` | 签名到期后额外等待确认的时间。 |
 | `S3_MAX_UPLOAD_SIZE` | `1048576` | 单次上传的字节数上限。 |
@@ -364,6 +396,8 @@ apiV2Group := app.Group("/v2")
 是webapi业务逻辑使用的抽象.
 例如，它可能是业务逻辑通过 REST API 访问的另一个微服务。
 包名称根据业务的实际用途进行命名
+
+`internal/repo/webapi/hydra` 适配 Hydra 私有接口。`internal/usecase/oidc` 校验请求并构建身份声明。
 
 ### `pkg/tracing`
 

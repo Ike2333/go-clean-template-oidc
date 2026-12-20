@@ -101,7 +101,7 @@ func (r *V1) login(ctx *gin.Context) {
 		return
 	}
 
-	token, err := r.u.Login(ctx.Request.Context(), &entity.Login{Username: body.Username, Email: body.Email, Password: body.Password, Client: clientInfo(ctx)})
+	token, err := r.u.Login(ctx.Request.Context(), &entity.Login{LoginChallenge: body.LoginChallenge, Username: body.Username, Email: body.Email, Password: body.Password, Client: clientInfo(ctx)})
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - login")
 
@@ -245,6 +245,7 @@ func (r *V1) logout(ctx *gin.Context) {
 		return
 	}
 
+	r.endOIDC(ctx)
 	setRefresh(ctx, "", -1)
 	ctx.Status(http.StatusNoContent)
 }
@@ -313,6 +314,7 @@ func (r *V1) changePassword(ctx *gin.Context) {
 		return
 	}
 
+	r.endOIDC(ctx)
 	setRefresh(ctx, "", -1)
 	ctx.Status(http.StatusNoContent)
 }

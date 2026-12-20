@@ -9,14 +9,16 @@ import (
 )
 
 // NewRoutes -.
-func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, mediaBase string, l logger.Interface) *V1 {
-	r := &V1{mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
+func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, lifetime int, mediaBase string, l logger.Interface) *V1 {
+	r := &V1{oidc: oidc, oidcLifetime: lifetime, mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
 
 	// Public routes
 	apiV1Group.GET("/media/:key", r.image)
 
 	authGroup := apiV1Group.Group("/auth")
 	{
+		authGroup.POST("/oidc/anonymous", r.oidcAnonymous)
+		authGroup.POST("/oidc/logout", r.oidcPublicLogout)
 		authGroup.POST("/register", r.register)
 		authGroup.POST("/login", r.login)
 		authGroup.GET("/username-available", r.usernameAvailable)
@@ -27,6 +29,9 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 	// Protected routes
 	protected := apiV1Group.Group("", middleware.Auth(u.Authenticate))
 
+	protected.POST("/me/oidc/login", r.oidcLogin)
+	protected.POST("/me/oidc/consent", r.oidcConsent)
+	protected.POST("/me/oidc/logout", r.oidcLogout)
 	protected.POST("/me", r.changePassword)
 	protected.GET("/me", r.me)
 	protected.POST("/me/avatar/presign", r.personalImage(r.reserve))

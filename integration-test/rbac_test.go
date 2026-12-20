@@ -18,6 +18,7 @@ func TestUnassignedAccount(t *testing.T) {
 		{path: "/permission", status: http.StatusForbidden},
 		{path: "/login-log", status: http.StatusForbidden},
 		{path: "/monitor/overview", status: http.StatusForbidden},
+		{path: "/oidc-client", status: http.StatusForbidden},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			resp, err := doAuthenticatedRequest(t.Context(), http.MethodGet, basePathV1+tc.path, http.NoBody, token)

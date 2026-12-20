@@ -3,6 +3,7 @@ package entity
 import "errors"
 
 var (
+	ErrOIDCUnavailable    = errors.New("identity provider unavailable")
 	ErrDisabled           = errors.New("account disabled")
 	ErrInvalidInput       = errors.New("invalid input")
 	ErrForbidden          = errors.New("access denied")

@@ -67,3 +67,16 @@ type (
 		Delete(ctx context.Context, userID int64, taskID string) error
 	}
 )
+
+// OIDC handles relying parties and browser interactions.
+type OIDC interface {
+	Clients(ctx context.Context, token string) (*entity.OIDCPage, error)
+	Client(ctx context.Context, id string) (*entity.OIDCClient, error)
+	SaveClient(ctx context.Context, client *entity.OIDCClient, create bool) (*entity.OIDCClient, error)
+	DeleteClient(ctx context.Context, id string) error
+	Interact(ctx context.Context, input *entity.Interaction) (*entity.InteractionResult, error)
+	EndSession(ctx context.Context, session string) error
+}
+
+// RevokeSessions invalidates external sessions after a committed credential or account change.
+type RevokeSessions func(ctx context.Context, id int64)

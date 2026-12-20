@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -21,9 +22,11 @@ import (
 	persistTranslationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 	persistUserRepo "github.com/evrone/go-clean-template/internal/repo/persistent/user"
 	"github.com/evrone/go-clean-template/internal/repo/webapi"
+	"github.com/evrone/go-clean-template/internal/repo/webapi/hydra"
 	"github.com/evrone/go-clean-template/internal/repo/webapi/media"
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/internal/usecase/monitor"
+	"github.com/evrone/go-clean-template/internal/usecase/oidc"
 	"github.com/evrone/go-clean-template/internal/usecase/rbac"
 	"github.com/evrone/go-clean-template/internal/usecase/task"
 	"github.com/evrone/go-clean-template/internal/usecase/translation"
@@ -40,6 +43,7 @@ import (
 )
 
 type useCases struct {
+	oidc        usecase.OIDC
 	monitor     usecase.Monitor
 	rbac        usecase.RBAC
 	translation usecase.Translation
@@ -57,7 +61,13 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 	taskRepo := store.Tasks(persistTaskRepo.New(pg))
 	userRepo := store.Users(persistUserRepo.New(pg))
 
-	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions(), initMedia(ctx, &cfg.Media, store, l))
+	provider := hydra.New(cfg.OIDC.Admin)
+	revoke := func(ctx context.Context, id int64) {
+		if err := provider.Revoke(ctx, "", strconv.FormatInt(id, 10)); err != nil {
+			l.Warn("OIDC session revocation: %v", err)
+		}
+	}
+	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions(), initMedia(ctx, &cfg.Media, store, l), revoke)
 	initialize(ctx, rb, l)
 
 	if err := store.WarmUsernames(ctx, userRepo); err != nil {
@@ -65,9 +75,10 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 	}
 
 	return useCases{
+		oidc:        oidc.New(provider, userRepo, jwtManager, &oidc.Options{Issuer: cfg.OIDC.Issuer, CookieKey: cfg.JWT.Secret, Remember: cfg.OIDC.Remember, Mappings: cfg.OIDC.Mappings, Defaults: cfg.OIDC.Defaults}),
 		monitor:     monitor.New(store.Monitor(monitorRepo.New(pg))),
 		rbac:        rb,
-		user:        user.New(userRepo, jwtManager),
+		user:        user.New(userRepo, jwtManager, revoke),
 		task:        task.New(taskRepo),
 		translation: translation.New(translationRepo, webapi.New(cfg.TranslationProxy)),
 	}
@@ -87,7 +98,7 @@ func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, uc.oidc, l)
 
 	return servers{
 		grpc: grpcServer,

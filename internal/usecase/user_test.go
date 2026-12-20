@@ -24,7 +24,7 @@ func newUserUseCase(t *testing.T) (usecase.User, *MockUserRepo) {
 
 	repo := NewMockUserRepo(ctrl)
 	jwtManager := jwt.New("test-secret", time.Hour)
-	useCase := user.New(repo, jwtManager)
+	useCase := user.New(repo, jwtManager, nil)
 
 	return useCase, repo
 }

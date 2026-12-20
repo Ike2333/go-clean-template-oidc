@@ -46,12 +46,14 @@ The service exposes the following domains.
 - **Translation** — text translation with history tracking
 - **Access management** — RBAC, REST
 - **Monitoring** — authentication activity, request rates, latency and runtime statistics
+- **OpenID Connect** — Ory Hydra client management and browser sign-in
 
 ## Content
 
 - [Domains](#domains)
   - [Access management](#access-management)
   - [Monitoring](#monitoring)
+  - [OpenID Connect](#openid-connect)
 - [Quick start](#quick-start)
 - [Observability](#observability)
 - [Project structure](#project-structure)
@@ -142,6 +144,28 @@ Each successful REST login or refresh counts as one visit. Redis holds 48 hours 
 
 Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis Lua scripts update the counts and read all ranked latency distributions in batches. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
 
+### OpenID Connect
+
+Hydra handles the authorization code flow with `client_secret_post`. Only the platform handles passwords. All application endpoints below are REST-only.
+
+| Caller or permission | REST |
+|---|---|
+| `oidc-client:query` | `GET /v1/oidc-client?pageToken=...`, `GET /v1/oidc-client/{clientId}` |
+| `oidc-client:add` | `POST /v1/oidc-client` |
+| `oidc-client:modify` | `PUT /v1/oidc-client/{clientId}` |
+| `oidc-client:remove` | `DELETE /v1/oidc-client/{clientId}` |
+| Anonymous | `POST /v1/auth/oidc/anonymous`, `POST /v1/auth/oidc/logout` |
+| Signed in | `POST /v1/me/oidc/login`, `POST /v1/me/oidc/consent`, `POST /v1/me/oidc/logout` |
+| Hydra public API | `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /oauth2/auth`, `POST /oauth2/token`, `GET /userinfo`, `GET /oauth2/sessions/logout` |
+
+Client management requires global permissions. Provide `clientId`, `redirectUris` and `clientSecret` on creation. Omit the secret on update to preserve it. Only creation and rotation return the new secret. Password login accepts `loginChallenge` to bind authentication to one request. Normal requests reuse platform sessions. Clients can require fresh credentials with `prompt=login` or `max_age=0`.
+
+Run the full stack. Use a separate browser profile with the development CA. The repository key is public. Never trust this CA system-wide or use it in production.
+
+1. In the global organization, open [OIDC clients](https://127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` and copy the generated secret.
+2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
+3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in a separate PostgreSQL volume. A platform logout does not end an existing RustFS session.
+
 ## Quick start
 
 ### Local development
@@ -166,7 +190,7 @@ make compose-up-integration-test
 make compose-up-all 
 ```
 
-- [Administration console](http://localhost:5173) with same-origin `/v1` requests. Sign in as `admin` with the temporary password from the app logs and change it.
+- [Administration console](https://127.0.0.1.nip.io:5173) with same-origin `/v1` requests. Sign in as `admin` with the temporary password from the app logs and change it.
 - REST API:
   - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
   - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
@@ -176,7 +200,7 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- RustFS object storage at `http://127.0.0.1:9000`
+- [RustFS console](https://127.0.0.1.nip.io:9001) and S3 at `https://localhost:9000`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
@@ -227,12 +251,20 @@ On startup the service streams usernames from PostgreSQL into a Redis Bloom filt
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Capacity per bitmap. Allow about 172 MiB per full-size generation with the defaults. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | At this limit, new names keep using the last generation. |
-| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go. Compose uses `http://rustfs:9000` internally. |
-| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `http://127.0.0.1:9000` in Compose. |
+| `DEV_TLS_DIR` | `./certs` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
+| `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
+| `HYDRA_ISSUER` | `https://127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |
+| `HYDRA_DB_PASSWORD` | `hydra-dev-only` | Development PostgreSQL password. Use a random URL-safe value. |
+| `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | Replace with a stable random secret before deployment. |
+| `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |
+| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
+| `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go. The HTTPS stack uses `https://rustfs:9000`. |
+| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `https://localhost:9000` in the HTTPS stack. |
 | `S3_REGION` | `us-east-1` | Signing region. |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |
 | `S3_BUCKET` | `bms` | Use a dedicated bucket. Startup creates it if missing and sets its public read policy and CORS rules. |
-| `S3_CORS_ALLOWED_ORIGINS` | HTTP/HTTPS on `localhost` and `127.0.0.1` port 5173 | Comma-separated console origins. |
+| `S3_CORS_ALLOWED_ORIGINS` | HTTP/HTTPS on `localhost` and `127.0.0.1` port 5173 | Also includes `https://127.0.0.1.nip.io:5173`. |
 | `S3_AVATAR_PRESIGN_TTL` / `S3_LOGO_PRESIGN_TTL` | `5m` / `10m` | Signature lifetime for avatars and logos. |
 | `S3_UPLOAD_CLEANUP_GRACE` | `1m` | Extra time for confirmation after signature expiry. |
 | `S3_MAX_UPLOAD_SIZE` | `1048576` | Maximum bytes per upload. |
@@ -374,6 +406,8 @@ A repository is an abstract storage (database) that business logic works with.
 It is an abstract web API that business logic works with.
 For example, it could be another microservice that business logic accesses via the REST API.
 The package name changes depending on the purpose.
+
+`internal/repo/webapi/hydra` adapts the private Hydra API. `internal/usecase/oidc` checks challenges and builds identity claims.
 
 ### `pkg/tracing`
 

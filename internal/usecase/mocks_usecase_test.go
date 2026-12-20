@@ -670,3 +670,115 @@ func (mr *MockTaskMockRecorder) Update(ctx, userID, taskID, title, description a
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockTask)(nil).Update), ctx, userID, taskID, title, description)
 }
+
+// MockOIDC is a mock of OIDC interface.
+type MockOIDC struct {
+	ctrl     *gomock.Controller
+	recorder *MockOIDCMockRecorder
+	isgomock struct{}
+}
+
+// MockOIDCMockRecorder is the mock recorder for MockOIDC.
+type MockOIDCMockRecorder struct {
+	mock *MockOIDC
+}
+
+// NewMockOIDC creates a new mock instance.
+func NewMockOIDC(ctrl *gomock.Controller) *MockOIDC {
+	mock := &MockOIDC{ctrl: ctrl}
+	mock.recorder = &MockOIDCMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockOIDC) EXPECT() *MockOIDCMockRecorder {
+	return m.recorder
+}
+
+// Client mocks base method.
+func (m *MockOIDC) Client(ctx context.Context, id string) (*entity.OIDCClient, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Client", ctx, id)
+	ret0, _ := ret[0].(*entity.OIDCClient)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Client indicates an expected call of Client.
+func (mr *MockOIDCMockRecorder) Client(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Client", reflect.TypeOf((*MockOIDC)(nil).Client), ctx, id)
+}
+
+// Clients mocks base method.
+func (m *MockOIDC) Clients(ctx context.Context, token string) (*entity.OIDCPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Clients", ctx, token)
+	ret0, _ := ret[0].(*entity.OIDCPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Clients indicates an expected call of Clients.
+func (mr *MockOIDCMockRecorder) Clients(ctx, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Clients", reflect.TypeOf((*MockOIDC)(nil).Clients), ctx, token)
+}
+
+// DeleteClient mocks base method.
+func (m *MockOIDC) DeleteClient(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteClient", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteClient indicates an expected call of DeleteClient.
+func (mr *MockOIDCMockRecorder) DeleteClient(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteClient", reflect.TypeOf((*MockOIDC)(nil).DeleteClient), ctx, id)
+}
+
+// EndSession mocks base method.
+func (m *MockOIDC) EndSession(ctx context.Context, session string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EndSession", ctx, session)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// EndSession indicates an expected call of EndSession.
+func (mr *MockOIDCMockRecorder) EndSession(ctx, session any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EndSession", reflect.TypeOf((*MockOIDC)(nil).EndSession), ctx, session)
+}
+
+// Interact mocks base method.
+func (m *MockOIDC) Interact(ctx context.Context, input *entity.Interaction) (*entity.InteractionResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Interact", ctx, input)
+	ret0, _ := ret[0].(*entity.InteractionResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Interact indicates an expected call of Interact.
+func (mr *MockOIDCMockRecorder) Interact(ctx, input any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Interact", reflect.TypeOf((*MockOIDC)(nil).Interact), ctx, input)
+}
+
+// SaveClient mocks base method.
+func (m *MockOIDC) SaveClient(ctx context.Context, client *entity.OIDCClient, create bool) (*entity.OIDCClient, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveClient", ctx, client, create)
+	ret0, _ := ret[0].(*entity.OIDCClient)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SaveClient indicates an expected call of SaveClient.
+func (mr *MockOIDCMockRecorder) SaveClient(ctx, client, create any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveClient", reflect.TypeOf((*MockOIDC)(nil).SaveClient), ctx, client, create)
+}

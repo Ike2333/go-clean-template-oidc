@@ -13,6 +13,7 @@ import (
 type (
 	// Config -.
 	Config struct {
+		OIDC             OIDC
 		Media            Media
 		Bloom            Bloom
 		Redis            redis
@@ -26,6 +27,14 @@ type (
 		Metrics          metrics
 		Swagger          swagger
 		Tracing          tracing
+	}
+
+	OIDC struct {
+		Admin    string            `env:"HYDRA_ADMIN_URL" envDefault:"http://127.0.0.1:4445"`
+		Issuer   string            `env:"HYDRA_ISSUER" envDefault:"https://127.0.0.1.nip.io:5173"`
+		Remember time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
+		Mappings map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
+		Defaults []string          `env:"OIDC_DEFAULT_GROUPS"`
 	}
 
 	// App -.
@@ -52,7 +61,7 @@ type (
 		AccessKey       string        `env:"S3_ACCESS_KEY" envDefault:"admin"`
 		SecretKey       string        `env:"S3_SECRET_KEY" envDefault:"password"`
 		Bucket          string        `env:"S3_BUCKET" envDefault:"bms"`
-		Origins         []string      `env:"S3_CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173"`
+		Origins         []string      `env:"S3_CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://127.0.0.1.nip.io:5173"`
 		AvatarTTL       time.Duration `env:"S3_AVATAR_PRESIGN_TTL" envDefault:"5m"`
 		LogoTTL         time.Duration `env:"S3_LOGO_PRESIGN_TTL" envDefault:"10m"`
 		Grace           time.Duration `env:"S3_UPLOAD_CLEANUP_GRACE" envDefault:"1m"`
@@ -111,6 +120,10 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("config error: %w", err)
 	}
 
+	if !cfg.OIDC.valid() {
+		return nil, fmt.Errorf("OIDC configuration: %w", os.ErrInvalid)
+	}
+
 	if cfg.Redis.TTL <= 0 {
 		return nil, fmt.Errorf("REDIS_CACHE_TTL: %w", os.ErrInvalid)
 	}
@@ -160,4 +173,18 @@ func validEndpoint(endpoint string) bool {
 	parsed, err := url.Parse(endpoint)
 
 	return err == nil && parsed.Host != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.User == nil && parsed.RawQuery == "" && parsed.Fragment == ""
+}
+
+func (o *OIDC) valid() bool {
+	if !strings.HasPrefix(o.Issuer, "https://") || strings.HasSuffix(o.Issuer, "/") || !validEndpoint(o.Issuer) || !validEndpoint(o.Admin) || o.Remember < time.Second {
+		return false
+	}
+
+	for role, group := range o.Mappings {
+		if strings.TrimSpace(role) == "" || strings.TrimSpace(group) == "" {
+			return false
+		}
+	}
+
+	return true
 }

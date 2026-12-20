@@ -32,7 +32,7 @@ func TestInitialize(t *testing.T) {
 				return h != ""
 			}), []string{"user:query"}).Return(tc.temporary, nil)
 
-			password, err := rbac.New(db, []entity.Permission{{Code: "user:query"}}, nil).Initialize(t.Context())
+			password, err := rbac.New(db, []entity.Permission{{Code: "user:query"}}, nil, nil).Initialize(t.Context())
 			if err != nil || (password != "") != tc.temporary {
 				t.Fatalf("Initialize(%s) = temporary %t, %v, want %t, nil", tc.name, password != "", err, tc.temporary)
 			}
@@ -75,7 +75,7 @@ func TestAuthorize(t *testing.T) {
 			}
 			db.EXPECT().Account(gomock.Any(), _testUserID).Return(&entity.Account{ID: _testUserID, Status: entity.Enabled, RoleIDs: tc.roles}, nil)
 			db.EXPECT().Directory(gomock.Any()).Return(directory, nil)
-			uc := rbac.New(db, []entity.Permission{{Code: entity.OrgQuery}, {Code: entity.OrgRemove, Scope: entity.PrivilegedScope}}, nil)
+			uc := rbac.New(db, []entity.Permission{{Code: entity.OrgQuery}, {Code: entity.OrgRemove, Scope: entity.PrivilegedScope}}, nil, nil)
 
 			_, err := uc.Authorize(t.Context(), entity.Actor{ID: _testUserID, OrganizationID: tc.org, Permission: tc.permission})
 			if !errors.Is(err, tc.want) {
@@ -91,7 +91,7 @@ func TestCleanMedia(t *testing.T) {
 	db := NewMockRBACRepo(ctrl)
 	q := NewMockMediaQueue(ctrl)
 	storage := NewMockMediaStorage(ctrl)
-	uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage})
+	uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage}, nil)
 	kept := entity.MediaObject{Scene: entity.Avatar, TargetID: 1}
 	kept.Key = kept.NewKey(1)
 	orphan := entity.MediaObject{Scene: entity.Logo, TargetID: 2}
@@ -126,7 +126,7 @@ func TestConfirmMedia(t *testing.T) {
 			db := NewMockRBACRepo(ctrl)
 			q := NewMockMediaQueue(ctrl)
 			storage := NewMockMediaStorage(ctrl)
-			uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage})
+			uc := rbac.New(db, nil, &rbac.Media{Queue: q, Storage: storage}, nil)
 			actor := entity.Actor{ID: 1, Personal: true}
 			obj := entity.MediaObject{Scene: entity.Avatar, TargetID: 1}
 			obj.Key = obj.NewKey(1)

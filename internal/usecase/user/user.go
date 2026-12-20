@@ -22,15 +22,16 @@ import (
 
 // UseCase -.
 type UseCase struct {
-	repo repo.UserRepo
-	jwt  *jwt.Manager
+	revoke usecase.RevokeSessions
+	repo   repo.UserRepo
+	jwt    *jwt.Manager
 }
 
 // New returns a User usecase instrumented with OpenTelemetry tracing spans.
-func New(r repo.UserRepo, j *jwt.Manager) usecase.User {
+func New(r repo.UserRepo, j *jwt.Manager, revoke usecase.RevokeSessions) usecase.User {
 	return newTraced(&UseCase{
 		repo: r,
-		jwt:  j,
+		jwt:  j, revoke: revoke,
 	})
 }
 
@@ -131,7 +132,7 @@ func (uc *UseCase) Login(ctx context.Context, login *entity.Login) (entity.Token
 		return entity.Tokens{}, fmt.Errorf("UserUseCase - Login - StartSession: %w", err)
 	}
 
-	return uc.issue(raw, &g)
+	return uc.issue(raw, &g, login.LoginChallenge)
 }
 
 func (uc *UseCase) Refresh(ctx context.Context, token string, client entity.Client) (entity.Tokens, error) {
@@ -146,11 +147,11 @@ func (uc *UseCase) Refresh(ctx context.Context, token string, client entity.Clie
 		return entity.Tokens{}, fmt.Errorf("UserUseCase - Refresh - RotateSession: %w", err)
 	}
 
-	return uc.issue(raw, &g)
+	return uc.issue(raw, &g, "")
 }
 
-func (uc *UseCase) issue(raw string, g *entity.Grant) (entity.Tokens, error) {
-	access, err := uc.jwt.Issue(strconv.FormatInt(g.UserID, 10), g.ID)
+func (uc *UseCase) issue(raw string, g *entity.Grant, challenge string) (entity.Tokens, error) {
+	access, err := uc.jwt.IssueFor(strconv.FormatInt(g.UserID, 10), g.ID, challenge)
 	if err != nil {
 		return entity.Tokens{}, fmt.Errorf("UserUseCase - issue - jwt: %w", err)
 	}
@@ -221,5 +222,13 @@ func (uc *UseCase) ChangePassword(ctx context.Context, id int64, oldPassword, ne
 		return fmt.Errorf("UserUseCase - ChangePassword - bcrypt: %w", err)
 	}
 
-	return uc.repo.ChangePassword(ctx, id, user.PasswordHash, string(hash))
+	if err := uc.repo.ChangePassword(ctx, id, user.PasswordHash, string(hash)); err != nil {
+		return err
+	}
+
+	if uc.revoke != nil {
+		uc.revoke(ctx, id)
+	}
+
+	return nil
 }

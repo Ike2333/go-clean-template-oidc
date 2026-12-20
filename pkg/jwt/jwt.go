@@ -1,6 +1,8 @@
 package jwt
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -33,7 +35,28 @@ func (m *Manager) GenerateToken(userID string) (string, error) {
 }
 func (m *Manager) Lifetime() time.Duration { return m.duration }
 func (m *Manager) Issue(userID, id string) (string, error) {
-	token := jwtlib.NewWithClaims(jwtlib.SigningMethodHS256, jwtlib.RegisteredClaims{
+	return m.IssueFor(userID, id, "")
+}
+
+type accessClaims struct {
+	jwtlib.RegisteredClaims
+	Proof string `json:"login_proof,omitempty"`
+}
+
+func challengeDigest(challenge string) string {
+	if challenge == "" {
+		return ""
+	}
+
+	hash := sha256.Sum256([]byte(challenge))
+
+	return hex.EncodeToString(hash[:])
+}
+
+// IssueFor binds a fresh password authentication to a single browser challenge.
+func (m *Manager) IssueFor(userID, id, challenge string) (string, error) {
+	token := jwtlib.NewWithClaims(jwtlib.SigningMethodHS256, accessClaims{
+		Proof:     challengeDigest(challenge),
 		Subject:   userID,
 		ID:        id,
 		IssuedAt:  jwtlib.NewNumericDate(time.Now()),
@@ -55,8 +78,8 @@ func (m *Manager) ParseToken(tokenString string) (string, error) {
 	return claims.Subject, err
 }
 
-func (m *Manager) claims(raw string) (jwtlib.RegisteredClaims, error) {
-	var claims jwtlib.RegisteredClaims
+func (m *Manager) claims(raw string) (accessClaims, error) {
+	var claims accessClaims
 
 	_, err := jwtlib.ParseWithClaims(raw, &claims, func(token *jwtlib.Token) (any, error) {
 		if token.Method != jwtlib.SigningMethodHS256 {
@@ -66,7 +89,7 @@ func (m *Manager) claims(raw string) (jwtlib.RegisteredClaims, error) {
 		return []byte(m.secret), nil
 	}, jwtlib.WithExpirationRequired())
 	if err != nil {
-		return jwtlib.RegisteredClaims{}, fmt.Errorf("jwt - claims: %w", err)
+		return accessClaims{}, fmt.Errorf("jwt - claims: %w", err)
 	}
 
 	return claims, nil
@@ -90,4 +113,10 @@ func (m *Manager) Session(raw string) (userID int64, sessionID string, parseErr 
 	}
 
 	return id, claims.ID, nil
+}
+
+func (m *Manager) AuthenticatedFor(raw, subject, challenge string) bool {
+	claims, err := m.claims(raw)
+
+	return err == nil && claims.Subject == subject && challenge != "" && claims.Proof == challengeDigest(challenge)
 }

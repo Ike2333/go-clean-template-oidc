@@ -15,6 +15,7 @@ type User struct {
 
 type Login struct {
 	Username, Email string
+	LoginChallenge  string `json:"-"`
 	Password        string `json:"-"`
 	Client          Client
 }

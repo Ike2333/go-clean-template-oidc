@@ -29,7 +29,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](http://localhost:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 镜像使用 `nginx.local.conf`，将 `/v1/` 请求转发至 Go 服务。
+从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 镜像使用 `nginx.conf`，将 `/v1/` 请求转发至 Go 服务，将 OIDC 公开协议端点转发至 Hydra。参见[单点登录配置](../README_CN.md#openid-connect-单点登录)。
 
 单独启动开发服务器时需要满足以下条件。
 

@@ -1036,3 +1036,130 @@ func (mr *MockTaskRepoMockRecorder) Update(ctx, task any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockTaskRepo)(nil).Update), ctx, task)
 }
+
+// MockHydra is a mock of Hydra interface.
+type MockHydra struct {
+	ctrl     *gomock.Controller
+	recorder *MockHydraMockRecorder
+	isgomock struct{}
+}
+
+// MockHydraMockRecorder is the mock recorder for MockHydra.
+type MockHydraMockRecorder struct {
+	mock *MockHydra
+}
+
+// NewMockHydra creates a new mock instance.
+func NewMockHydra(ctrl *gomock.Controller) *MockHydra {
+	mock := &MockHydra{ctrl: ctrl}
+	mock.recorder = &MockHydraMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockHydra) EXPECT() *MockHydraMockRecorder {
+	return m.recorder
+}
+
+// Authorization mocks base method.
+func (m *MockHydra) Authorization(ctx context.Context, stage, challenge string) (*entity.Authorization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Authorization", ctx, stage, challenge)
+	ret0, _ := ret[0].(*entity.Authorization)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Authorization indicates an expected call of Authorization.
+func (mr *MockHydraMockRecorder) Authorization(ctx, stage, challenge any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authorization", reflect.TypeOf((*MockHydra)(nil).Authorization), ctx, stage, challenge)
+}
+
+// Client mocks base method.
+func (m *MockHydra) Client(ctx context.Context, id string) (*entity.OIDCClient, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Client", ctx, id)
+	ret0, _ := ret[0].(*entity.OIDCClient)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Client indicates an expected call of Client.
+func (mr *MockHydraMockRecorder) Client(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Client", reflect.TypeOf((*MockHydra)(nil).Client), ctx, id)
+}
+
+// Clients mocks base method.
+func (m *MockHydra) Clients(ctx context.Context, token string) (*entity.OIDCPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Clients", ctx, token)
+	ret0, _ := ret[0].(*entity.OIDCPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Clients indicates an expected call of Clients.
+func (mr *MockHydraMockRecorder) Clients(ctx, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Clients", reflect.TypeOf((*MockHydra)(nil).Clients), ctx, token)
+}
+
+// Decide mocks base method.
+func (m *MockHydra) Decide(ctx context.Context, decision *entity.Decision) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Decide", ctx, decision)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Decide indicates an expected call of Decide.
+func (mr *MockHydraMockRecorder) Decide(ctx, decision any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Decide", reflect.TypeOf((*MockHydra)(nil).Decide), ctx, decision)
+}
+
+// DeleteClient mocks base method.
+func (m *MockHydra) DeleteClient(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteClient", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteClient indicates an expected call of DeleteClient.
+func (mr *MockHydraMockRecorder) DeleteClient(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteClient", reflect.TypeOf((*MockHydra)(nil).DeleteClient), ctx, id)
+}
+
+// Revoke mocks base method.
+func (m *MockHydra) Revoke(ctx context.Context, sid, subject string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Revoke", ctx, sid, subject)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Revoke indicates an expected call of Revoke.
+func (mr *MockHydraMockRecorder) Revoke(ctx, sid, subject any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Revoke", reflect.TypeOf((*MockHydra)(nil).Revoke), ctx, sid, subject)
+}
+
+// SaveClient mocks base method.
+func (m *MockHydra) SaveClient(ctx context.Context, client *entity.OIDCClient, create bool) (*entity.OIDCClient, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveClient", ctx, client, create)
+	ret0, _ := ret[0].(*entity.OIDCClient)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SaveClient indicates an expected call of SaveClient.
+func (mr *MockHydraMockRecorder) SaveClient(ctx, client, create any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveClient", reflect.TypeOf((*MockHydra)(nil).SaveClient), ctx, client, create)
+}

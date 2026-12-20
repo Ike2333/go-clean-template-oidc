@@ -7,9 +7,10 @@ type Register struct {
 } // @name v1.Register
 
 type Login struct {
-	Username string `json:"username" validate:"required_without=Email,max=64"`
-	Email    string `json:"email" validate:"required_without=Username,omitempty,email"`
-	Password string `json:"password" validate:"required,max=72"`
+	LoginChallenge string `json:"loginChallenge" validate:"omitempty,max=16384"`
+	Username       string `json:"username" validate:"required_without=Email,max=64"`
+	Email          string `json:"email" validate:"required_without=Username,omitempty,email"`
+	Password       string `json:"password" validate:"required,max=72"`
 } // @name v1.Login
 
 type Username struct {

@@ -128,6 +128,44 @@ definitions:
     required:
     - ids
     type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCClient:
+    properties:
+      clientId:
+        maxLength: 254
+        type: string
+      clientSecret:
+        maxLength: 72
+        type: string
+      redirectUris:
+        items:
+          type: string
+        maxItems: 100
+        minItems: 1
+        type: array
+    required:
+    - clientId
+    - redirectUris
+    type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction:
+    properties:
+      allow:
+        type: boolean
+      challenge:
+        maxLength: 16384
+        type: string
+      password:
+        maxLength: 72
+        type: string
+      remember:
+        type: boolean
+      stage:
+        enum:
+        - LOGIN
+        - CONSENT
+        type: string
+    required:
+    - challenge
+    type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Organization:
     properties:
       code:
@@ -330,6 +368,17 @@ definitions:
       updatedAt:
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.SavedClient:
+    properties:
+      clientId:
+        type: string
+      clientSecret:
+        type: string
+      redirectUris:
+        items:
+          type: string
+        type: array
+    type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.TreeNode:
     properties:
       children:
@@ -419,6 +468,19 @@ definitions:
       requests:
         type: integer
     type: object
+  github_com_evrone_go-clean-template_internal_entity.InteractionResult:
+    properties:
+      clientName:
+        type: string
+      passwordRequired:
+        type: boolean
+      redirectTo:
+        type: string
+      scopes:
+        items:
+          type: string
+        type: array
+    type: object
   github_com_evrone_go-clean-template_internal_entity.LoginLog:
     properties:
       id:
@@ -434,6 +496,26 @@ definitions:
       userId:
         type: integer
       username:
+        type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.OIDCClient:
+    properties:
+      clientId:
+        type: string
+      redirectUris:
+        items:
+          type: string
+        type: array
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.OIDCPage:
+    properties:
+      clients:
+        items:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.OIDCClient'
+        type: array
+      issuer:
+        type: string
+      nextPageToken:
         type: string
     type: object
   github_com_evrone_go-clean-template_internal_entity.Organization:
@@ -640,6 +722,9 @@ definitions:
     properties:
       email:
         type: string
+      loginChallenge:
+        maxLength: 16384
+        type: string
       password:
         maxLength: 72
         type: string
@@ -786,6 +871,84 @@ paths:
       summary: Revoke session
       tags:
       - auth
+  /auth/oidc/anonymous:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Challenge and optional decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.InteractionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      summary: Inspect an anonymous OIDC challenge
+      tags:
+      - oidc
+  /auth/oidc/logout:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Challenge and optional decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.InteractionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      summary: Handle anonymous OIDC logout
+      tags:
+      - oidc
   /auth/refresh:
     post:
       responses:
@@ -1075,6 +1238,129 @@ paths:
       summary: Reserve an avatar or organization logo upload
       tags:
       - media
+  /me/oidc/consent:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Challenge and optional decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.InteractionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Inspect or decide an OIDC consent request
+      tags:
+      - oidc
+  /me/oidc/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Challenge and optional decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.InteractionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Authenticate an OIDC request
+      tags:
+      - oidc
+  /me/oidc/logout:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Challenge and optional decision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.InteractionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Handle OIDC logout
+      tags:
+      - oidc
   /me/organization:
     post:
       parameters:
@@ -1311,6 +1597,197 @@ paths:
       summary: 查看仪表盘 (runtime)
       tags:
       - monitor
+  /oidc-client:
+    get:
+      parameters:
+      - description: Page token
+        in: query
+        name: pageToken
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.OIDCPage'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: List OIDC clients
+      tags:
+      - oidc
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Registration
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCClient'
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.SavedClient'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Register an OIDC client
+      tags:
+      - oidc
+  /oidc-client/{clientId}:
+    delete:
+      parameters:
+      - description: Client ID
+        in: path
+        name: clientId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Delete an OIDC client
+      tags:
+      - oidc
+    get:
+      parameters:
+      - description: Client ID
+        in: path
+        name: clientId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.OIDCClient'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Get an OIDC client
+      tags:
+      - oidc
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Client ID
+        in: path
+        name: clientId
+        required: true
+        type: string
+      - description: Registration
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCClient'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.SavedClient'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/v1.Error'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/v1.Error'
+      security:
+      - BearerAuth: []
+      summary: Update callbacks or rotate an OIDC client secret
+      tags:
+      - oidc
   /organization:
     delete:
       parameters:

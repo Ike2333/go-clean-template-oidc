@@ -17,13 +17,14 @@ import (
 )
 
 type UseCase struct {
+	revoke  usecase.RevokeSessions
 	media   *Media
 	repo    repo.RBACRepo
 	catalog []entity.Permission
 }
 
-func New(r repo.RBACRepo, catalog []entity.Permission, media *Media) usecase.RBAC {
-	return newTraced(&UseCase{repo: r, catalog: catalog, media: media})
+func New(r repo.RBACRepo, catalog []entity.Permission, media *Media, revoke usecase.RevokeSessions) usecase.RBAC {
+	return newTraced(&UseCase{repo: r, catalog: catalog, media: media, revoke: revoke})
 }
 
 // Initialize returns a one-time password only after the seed transaction commits.
@@ -377,6 +378,8 @@ func visible(a *entity.Access, target *entity.Account) bool {
 }
 
 func (uc *UseCase) Account(ctx context.Context, actor entity.Actor, in *entity.AccountChange) (*entity.Account, error) {
+	existing := in.ID != 0
+
 	var hash string
 
 	if in.Password != "" {
@@ -412,7 +415,17 @@ func (uc *UseCase) Account(ctx context.Context, actor entity.Actor, in *entity.A
 		return uc.saveAccount(ctx, tx, in, hash, a.Account.Username)
 	})
 
+	if err == nil && existing {
+		uc.revokeChanged(ctx, in, hash)
+	}
+
 	return &in.Account, err
+}
+
+func (uc *UseCase) revokeChanged(ctx context.Context, in *entity.AccountChange, hash string) {
+	if (hash != "" || in.Status == entity.Disabled) && uc.revoke != nil {
+		uc.revoke(ctx, in.ID)
+	}
 }
 
 func editAccount(a *entity.Access, target *entity.Account, in *entity.AccountChange) error {
@@ -543,7 +556,7 @@ func allowedRole(a *entity.Access, role *entity.Role) error {
 }
 
 func (uc *UseCase) Remove(ctx context.Context, actor entity.Actor, ids []int64) error {
-	return uc.mutate(ctx, actor, func(tx repo.RBACRepo, a *entity.Access) error {
+	err := uc.mutate(ctx, actor, func(tx repo.RBACRepo, a *entity.Access) error {
 		for _, id := range ids {
 			if err := checkDelete(ctx, tx, a, id); err != nil {
 				return err
@@ -556,6 +569,13 @@ func (uc *UseCase) Remove(ctx context.Context, actor entity.Actor, ids []int64) 
 
 		return tx.Remove(ctx, actor.Permission, unique(ids))
 	})
+	if err == nil && actor.Permission == entity.UserRemove && uc.revoke != nil {
+		for _, id := range unique(ids) {
+			uc.revoke(ctx, id)
+		}
+	}
+
+	return err
 }
 
 func checkDelete(ctx context.Context, tx repo.RBACRepo, a *entity.Access, id int64) error {

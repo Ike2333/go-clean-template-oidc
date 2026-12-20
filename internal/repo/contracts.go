@@ -104,3 +104,14 @@ type (
 		Offset int
 	}
 )
+
+// Hydra handles relying parties and browser interactions.
+type Hydra interface {
+	Clients(ctx context.Context, token string) (*entity.OIDCPage, error)
+	Client(ctx context.Context, id string) (*entity.OIDCClient, error)
+	SaveClient(ctx context.Context, client *entity.OIDCClient, create bool) (*entity.OIDCClient, error)
+	DeleteClient(ctx context.Context, id string) error
+	Authorization(ctx context.Context, stage, challenge string) (*entity.Authorization, error)
+	Decide(ctx context.Context, decision *entity.Decision) (string, error)
+	Revoke(ctx context.Context, sid, subject string) error
+}

@@ -24,6 +24,12 @@ type managementRoute struct {
 
 func managementCatalog() []managementRoute {
 	return []managementRoute{
+		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client", true, (*V1).oidcClients},
+		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client/:clientId", true, (*V1).oidcClient},
+		{"oidc-client:add", "新增 OIDC 接入方", http.MethodPost, "/oidc-client", true, (*V1).createClient},
+		{"oidc-client:modify", "修改 OIDC 接入方", http.MethodPut, "/oidc-client/:clientId", true, (*V1).updateClient},
+		{"oidc-client:remove", "删除 OIDC 接入方", http.MethodDelete, "/oidc-client/:clientId", true, (*V1).deleteClient},
+
 		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/overview", true, (*V1).overview},
 		{"monitor:visitor-history", "查看访客趋势", http.MethodGet, "/monitor/history", true, (*V1).visitorHistory},
 		{"monitor:query", "查看仪表盘", http.MethodGet, "/monitor/api-frequency", true, (*V1).apiFrequency},
@@ -77,7 +83,7 @@ func Permissions() []entity.Permission {
 			permissions = append(permissions, entity.Permission{Code: route.code, Name: route.name, Scope: scope})
 		}
 
-		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.ReplaceAll(route.path, ":id", "{id}")}
+		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.NewReplacer(":id", "{id}", ":clientId", "{clientId}").Replace(route.path)}
 		permissions[i].Endpoints = append(permissions[i].Endpoints, endpoint)
 	}
 
@@ -167,6 +173,8 @@ func (r *V1) failure(ctx *gin.Context, err error) {
 		errorResponse(ctx, http.StatusForbidden, "forbidden")
 	case errors.Is(err, entity.ErrNotFound):
 		errorResponse(ctx, http.StatusNotFound, "not found")
+	case errors.Is(err, entity.ErrOIDCUnavailable):
+		errorResponse(ctx, http.StatusServiceUnavailable, "identity provider unavailable")
 	case errors.Is(err, entity.ErrConflict):
 		errorResponse(ctx, http.StatusConflict, "conflict")
 	default:
