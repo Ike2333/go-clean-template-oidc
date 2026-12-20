@@ -160,6 +160,8 @@ Hydra handles the authorization code flow with `client_secret_post`. Only the pl
 
 Client management requires global permissions. Provide `clientId`, `redirectUris` and `clientSecret` on creation. Omit the secret on update to preserve it. Only creation and rotation return the new secret. Password login accepts `loginChallenge` to bind authentication to one request. Normal requests reuse platform sessions. Clients can require fresh credentials with `prompt=login` or `max_age=0`.
 
+`/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
+
 Run the full stack. Use a separate browser profile with the development CA. The repository key is public. Never trust this CA system-wide or use it in production.
 
 1. In the global organization, open [OIDC clients](https://127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` and copy the generated secret.

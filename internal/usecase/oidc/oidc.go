@@ -128,12 +128,12 @@ func (uc *UseCase) authorize(ctx context.Context, f *flow) (*entity.InteractionR
 	_, raw, _ := strings.Cut(req.URL, "?")
 
 	f.query, err = url.ParseQuery(raw)
-	if err != nil || !f.supported() {
+	if err != nil || !f.supported() || f.denied() {
 		return uc.reject(ctx, f, _denied)
 	}
 
 	f.prompts = strings.Fields(f.query.Get("prompt"))
-	if f.subject == "" || (f.Stage == entity.OIDCLogin && req.Skip && req.Subject != f.subject) {
+	if f.needsLogin() {
 		return uc.restart(ctx, f)
 	}
 
@@ -148,6 +148,14 @@ func (uc *UseCase) endpoint(raw, path string) bool {
 	base := strings.TrimSuffix(uc.options.Issuer, "/") + path
 
 	return strings.HasPrefix(raw, base+"?") && !strings.ContainsAny(raw, "#\r\n\\")
+}
+
+func (f *flow) needsLogin() bool {
+	return f.subject == "" || (f.Stage == entity.OIDCLogin && f.request.Skip && f.request.Subject != f.subject)
+}
+
+func (f *flow) denied() bool {
+	return f.Allow != nil && !*f.Allow
 }
 
 func (f *flow) supported() bool {
@@ -238,7 +246,7 @@ func (f *flow) automaticConsent() bool {
 }
 
 func (uc *UseCase) consent(ctx context.Context, f *flow) (*entity.InteractionResult, error) {
-	if f.subject != f.request.Subject || (f.Allow != nil && !*f.Allow) {
+	if f.subject != f.request.Subject {
 		return uc.reject(ctx, f, _denied)
 	}
 

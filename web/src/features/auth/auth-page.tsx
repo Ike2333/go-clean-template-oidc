@@ -25,7 +25,6 @@ type AuthMode = 'login' | 'register';
 
 interface AuthLocationState {
   from?: string;
-  oidcClient?: string;
   username?: string;
   notice?: string;
 }
@@ -64,7 +63,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const state = (location.state ?? null) as AuthLocationState | null;
-  const returnState = { from: state?.from, oidcClient: state?.oidcClient };
+  const returnState = { from: state?.from };
 
   const [username, setUsername] = useState(state?.username ?? '');
   const [password, setPassword] = useState('');
@@ -131,13 +130,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         setRegistered(true);
       } else {
         const from = safeRedirect(state?.from);
-        const challenges = from.startsWith('/oidc/login?')
-          ? new URLSearchParams(from.slice('/oidc/login?'.length)).getAll('login_challenge')
-          : [];
-        await login({
-          username: username.trim(), password,
-          ...(challenges.length === 1 && { loginChallenge: challenges[0] }),
-        });
+        await login({ username: username.trim(), password });
         navigate(from, { replace: true });
       }
     } catch (submitError) {
@@ -235,13 +228,11 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
             {registered ? '账号已创建。' : isRegister ? '创建你的账号。' : '欢迎回来。'}
           </Typography>
           <Typography sx={{ color: 'text.secondary', mt: 1, mb: 3 }}>
-            {state?.oidcClient
-              ? `登录后将继续访问「${state.oidcClient}」。`
-              : registered
-                ? '现在可以直接登录并访问仪表盘与个人资料；管理功能需要管理员分配角色。'
-                : isRegister
-                  ? '注册后即可登录使用仪表盘与个人资料；管理功能需要管理员分配角色。'
-                  : '使用用户名和密码登录平台框架。'}
+            {registered
+              ? '现在可以直接登录并访问仪表盘与个人资料。管理功能需要管理员分配角色。'
+              : isRegister
+                ? '注册后即可登录使用仪表盘与个人资料。管理功能需要管理员分配角色。'
+                : '使用用户名和密码登录平台框架。'}
           </Typography>
 
           {registered ? (
@@ -343,7 +334,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                   loading={loading}
                   loadingLabel={isRegister ? '正在创建…' : '正在登录…'}
                 >
-                  {isRegister ? '创建账号' : state?.oidcClient ? '登录并继续' : '登录控制台'}
+                  {isRegister ? '创建账号' : '登录控制台'}
                 </ActionButton>
               </Stack>
             </>

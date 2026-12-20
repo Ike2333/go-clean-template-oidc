@@ -160,6 +160,8 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 管理接入方需要全局权限。创建时传入 `clientId`、`redirectUris` 和 `clientSecret`，更新时省略密钥可保留原值。只有创建和轮换时会返回新密钥。密码登录可携带 `loginChallenge` 将认证绑定到本次请求。常规登录复用平台会话。接入方可以通过 `prompt=login` 或 `max_age=0` 要求重新验证身份。
 
+未登录用户在 `/oidc/login` 的独立表单中填写用户名和密码，已登录用户直接进入 `/oidc/consent`。取消登录或拒绝授权时，平台通过 Hydra 返回 `access_denied`。
+
 联调请使用完整容器栈，在独立浏览器配置中使用开发 CA。仓库中的开发私钥已公开，请勿将该 CA 加入全系统信任或用于生产环境。
 
 1. 在全局组织打开 [OIDC 接入方](https://127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` 并复制生成的密钥。

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, Typography } from '@mui/material';
+import { Link, useLocation } from 'react-router-dom';
+import { Alert, Button, Stack } from '@mui/material';
 import { PageLoading } from '../../app/page-loading';
 import { useAuth } from '../../auth/auth-context';
 import { Logo } from '../../components/logo';
-import { PasswordField } from '../../components/password-field';
+import { SsoLayout, SsoLogin } from './sso-login';
+import styles from './sso.module.css';
 import { ApiError, apiFetch } from '../../lib/api';
 
 interface Interaction {
-  redirectTo: string | null;
-  clientName: string | null;
+  redirectTo?: string | null;
+  clientName?: string | null;
   scopes: string[];
   passwordRequired: boolean;
 }
@@ -50,8 +51,6 @@ function InteractionPage({ stage, challenge, username }: {
   challenge: string;
   username?: string;
 }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { logout } = useAuth();
   const [view, setView] = useState<Interaction | null>(null);
   const [failed, setFailed] = useState(false);
@@ -72,16 +71,11 @@ function InteractionPage({ stage, challenge, username }: {
         }, false);
     void pending.current.then((result) => {
       if (!active) return;
-      if (result.redirectTo) window.location.replace(result.redirectTo);
-      else if (!username) {
-        void navigate('/login', {
-          replace: true,
-          state: { from: '/oidc/' + stage + location.search, oidcClient: result.clientName },
-        });
-      } else setView(result);
+      if (result.redirectTo) follow(result.redirectTo);
+      else setView(result);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [challenge, location.search, navigate, path, stage, username]);
+  }, [challenge, path, stage, username]);
 
   async function submit(allow: boolean) {
     if (busy) return;
@@ -89,11 +83,16 @@ function InteractionPage({ stage, challenge, username }: {
     setIncorrect(false);
     try {
       const body = stage === 'login' ? { challenge, password } : { challenge, allow, remember };
-      const result = await apiFetch<Interaction>(path, { method: 'POST', body });
+      const result = username
+        ? await apiFetch<Interaction>(path, { method: 'POST', body })
+        : await apiFetch<Interaction>('/auth/oidc/anonymous', {
+            method: 'POST', body: { stage: stage.toUpperCase(), challenge, allow: false },
+          }, false);
       if (!result.redirectTo) setFailed(true);
-      else window.location.replace(result.redirectTo);
+      else follow(result.redirectTo);
     } catch (error) {
-      if (stage === 'login' && error instanceof ApiError && error.status === 403) {
+      if (username && stage === 'login' && error instanceof ApiError && error.status === 403) {
+        setPassword('');
         setIncorrect(true);
         setBusy(false);
       } else setFailed(true);
@@ -103,45 +102,62 @@ function InteractionPage({ stage, challenge, username }: {
   if (failed) return <Failure />;
   if (!view) return <PageLoading label='正在确认登录请求…' />;
   const client = view.clientName || '此应用';
+  if (!username) {
+    return <SsoLogin client={client} loginChallenge={stage === 'login' ? challenge : undefined}
+      onCancel={() => submit(false)} />;
+  }
+
+  const verify = view.passwordRequired;
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 3 }}>
-      <Paper variant='outlined' sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 5 } }}>
-        <Stack component='form' sx={{ gap: 3 }}
-          onSubmit={(event: FormEvent) => { event.preventDefault(); void submit(true); }}>
-          <Logo />
-          <Box>
-            <Typography variant='h1'>{view.passwordRequired ? '确认登录身份' : '允许 ' + client + ' 访问？'}</Typography>
-            <Typography sx={{ mt: 1, color: 'text.secondary' }}>当前账号 · {username}</Typography>
-          </Box>
-          {view.passwordRequired ? (
-            <>
-              <Typography>{client} 要求重新验证身份，请输入当前账号的密码。</Typography>
-              <PasswordField label='密码' autoComplete='current-password' required value={password}
-                onChange={(event) => setPassword(event.target.value)} error={incorrect}
-                helperText={incorrect ? '验证失败，请检查密码。' : undefined} />
-              <Button type='submit' variant='contained' disabled={busy}>继续登录</Button>
-              <Button type='button' disabled={busy} onClick={() => void logout()}>退出当前账号并切换登录</Button>
-            </>
-          ) : (
-            <>
-              <Stack component='ul' sx={{ gap: 2, pl: 2.5, m: 0 }}>
-                {view.scopes.map((scope) => (
-                  <Box component='li' key={scope}>
-                    <Typography>{descriptions[scope] ?? scope}</Typography>
-                    <Typography variant='caption' color='text.secondary'>{scope}</Typography>
-                  </Box>
-                ))}
-              </Stack>
-              <FormControlLabel control={<Checkbox checked={remember} onChange={(_, checked) => setRemember(checked)} />}
-                label='记住本次授权，下次请求相同权限时跳过确认' />
-              <Stack direction='row' sx={{ gap: 2 }}>
-                <Button fullWidth variant='outlined' type='button' disabled={busy} onClick={() => void submit(false)}>拒绝</Button>
-                <Button fullWidth variant='contained' type='submit' disabled={busy}>允许</Button>
-              </Stack>
-            </>
-          )}
-        </Stack>
-      </Paper>
-    </Box>
+    <SsoLayout title={verify ? '确认登录身份' : '允许 ' + client + ' 访问？'}
+      description={<>当前账号 · <bdi>{username}</bdi></>}>
+      <form className={styles.form} aria-busy={busy}
+        onSubmit={(event: FormEvent) => { event.preventDefault(); void submit(true); }}>
+        {verify ? (
+          <>
+            <div><bdi>{client}</bdi> 要求重新验证身份，请输入当前账号的密码。</div>
+            <input hidden autoComplete='username' readOnly value={username} />
+            <label className={styles.field}>
+              <input type='password' autoComplete='current-password' required value={password}
+                onChange={(event) => setPassword(event.target.value)} placeholder=' ' />
+              <span>密码</span>
+            </label>
+            {incorrect && <div role='alert' className={styles.error}>验证失败，请检查密码。</div>}
+            <div className={styles.actions}>
+              <button type='button' disabled={busy} onClick={() => void logout()}>切换账号</button>
+              <button type='submit' className={styles.primary} disabled={busy}>继续登录</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <ul className={styles.scopes}>
+              {view.scopes.map((scope) => (
+                <li key={scope}>
+                  <span>{descriptions[scope] ?? scope}</span>
+                  <small>{scope}</small>
+                </li>
+              ))}
+            </ul>
+            <label className={styles.remember}>
+              <input type='checkbox' checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              记住本次授权，下次请求相同权限时跳过确认
+            </label>
+            <div className={styles.actions}>
+              <button type='button' disabled={busy} onClick={() => void submit(false)}>拒绝</button>
+              <button type='submit' className={styles.primary} disabled={busy}>允许</button>
+            </div>
+          </>
+        )}
+      </form>
+    </SsoLayout>
   );
+}
+
+// The browser only returns to the local public endpoint. Hydra validates the client's callback.
+function follow(redirect: string) {
+  const url = new URL(redirect);
+  if (url.origin !== window.location.origin || url.pathname !== '/oauth2/auth' || url.username || url.password) {
+    throw new Error('Invalid authorization redirect');
+  }
+  window.location.replace(url.href);
 }

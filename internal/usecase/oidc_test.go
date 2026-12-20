@@ -152,3 +152,28 @@ func TestOIDCLoginProof(t *testing.T) {
 		})
 	}
 }
+
+func TestOIDCAnonymousDecision(t *testing.T) {
+	t.Parallel()
+
+	for _, stage := range []string{entity.OIDCLogin, entity.OIDCConsent} {
+		t.Run(stage, func(t *testing.T) {
+			t.Parallel()
+			h := NewMockHydra(gomock.NewController(t))
+			uc := oidc.New(h, nil, nil, &oidc.Options{Issuer: _issuer})
+			req := &entity.Authorization{ClientID: "portal", ClientName: "Portal", URL: _authorization, Scopes: []string{"openid"}}
+			h.EXPECT().Authorization(gomock.Any(), stage, _challenge).Return(req, nil).Times(2)
+			in := &entity.Interaction{Stage: stage, Challenge: _challenge}
+			result, err := uc.Interact(t.Context(), in)
+			require.NoError(t, err)
+			require.Equal(t, "Portal", result.ClientName)
+			require.Empty(t, result.RedirectTo)
+			h.EXPECT().Decide(gomock.Any(), &entity.Decision{Stage: stage, Challenge: _challenge, Reject: "access_denied"}).Return(_authorization, nil)
+
+			in.Allow = new(false)
+			result, err = uc.Interact(t.Context(), in)
+			require.NoError(t, err)
+			require.Equal(t, _authorization, result.RedirectTo)
+		})
+	}
+}

@@ -44,27 +44,26 @@ function ReturnUrl() {
   return <div>{pathname + search}</div>;
 }
 
-it('binds a password login to the original Hydra challenge and returns to it', async () => {
-  const from = '/oidc/login?login_challenge=abc%2Bdef%3D';
+it('returns ordinary sign-ins to the requested console route', async () => {
+  const from = '/roles?page=2';
   const login = vi.fn().mockResolvedValue(undefined);
   render(
-    <MemoryRouter initialEntries={[{ pathname: '/login', state: { from, oidcClient: 'Portal' } }]}>
+    <MemoryRouter initialEntries={[{ pathname: '/login', state: { from } }]}>
       <AuthContext.Provider value={{ ...anonymousAuth, login }}>
         <Routes>
           <Route path='/login' element={<AuthPage mode='login' />} />
-          <Route path='/oidc/login' element={<ReturnUrl />} />
+          <Route path='/roles' element={<ReturnUrl />} />
         </Routes>
       </AuthContext.Provider>
     </MemoryRouter>,
   );
   const user = userEvent.setup();
-  expect(screen.getByText(/登录后将继续访问「Portal」/)).toBeInTheDocument();
   await user.type(screen.getByRole('textbox', { name: '用户名' }), 'alice');
   await user.type(screen.getByLabelText(/^密码/), 'password123');
-  await user.click(screen.getByRole('button', { name: '登录并继续' }));
+  await user.click(screen.getByRole('button', { name: '登录控制台' }));
   expect(await screen.findByText(from)).toBeInTheDocument();
   expect(login).toHaveBeenCalledExactlyOnceWith({
-    username: 'alice', password: 'password123', loginChallenge: 'abc+def=',
+    username: 'alice', password: 'password123',
   });
 });
 
