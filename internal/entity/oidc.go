@@ -18,9 +18,10 @@ const (
 )
 
 type OIDCClient struct {
-	ID        string   `json:"clientId"`
-	Redirects []string `json:"redirectUris"`
-	Secret    string   `json:"-"`
+	ID              string   `json:"clientId"`
+	Redirects       []string `json:"redirectUris"`
+	LogoutRedirects []string `json:"postLogoutRedirectUris,omitempty"`
+	Secret          string   `json:"-"`
 }
 
 func ValidClientID(id string) bool {
@@ -40,8 +41,12 @@ func (c *OIDCClient) Valid(create bool) bool {
 		}
 	}
 
+	return validCallbacks(c.Redirects) && validCallbacks(c.LogoutRedirects)
+}
+
+func validCallbacks(uris []string) bool {
 	seen := make(map[string]bool)
-	for _, raw := range c.Redirects {
+	for _, raw := range uris {
 		if seen[raw] || !validCallback(raw) {
 			return false
 		}

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { PageLoading } from '../../app/page-loading';
 import { useAuth } from '../../auth/auth-context';
 import { Logo } from '../../components/logo';
 import { apiFetch } from '../../lib/api';
+import { SsoLayout } from './sso-login';
+import styles from './sso.module.css';
 
 interface LogoutInteraction {
   redirectTo: string | null;
@@ -84,27 +86,20 @@ function LogoutConfirmation({ challenge, username }: {
   if (failed) return <Failure />;
   if (!view) return <PageLoading label='正在确认登出请求…' />;
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 3 }}>
-      <Paper variant='outlined' sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 5 } }}>
-        <Stack sx={{ gap: 3 }}>
-          <Logo />
-          <Box>
-            <Typography variant='h1'>确认退出登录？</Typography>
-            {username && <Typography sx={{ mt: 1, color: 'text.secondary' }}>当前账号 · {username}</Typography>}
-          </Box>
-          <Typography>
-            {view.clientName
-              ? `「${view.clientName}」请求退出单点登录会话。确认后将结束当前浏览器的单点登录状态${username ? '并退出 BMS 平台账号' : ''}。`
-              : username
-                ? '确认后将退出当前浏览器的 BMS 平台账号及单点登录会话。'
-                : '确认后将结束当前浏览器的单点登录会话。'}
-          </Typography>
-          <Stack direction='row' sx={{ gap: 2 }}>
-            <Button fullWidth disabled={busy} variant='outlined' onClick={() => void decide(false)}>取消</Button>
-            <Button fullWidth disabled={busy} variant='contained' color='error' onClick={() => void decide(true)}>确认退出</Button>
-          </Stack>
-        </Stack>
-      </Paper>
-    </Box>
+    <SsoLayout title='确认退出登录？'
+      description={username ? <>当前账号 · <bdi>{username}</bdi></> : '单点登录'}>
+      <div className={styles.form}>
+        <div>
+          {view.clientName && <>「<bdi>{view.clientName}</bdi>」请求结束本次登录。</>}
+          {username
+            ? '确认后将退出当前浏览器的单点登录会话和平台账号。'
+            : '确认后将结束当前浏览器的单点登录会话。'}
+        </div>
+        <div className={styles.actions}>
+          <button type='button' disabled={busy} onClick={() => void decide(false)}>取消</button>
+          <button type='button' className={styles.primary} disabled={busy} onClick={() => void decide(true)}>确认退出</button>
+        </div>
+      </div>
+    </SsoLayout>
   );
 }

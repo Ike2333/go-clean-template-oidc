@@ -314,8 +314,21 @@ func (uc *UseCase) groups(a *entity.Access) []string {
 	return slices.Compact(groups)
 }
 
+// Hydra may supply an origin-relative request URL. The final redirect must still be absolute.
+func (uc *UseCase) validLogoutRequest(raw string) bool {
+	if raw == "" {
+		return true
+	}
+
+	if strings.HasPrefix(raw, "/") {
+		raw = strings.TrimSuffix(uc.options.Issuer, "/") + raw
+	}
+
+	return raw == strings.TrimSuffix(uc.options.Issuer, "/")+_logout || uc.endpoint(raw, _logout)
+}
+
 func (uc *UseCase) logout(ctx context.Context, f *flow) (*entity.InteractionResult, error) {
-	if f.request.URL != "" && !uc.endpoint(f.request.URL, _logout) && f.request.URL != strings.TrimSuffix(uc.options.Issuer, "/")+_logout {
+	if !uc.validLogoutRequest(f.request.URL) {
 		return nil, entity.ErrOIDCUnavailable
 	}
 

@@ -3952,6 +3952,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "clientId",
+                "postLogoutRedirectUris",
                 "redirectUris"
             ],
             "properties": {
@@ -3962,6 +3963,13 @@ const docTemplate = `{
                 "clientSecret": {
                     "type": "string",
                     "maxLength": 72
+                },
+                "postLogoutRedirectUris": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "redirectUris": {
                     "type": "array",
@@ -4310,6 +4318,12 @@ const docTemplate = `{
                 "clientSecret": {
                     "type": "string"
                 },
+                "postLogoutRedirectUris": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "redirectUris": {
                     "type": "array",
                     "items": {
@@ -4506,6 +4520,12 @@ const docTemplate = `{
             "properties": {
                 "clientId": {
                     "type": "string"
+                },
+                "postLogoutRedirectUris": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "redirectUris": {
                     "type": "array",

@@ -165,6 +165,7 @@ export default function ClientPage() {
                         <TableCell>Client ID</TableCell>
                         <TableCell>Client Secret</TableCell>
                         <TableCell>登录回调</TableCell>
+                        <TableCell>退出回调</TableCell>
                         {(modify || remove) && <TableCell align='right'>操作</TableCell>}
                       </TableRow>
                     </TableHead>
@@ -191,6 +192,7 @@ export default function ClientPage() {
                               )}
                             </TableCell>
                             <TableCell sx={{ maxWidth: 330 }}><Callbacks urls={row.redirectUris} /></TableCell>
+                            <TableCell sx={{ maxWidth: 330 }}><Callbacks urls={row.postLogoutRedirectUris ?? []} /></TableCell>
                             {(modify || remove) && <TableCell align='right' sx={{ whiteSpace: 'nowrap' }}>
                               {modify && <Button size='small' onClick={() => setEditing(row)}>编辑</Button>}
                               {remove && <Button size='small' color='error' onClick={() => setDeleting(row)}>删除</Button>}

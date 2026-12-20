@@ -1,9 +1,10 @@
 package request
 
 type OIDCClient struct {
-	ID        string   `json:"clientId" validate:"required,max=254"`
-	Secret    string   `json:"clientSecret" validate:"omitempty,max=72"`
-	Redirects []string `json:"redirectUris" validate:"required,min=1,max=100,dive,required,max=2048"`
+	LogoutRedirects []string `json:"postLogoutRedirectUris" validate:"omitempty,max=100,dive,required,max=2048"`
+	ID              string   `json:"clientId" validate:"required,max=254"`
+	Secret          string   `json:"clientSecret" validate:"omitempty,max=72"`
+	Redirects       []string `json:"redirectUris" validate:"required,min=1,max=100,dive,required,max=2048"`
 }
 type OIDCInteraction struct {
 	Challenge string `json:"challenge" validate:"required,max=16384"`

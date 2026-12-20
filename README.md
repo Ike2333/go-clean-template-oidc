@@ -158,13 +158,13 @@ Hydra handles the authorization code flow with `client_secret_post`. Only the pl
 | Signed in | `POST /v1/me/oidc/login`, `POST /v1/me/oidc/consent`, `POST /v1/me/oidc/logout` |
 | Hydra public API | `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /oauth2/auth`, `POST /oauth2/token`, `GET /userinfo`, `GET /oauth2/sessions/logout` |
 
-Client management requires global permissions. Provide `clientId`, `redirectUris` and `clientSecret` on creation. Omit the secret on update to preserve it. Only creation and rotation return the new secret. Password login accepts `loginChallenge` to bind authentication to one request. Normal requests reuse platform sessions. Clients can require fresh credentials with `prompt=login` or `max_age=0`.
+Client management requires global permissions. Provide `clientId`, `redirectUris` and `clientSecret` on creation. Omit the secret on update to preserve it. Optional `postLogoutRedirectUris` lists allowed sign-out callbacks. Omit it to preserve the list or send an empty array to clear it. Only creation and rotation return the new secret. Password login accepts `loginChallenge` to bind authentication to one request. Normal requests reuse platform sessions. Clients can require fresh credentials with `prompt=login` or `max_age=0`.
 
 `/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
 
 Run the full stack. Use a separate browser profile with the development CA. The repository key is public. Never trust this CA system-wide or use it in production.
 
-1. In the global organization, open [OIDC clients](https://127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` and copy the generated secret.
+1. In the global organization, open [OIDC clients](https://127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
 2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in a separate PostgreSQL volume. A platform logout does not end an existing RustFS session.
 

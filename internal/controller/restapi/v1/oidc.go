@@ -85,7 +85,7 @@ func (r *V1) saveClient(ctx *gin.Context, create bool) {
 		return
 	}
 
-	client, err := r.oidc.SaveClient(ctx.Request.Context(), &entity.OIDCClient{ID: input.ID, Secret: input.Secret, Redirects: input.Redirects}, create)
+	client, err := r.oidc.SaveClient(ctx.Request.Context(), &entity.OIDCClient{ID: input.ID, Secret: input.Secret, Redirects: input.Redirects, LogoutRedirects: input.LogoutRedirects}, create)
 	if err != nil {
 		r.failure(ctx, err)
 

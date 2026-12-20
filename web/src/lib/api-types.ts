@@ -371,6 +371,7 @@ export interface MonitorHistoryResp {
 export interface OidcClient {
   clientId: string;
   redirectUris: string[];
+  postLogoutRedirectUris?: string[];
   /** Returned by the server on create or secret rotation; absent on list/read queries. */
   clientSecret?: string;
 }

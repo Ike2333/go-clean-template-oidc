@@ -89,14 +89,15 @@ func checkStatus(status int) error {
 }
 
 type registration struct {
-	ID          string   `json:"client_id"`
-	Name        string   `json:"client_name"`
-	Redirects   []string `json:"redirect_uris"`
-	SkipConsent bool     `json:"skip_consent"`
+	ID              string   `json:"client_id"`
+	Name            string   `json:"client_name"`
+	Redirects       []string `json:"redirect_uris"`
+	LogoutRedirects []string `json:"post_logout_redirect_uris"`
+	SkipConsent     bool     `json:"skip_consent"`
 }
 
 func (r *registration) client() entity.OIDCClient {
-	return entity.OIDCClient{ID: r.ID, Redirects: r.Redirects}
+	return entity.OIDCClient{ID: r.ID, Redirects: r.Redirects, LogoutRedirects: r.LogoutRedirects}
 }
 
 func (c *Client) Clients(ctx context.Context, token string) (*entity.OIDCPage, error) {
@@ -162,7 +163,8 @@ func (c *Client) SaveClient(ctx context.Context, client *entity.OIDCClient, crea
 		method, path = http.MethodPost, _clients
 		body = map[string]any{
 			"client_id": client.ID, "client_secret": client.Secret, "redirect_uris": client.Redirects,
-			"scope": "openid profile email groups", "response_types": []string{"code"},
+			"post_logout_redirect_uris": append([]string{}, client.LogoutRedirects...),
+			"scope":                     "openid profile email groups", "response_types": []string{"code"},
 			"grant_types": []string{"authorization_code"}, "skip_consent": false, "token_endpoint_auth_method": _authMethod,
 		}
 	}
@@ -183,6 +185,10 @@ func clientPatch(client *entity.OIDCClient) []map[string]any {
 		{"op": "add", "path": "/redirect_uris", "value": client.Redirects},
 		{"op": "add", "path": "/token_endpoint_auth_method", "value": _authMethod},
 	}
+	if client.LogoutRedirects != nil {
+		patch = append(patch, map[string]any{"op": "add", "path": "/post_logout_redirect_uris", "value": client.LogoutRedirects})
+	}
+
 	if client.Secret != "" {
 		patch = append(patch, map[string]any{"op": "add", "path": "/client_secret", "value": client.Secret})
 	}

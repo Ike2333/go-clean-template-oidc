@@ -30,6 +30,18 @@ describe('OIDC client editor', () => {
     }, true]]);
   });
 
+  it('validates and clears an existing post-logout callback independently', async () => {
+    const existing = { ...client, postLogoutRedirectUris: ['https://app.example.org/login'] };
+    render(<ClientDialog client={existing} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText(/退出回调地址/)).toHaveValue(existing.postLogoutRedirectUris[0]);
+    change(/退出回调地址/, 'https://*.example.org/login');
+    await userEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(saveOidcClient).not.toHaveBeenCalled();
+    change(/退出回调地址/, '');
+    await userEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(saveOidcClient).toHaveBeenCalledWith({ ...client, postLogoutRedirectUris: [] }, false);
+  });
+
   it('allows multiple login callback URLs', async () => {
     const saved = vi.fn();
     render(<ClientDialog client='new' onClose={vi.fn()} onSaved={saved} />);

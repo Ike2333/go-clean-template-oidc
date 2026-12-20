@@ -7,6 +7,7 @@ import { useAuth } from '../auth/auth-context';
 import { EmptyState } from '../components/empty-state';
 import { AppLayout } from './app-layout';
 import { ErrorPage } from './error-page';
+import { PageLoading as PublicPageLoading } from './page-loading';
 import { getVisibleNavigation, toNavItem } from './navigation';
 import type { NavItem } from './navigation';
 import { PermissionRoute } from './permission-route';
@@ -85,7 +86,7 @@ export function buildRouteObjects(
     const Component = lazy(route.load);
     return {
       path: route.path,
-      element: page(<Component />),
+      element: <Suspense fallback={<PublicPageLoading />}><Component /></Suspense>,
       errorElement: <ErrorPage crash />,
     };
   });

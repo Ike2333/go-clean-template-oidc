@@ -177,3 +177,40 @@ func TestOIDCAnonymousDecision(t *testing.T) {
 		})
 	}
 }
+
+func TestOIDCLogout(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		path  string
+		valid bool
+	}{
+		{"/oauth2/sessions/logout?client_id=portal", true},
+		{_issuer + "/oauth2/sessions/logout", true},
+		{"//other.example/oauth2/sessions/logout", false},
+		{"/oauth2/sessions/logout?x#callback", false},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+			h := NewMockHydra(gomock.NewController(t))
+			uc := oidc.New(h, nil, nil, &oidc.Options{Issuer: _issuer})
+			req := &entity.Authorization{URL: tc.path, Subject: "12"}
+			h.EXPECT().Authorization(gomock.Any(), entity.OIDCLogout, _challenge).Return(req, nil)
+
+			dest := _issuer + "/oauth2/sessions/logout?logout_verifier=abc"
+			if tc.valid {
+				h.EXPECT().Decide(gomock.Any(), gomock.Any()).Return(dest, nil)
+			}
+
+			result, err := uc.Interact(t.Context(), &entity.Interaction{Stage: entity.OIDCLogout, Challenge: _challenge, Access: oidcAccount(), Allow: new(true)})
+			if !tc.valid {
+				require.ErrorIs(t, err, entity.ErrOIDCUnavailable)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.Equal(t, dest, result.RedirectTo)
+		})
+	}
+}

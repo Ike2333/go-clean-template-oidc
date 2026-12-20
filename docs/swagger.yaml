@@ -136,6 +136,11 @@ definitions:
       clientSecret:
         maxLength: 72
         type: string
+      postLogoutRedirectUris:
+        items:
+          type: string
+        maxItems: 100
+        type: array
       redirectUris:
         items:
           type: string
@@ -144,6 +149,7 @@ definitions:
         type: array
     required:
     - clientId
+    - postLogoutRedirectUris
     - redirectUris
     type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.OIDCInteraction:
@@ -374,6 +380,10 @@ definitions:
         type: string
       clientSecret:
         type: string
+      postLogoutRedirectUris:
+        items:
+          type: string
+        type: array
       redirectUris:
         items:
           type: string
@@ -502,6 +512,10 @@ definitions:
     properties:
       clientId:
         type: string
+      postLogoutRedirectUris:
+        items:
+          type: string
+        type: array
       redirectUris:
         items:
           type: string

@@ -29,6 +29,7 @@ export function ClientDialog({ client, onClose, onSaved }: {
   const [id, setId] = useState(initial?.clientId ?? '');
   const [secret, setSecret] = useState('');
   const [login, setLogin] = useState(initial?.redirectUris.join('\n') ?? '');
+  const [logout, setLogout] = useState(initial?.postLogoutRedirectUris?.join('\n') ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -36,6 +37,7 @@ export function ClientDialog({ client, onClose, onSaved }: {
     event.preventDefault();
     if (busy) return;
     const redirectUris = login.split('\n').map((line) => line.trim()).filter(Boolean);
+    const postLogoutRedirectUris = logout.split('\n').map((line) => line.trim()).filter(Boolean);
     if (!/^[a-zA-Z0-9_-][a-zA-Z0-9._~-]{0,253}$/.test(id.trim())) {
       return setError('Client ID 允许字母、数字、下划线、短横线及非首位的点和波浪号，最多 254 个字符。');
     }
@@ -44,7 +46,8 @@ export function ClientDialog({ client, onClose, onSaved }: {
     }
     if (!redirectUris.length) return setError('请填写至少一个登录回调地址。');
     if (new Set(redirectUris).size !== redirectUris.length) return setError('登录回调地址不能重复。');
-    if (!redirectUris.every(validCallback)) {
+    if (new Set(postLogoutRedirectUris).size !== postLogoutRedirectUris.length) return setError('退出回调地址不能重复。');
+    if (![...redirectUris, ...postLogoutRedirectUris].every(validCallback)) {
       return setError('请填写完整的 HTTPS 地址，不允许通配符、片段和用户信息。本地回环地址可使用 HTTP。');
     }
     setBusy(true);
@@ -54,6 +57,7 @@ export function ClientDialog({ client, onClose, onSaved }: {
         clientId: id.trim(),
         ...(secret && { clientSecret: secret }),
         redirectUris,
+        ...((postLogoutRedirectUris.length || initial?.postLogoutRedirectUris) && { postLogoutRedirectUris }),
       }, !initial);
       onSaved(saved);
     } catch (err) {
@@ -88,6 +92,9 @@ export function ClientDialog({ client, onClose, onSaved }: {
           <TextField label='登录回调地址' value={login} onChange={(e) => setLogin(e.target.value)}
             required multiline minRows={2} maxRows={6} placeholder='https://app.example.com/callback'
             helperText='每行一个完整地址，与第三方应用的 redirect_uri 精确匹配。' />
+          <TextField label='退出回调地址' value={logout} onChange={(e) => setLogout(e.target.value)}
+            multiline minRows={1} maxRows={6} placeholder='https://app.example.com/login'
+            helperText='可选，每行一个完整地址，与第三方应用的 post_logout_redirect_uri 精确匹配。' />
           {error && <Alert severity='error'>{error}</Alert>}
         </Stack>
       </DialogContent>
