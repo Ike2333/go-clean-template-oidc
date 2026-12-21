@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { useLocalStorage } from '../hooks/use-local-storage';
+import { useLanguage } from '../i18n';
 import { colorSchemeSelector, createAppTheme } from './create-app-theme';
 import { defaultPreferences, PreferencesContext } from './preferences';
 import type { Preferences } from './preferences';
@@ -22,7 +23,8 @@ function shouldAnimateModeSwitch(): boolean {
 }
 
 const AppThemeProvider = memo(function AppThemeProvider({ themeId, children }: { themeId: ThemeId; children: ReactNode }) {
-  const theme = useMemo(() => createAppTheme(themeId), [themeId]);
+  const [locale] = useLanguage();
+  const theme = useMemo(() => createAppTheme(themeId, locale), [themeId, locale]);
   return (
     <ThemeProvider theme={theme} defaultMode='light' noSsr storageManager={null} colorSchemeNode={null}>
       <CssBaseline />

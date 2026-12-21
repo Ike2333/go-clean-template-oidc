@@ -1,3 +1,4 @@
+import { getLocale, useTranslation } from '../../i18n';
 import { useId, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
@@ -11,6 +12,7 @@ import { describeApiError } from '../../lib/error-messages';
 import { formatChartDateHour, formatChartTime, formatCompactCount, formatCount } from './monitor-format';
 
 export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBucket[]; error: string | null }) {
+  const t = useTranslation();
   const theme = useTheme();
   const { palette } = theme.vars ?? theme;
   const gradientId = useId();
@@ -23,13 +25,13 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
   });
 
   if (error) return <Alert severity='error'>{error}</Alert>;
-  if (!buckets) return <Typography>正在加载请求计数…</Typography>;
+  if (!buckets) return <Typography>{t('正在加载请求计数…')}</Typography>;
 
   return (
     <Stack spacing={2}>
       <Box
         role='group'
-        aria-label='每 15 分钟 API 请求总量'
+        aria-label={t('每 15 分钟 API 请求总量')}
         sx={{
           height: 300,
           minWidth: 0,
@@ -74,7 +76,7 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
             />
             <BucketCursorTarget onSelect={setSelected} />
             <Area
-              name='请求数'
+              name={t('请求数')}
               type='monotone'
               dataKey='requests'
               stroke={palette.primary.main}
@@ -92,7 +94,7 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
                     role='button'
                     tabIndex={0}
                     aria-pressed={pressed}
-                    aria-label={`${formatChartDateHour(bucket.bucketStart)}，${formatCount(bucket.requests)} 次请求`}
+                    aria-label={t('{time}，{count} 次请求', { time: formatChartDateHour(bucket.bucketStart), count: formatCount(bucket.requests) })}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setSelected(bucket.bucketStart)}
                     onKeyDown={(event) => {
@@ -113,11 +115,11 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
       </Box>
       {active && (
         <Stack spacing={1} aria-live='polite'>
-          <Typography variant='h3'>热点接口 · {formatChartDateHour(active.bucketStart)}</Typography>
+          <Typography variant='h3'>{t('热点接口 ·')} {formatChartDateHour(active.bucketStart)}</Typography>
           {active.failures && (
-            <Box component='section' aria-label='错误请求估算' sx={{ borderLeft: 3, borderColor: 'warning.main', pl: 1.5 }}>
+            <Box component='section' aria-label={t('错误请求估算')} sx={{ borderLeft: 3, borderColor: 'warning.main', pl: 1.5 }}>
               <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                约 {formatCount(active.failures.estimatedRoutes)} 个接口返回过 HTTP 4xx 或 5xx
+                {t('约 {count} 个接口返回过 HTTP 4xx 或 5xx', { count: formatCount(active.failures.estimatedRoutes) })}
               </Typography>
               <Stack component='ul' spacing={0.5} sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}>
                 {active.failures.hotspots.map(({ endpoint, estimatedRequests }) => (
@@ -126,23 +128,23 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
                       {endpoint}
                     </Typography>
                     <Typography variant='body2' color='text.secondary' sx={{ whiteSpace: 'nowrap' }}>
-                      约 {formatCount(estimatedRequests)} 次错误
+                      {t('约 {count} 次错误', { count: formatCount(estimatedRequests) })}
                     </Typography>
                   </Box>
                 ))}
               </Stack>
             </Box>
           )}
-          {hotspots.isPending && <Typography color='text.secondary'>正在加载热点接口…</Typography>}
-          {hotspots.isError && <Alert severity='error'>{describeApiError(hotspots.error, '热点接口加载失败。')}</Alert>}
-          {hotspots.data?.length === 0 && <Typography color='text.secondary'>该时段没有 API 调用。</Typography>}
+          {hotspots.isPending && <Typography color='text.secondary'>{t('正在加载热点接口…')}</Typography>}
+          {hotspots.isError && <Alert severity='error'>{describeApiError(hotspots.error, t('热点接口加载失败。'))}</Alert>}
+          {hotspots.data?.length === 0 && <Typography color='text.secondary'>{t('该时段没有 API 调用。')}</Typography>}
           {!!hotspots.data?.length && (
             <TableContainer>
-              <Table size='small' aria-label='所选时段调用量前 10 的接口' sx={{ minWidth: 540 }}>
+              <Table size='small' aria-label={t('所选时段调用量前 10 的接口')} sx={{ minWidth: 540 }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell>接口</TableCell>
-                    <TableCell align='right'>调用次数</TableCell>
+                    <TableCell>{t('接口')}</TableCell>
+                    <TableCell align='right'>{t('调用次数')}</TableCell>
                     <TableCell align='right'>P50（ms）</TableCell>
                     <TableCell align='right'>P95（ms）</TableCell>
                     <TableCell align='right'>P99（ms）</TableCell>
@@ -197,5 +199,5 @@ function BucketCursorTarget({ onSelect }: { onSelect: (bucketStart: string) => v
 }
 
 function formatLatency(ms: number | null) {
-  return ms == null ? '—' : ms.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  return ms == null ? '—' : ms.toLocaleString(getLocale(), { maximumFractionDigits: 2 });
 }

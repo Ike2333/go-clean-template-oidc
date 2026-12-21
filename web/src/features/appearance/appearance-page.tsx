@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { memo } from 'react';
 import { alpha } from '@mui/material/styles';
 import {
@@ -83,34 +84,35 @@ const PresetPreview = memo(function PresetPreview({ id }: { id: ThemeId }) {
 });
 
 export default function AppearancePage() {
+  const t = useTranslation();
   const { preferences, updatePreferences } = usePreferences();
 
   return (
     <>
       <PageHeader
-        eyebrow='Appearance'
-        title='让控制台更像你'
-        description='四套主题与明暗模式共享同一套语义色与组件默认值。偏好保存在当前浏览器中。'
+        eyebrow={t('外观设置')}
+        title={t('让控制台更像你')}
+        description={t('四套主题与明暗模式共享同一套语义色与组件默认值。偏好保存在当前浏览器中。')}
         action={
           <Button
             variant='outlined'
             startIcon={<RestartAltRounded />}
             onClick={() => updatePreferences(defaultPreferences)}
           >
-            恢复默认
+            {t('恢复默认')}
           </Button>
         }
       />
 
       <Stack sx={{ gap: 2.5, maxWidth: 1100 }}>
-        <SectionCard title='主题' description='选择一套配色，所有页面会立即更新。'>
+        <SectionCard title={t('主题')} description={t('选择一套配色，所有页面会立即更新。')}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2, mt: 1 }}>
             {themePresets.map((preset) => {
               const active = preferences.themeId === preset.id;
               return (
                 <ButtonBase
                   key={preset.id}
-                  aria-label={`${preset.name} 主题`}
+                  aria-label={t('{name} 主题', { name: preset.name })}
                   aria-pressed={active}
                   onClick={() => updatePreferences({ themeId: preset.id })}
                   sx={{
@@ -130,7 +132,7 @@ export default function AppearancePage() {
                     {active && <CheckCircleRounded color='primary' sx={{ fontSize: 18 }} />}
                   </Stack>
                   <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                    {preset.description}
+                    {t(preset.description)}
                   </Typography>
                 </ButtonBase>
               );
@@ -138,23 +140,23 @@ export default function AppearancePage() {
           </Box>
         </SectionCard>
 
-        <SectionCard title='明暗模式' description='每套主题都提供浅色和深色两套语义色。'>
+        <SectionCard title={t('明暗模式')} description={t('每套主题都提供浅色和深色两套语义色。')}>
           <ToggleButtonGroup
             exclusive
             value={preferences.mode}
             onChange={(_, value: 'light' | 'dark' | null) => {
               if (value) updatePreferences({ mode: value });
             }}
-            aria-label='明暗模式'
+            aria-label={t('明暗模式')}
             sx={{ mt: 1 }}
           >
             <ToggleButton value='light' sx={{ px: 4, gap: 1 }}>
               <LightModeOutlined fontSize='small' />
-              浅色
+              {t('浅色')}
             </ToggleButton>
             <ToggleButton value='dark' sx={{ px: 4, gap: 1 }}>
               <DarkModeOutlined fontSize='small' />
-              深色
+              {t('深色')}
             </ToggleButton>
           </ToggleButtonGroup>
         </SectionCard>
@@ -168,9 +170,9 @@ export default function AppearancePage() {
             bgcolor: (theme) => theme.alpha((theme.vars ?? theme).palette.primary.main, 0.025),
           }}
         >
-          <Typography variant='subtitle2'>主题来自 DevFox UI</Typography>
+          <Typography variant='subtitle2'>{t('主题来自 DevFox UI')}</Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.4 }}>
-            本项目的视觉基础参考了 DevFox UI（MIT License），并按平台框架的品牌与信息结构做了调整。
+            {t('本项目的视觉基础参考了 DevFox UI（MIT License），并按「这是标题」的品牌与信息结构做了调整。')}
           </Typography>
         </Box>
       </Stack>

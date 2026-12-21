@@ -1,3 +1,4 @@
+import { useTranslation, type Message } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -16,7 +17,7 @@ interface Interaction {
   passwordRequired: boolean;
 }
 
-const descriptions: Record<string, string> = {
+const descriptions: Record<string, Message> = {
   openid: '使用你的平台账号标识登录',
   profile: '读取你的用户名',
   email: '读取你填写的电子邮箱地址（如有，未经验证）',
@@ -37,11 +38,12 @@ export default function OidcPage() {
 }
 
 function Failure() {
+  const t = useTranslation();
   return (
     <Stack sx={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center', gap: 3, p: 3 }}>
       <Logo />
-      <Alert severity='error'>无法继续登录。请返回原应用重新发起登录，或联系管理员检查访问权限。</Alert>
-      <Button component={Link} to='/'>返回平台</Button>
+      <Alert severity='error'>{t('无法继续登录。请返回原应用重新发起登录，或联系管理员检查访问权限。')}</Alert>
+      <Button component={Link} to='/'>{t('返回平台')}</Button>
     </Stack>
   );
 }
@@ -51,6 +53,7 @@ function InteractionPage({ stage, challenge, username }: {
   challenge: string;
   username?: string;
 }) {
+  const t = useTranslation();
   const { logout } = useAuth();
   const [view, setView] = useState<Interaction | null>(null);
   const [failed, setFailed] = useState(false);
@@ -100,8 +103,8 @@ function InteractionPage({ stage, challenge, username }: {
   }
 
   if (failed) return <Failure />;
-  if (!view) return <PageLoading label='正在确认登录请求…' />;
-  const client = view.clientName || '此应用';
+  if (!view) return <PageLoading label={t('正在确认登录请求…')} />;
+  const client = view.clientName || t('此应用');
   if (!username) {
     return <SsoLogin client={client} loginChallenge={stage === 'login' ? challenge : undefined}
       onCancel={() => submit(false)} />;
@@ -109,23 +112,23 @@ function InteractionPage({ stage, challenge, username }: {
 
   const verify = view.passwordRequired;
   return (
-    <SsoLayout title={verify ? '确认登录身份' : '允许 ' + client + ' 访问？'}
-      description={<>当前账号 · <bdi>{username}</bdi></>}>
+    <SsoLayout title={verify ? t('确认登录身份') : t('允许 {client} 访问？', { client })}
+      description={<>{t('当前账号 ·')} <bdi>{username}</bdi></>}>
       <form className={styles.form} aria-busy={busy}
         onSubmit={(event: FormEvent) => { event.preventDefault(); void submit(true); }}>
         {verify ? (
           <>
-            <div><bdi>{client}</bdi> 要求重新验证身份，请输入当前账号的密码。</div>
+            <div><bdi>{client}</bdi> {t('要求重新验证身份，请输入当前账号的密码。')}</div>
             <input hidden autoComplete='username' readOnly value={username} />
             <label className={styles.field}>
               <input type='password' autoComplete='current-password' required value={password}
                 onChange={(event) => setPassword(event.target.value)} placeholder=' ' />
-              <span>密码</span>
+              <span>{t('密码')}</span>
             </label>
-            {incorrect && <div role='alert' className={styles.error}>验证失败，请检查密码。</div>}
+            {incorrect && <div role='alert' className={styles.error}>{t('验证失败，请检查密码。')}</div>}
             <div className={styles.actions}>
-              <button type='button' disabled={busy} onClick={() => void logout()}>切换账号</button>
-              <button type='submit' className={styles.primary} disabled={busy}>继续登录</button>
+              <button type='button' disabled={busy} onClick={() => void logout()}>{t('切换账号')}</button>
+              <button type='submit' className={styles.primary} disabled={busy}>{t('继续登录')}</button>
             </div>
           </>
         ) : (
@@ -133,18 +136,18 @@ function InteractionPage({ stage, challenge, username }: {
             <ul className={styles.scopes}>
               {view.scopes.map((scope) => (
                 <li key={scope}>
-                  <span>{descriptions[scope] ?? scope}</span>
+                  <span>{descriptions[scope] ? t(descriptions[scope]) : scope}</span>
                   <small>{scope}</small>
                 </li>
               ))}
             </ul>
             <label className={styles.remember}>
               <input type='checkbox' checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-              记住本次授权，下次请求相同权限时跳过确认
+              {t('记住本次授权，下次请求相同权限时跳过确认')}
             </label>
             <div className={styles.actions}>
-              <button type='button' disabled={busy} onClick={() => void submit(false)}>拒绝</button>
-              <button type='submit' className={styles.primary} disabled={busy}>允许</button>
+              <button type='button' disabled={busy} onClick={() => void submit(false)}>{t('拒绝')}</button>
+              <button type='submit' className={styles.primary} disabled={busy}>{t('允许')}</button>
             </div>
           </>
         )}

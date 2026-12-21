@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -18,6 +19,7 @@ import { can, PERMISSIONS } from '../../lib/permissions';
 import { ProviderForm } from './provider-form';
 
 export default function ProviderPage() {
+  const t = useTranslation();
   const { user } = useAuth();
   const notify = useFeedback();
   const [selection, select] = useState<string | null>(null);
@@ -38,9 +40,9 @@ export default function ProviderPage() {
       setConfirm(false);
       select(null);
       await query.refetch();
-      notify('已删除身份提供方。');
+      notify(t('已删除身份提供方。'));
     } catch (err) {
-      notify(describeApiError(err, '删除身份提供方失败。'));
+      notify(describeApiError(err, t('删除身份提供方失败。')));
     } finally {
       setDeleting(false);
     }
@@ -48,20 +50,20 @@ export default function ProviderPage() {
 
   return (
     <>
-      <PageHeader eyebrow='Access Control' title='OIDC 身份提供方'
-        description='允许用户通过第三方账号登录本平台。配置保存后立即生效。'
+      <PageHeader eyebrow={t('访问控制')} title={t('OIDC 身份提供方')}
+        description={t('允许用户通过第三方账号登录本平台。配置保存后立即生效。')}
         action={<>
-          <ActionButton refresh icon={<RefreshRounded />} variant='outlined' onClick={() => query.refetch()}>刷新</ActionButton>
-          {add && <Button variant='contained' startIcon={<AddRounded />} onClick={() => select('')}>新增身份提供方</Button>}
+          <ActionButton refresh icon={<RefreshRounded />} variant='outlined' onClick={() => query.refetch()}>{t('刷新')}</ActionButton>
+          {add && <Button variant='contained' startIcon={<AddRounded />} onClick={() => select('')}>{t('新增身份提供方')}</Button>}
         </>} />
       {query.isLoading && <LinearProgress />}
-      {query.isError && <Alert severity='error'>{describeApiError(query.error, '无法加载身份提供方。')}</Alert>}
+      {query.isError && <Alert severity='error'>{describeApiError(query.error, t('无法加载身份提供方。'))}</Alert>}
       {query.isSuccess && !providers.length && !creating && (
-        <EmptyState title='尚未配置身份提供方' description='在第三方注册应用后，使用配置地址和客户端凭据添加登录入口。' />
+        <EmptyState title={t('尚未配置身份提供方')} description={t('在第三方注册应用后，使用配置地址和客户端凭据添加登录入口。')} />
       )}
       {(current || creating) && (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(216px, 1fr) minmax(0, 3fr)' }, gap: 2.5, alignItems: 'start' }}>
-          <SectionCard title='身份提供方' noPadding>
+          <SectionCard title={t('身份提供方')} noPadding>
             <List disablePadding sx={{ pb: 1.5 }}>
               {providers.map((p) => (
                 <ListItemButton key={p.providerId} selected={current?.providerId === p.providerId}
@@ -71,10 +73,10 @@ export default function ProviderPage() {
                     <Typography variant='subtitle2' sx={{ overflowWrap: 'anywhere' }}>{p.displayName}</Typography>
                     <Typography variant='caption' color='text.secondary' sx={{ overflowWrap: 'anywhere' }}>{p.providerId}</Typography>
                   </Stack>
-                  <Chip size='small' color={p.enabled ? 'success' : 'default'} label={p.enabled ? '已启用' : '已停用'} />
+                  <Chip size='small' color={p.enabled ? 'success' : 'default'} label={p.enabled ? t('已启用') : t('已停用')} />
                 </ListItemButton>
               ))}
-              {creating && <ListItemButton selected sx={{ px: 2.5, py: 1.8 }}>新增身份提供方</ListItemButton>}
+              {creating && <ListItemButton selected sx={{ px: 2.5, py: 1.8 }}>{t('新增身份提供方')}</ListItemButton>}
             </List>
           </SectionCard>
           <ProviderForm key={current?.revision ?? 'create'} provider={current} editable={editable}
@@ -83,12 +85,12 @@ export default function ProviderPage() {
             onSaved={async (id) => {
               await query.refetch();
               select(id);
-              notify('身份提供方已保存。');
+              notify(t('身份提供方已保存。'));
             }} />
         </Box>
       )}
-      <ConfirmDialog open={confirm} title='删除身份提供方？' confirmLabel='删除' confirmColor='error'
-        description={`删除后将无法再通过「${current?.displayName}」登录。本地账号和身份绑定会保留。`}
+      <ConfirmDialog open={confirm} title={t('删除身份提供方？')} confirmLabel={t('删除')} confirmColor='error'
+        description={t('删除后将无法再通过「{name}」登录。本地账号和身份绑定会保留。', { name: current?.displayName })}
         loading={deleting} onClose={() => setConfirm(false)} onConfirm={remove} />
     </>
   );

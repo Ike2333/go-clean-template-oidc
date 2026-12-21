@@ -1,3 +1,4 @@
+import { translate as tr } from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkUsernameAvailability } from '../lib/api';
 import type { UsernameAvailabilityResp } from '../lib/api-types';
@@ -33,13 +34,13 @@ export function usernameAvailabilityMessage(
   if (!checkedUsername || checkedUsername !== username.trim()) return null;
   switch (status) {
     case 'checking':
-      return { text: '正在检查用户名…', tone: 'neutral' };
+      return { text: tr('正在检查用户名…'), tone: 'neutral' };
     case 'available':
-      return { text: '用户名可用。', tone: 'success' };
+      return { text: tr('用户名可用。'), tone: 'success' };
     case 'taken':
-      return { text: '用户名已被占用，请换一个。', tone: 'error' };
+      return { text: tr('用户名已被占用，请换一个。'), tone: 'error' };
     case 'error':
-      return { text: '暂时无法检查用户名，提交时后端会再次校验。', tone: 'neutral' };
+      return { text: tr('暂时无法检查用户名，提交时后端会再次校验。'), tone: 'neutral' };
     default:
       return null;
   }

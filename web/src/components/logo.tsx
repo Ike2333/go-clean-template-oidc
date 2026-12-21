@@ -1,12 +1,14 @@
+import { useTranslation } from '../i18n';
 import { Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 
 export function Logo({ light = false }: { light?: boolean }) {
+  const t = useTranslation();
   return (
     <Typography
       component={Link}
       to='/'
-      aria-label='平台框架首页'
+      aria-label={t('这是标题首页')}
       sx={{
         color: light ? 'primary.contrastText' : 'text.primary',
         textDecoration: 'none',
@@ -15,7 +17,7 @@ export function Logo({ light = false }: { light?: boolean }) {
         letterSpacing: '-.9px',
       }}
     >
-      平台框架
+      {t('这是标题')}
     </Typography>
   );
 }

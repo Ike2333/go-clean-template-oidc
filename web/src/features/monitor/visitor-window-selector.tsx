@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { ButtonBase, Stack } from '@mui/material';
 import { VISITOR_WINDOWS } from './visitor-window';
 import type { VisitorWindow } from './visitor-window';
@@ -14,11 +15,12 @@ export function VisitorWindowSelector({
   value: VisitorWindow;
   onChange: (value: VisitorWindow) => void;
 }) {
+  const t = useTranslation();
   return (
     <Stack
       direction='row'
       role='group'
-      aria-label='访客趋势时间窗口'
+      aria-label={t('访客趋势时间窗口')}
       sx={{
         gap: 0.2,
         mb: 2,
@@ -50,7 +52,7 @@ export function VisitorWindowSelector({
               '&:hover': { color: 'primary.main' },
             }}
           >
-            {option.label}
+            {t(option.label)}
           </ButtonBase>
         );
       })}

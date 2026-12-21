@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../../i18n';
 import { passwordError as validateNewPassword } from '../../lib/password';
 import { useEffect, useState } from 'react';
 import type { SyntheticEvent } from 'react';
@@ -50,7 +51,7 @@ function draftFrom(user: MeResp): ProfileDraft {
 
 function profileError(error: unknown): string {
   return describeApiError(error, {
-    fallback: '保存失败，请稍后重试。',
+    fallback: tr('保存失败，请稍后重试。'),
     method: 'PUT',
     path: '/v1/me',
   });
@@ -58,7 +59,7 @@ function profileError(error: unknown): string {
 
 function passwordError(error: unknown): string {
   return describeApiError(error, {
-    fallback: '密码修改失败，请稍后重试。',
+    fallback: tr('密码修改失败，请稍后重试。'),
     method: 'POST',
     path: '/v1/me',
   });
@@ -69,6 +70,7 @@ function formatTab(value: string | null): TabKey {
 }
 
 export default function ProfilePage() {
+  const t = useTranslation();
   const { user, reloadUser, updateProfile, changePassword } = useAuth();
   const notify = useFeedback();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -127,7 +129,7 @@ export default function ProfilePage() {
     setEmailError(null);
 
     if (draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-      setEmailError('请输入有效的邮箱地址。');
+      setEmailError(t('请输入有效的邮箱地址。'));
       return;
     }
     if (!allowProfileSubmit()) return;
@@ -139,7 +141,7 @@ export default function ProfilePage() {
         email: draft.email.trim() || null,
         profile: draft.profile.trim() || null,
       });
-      notify('个人资料已保存。');
+      notify(t('个人资料已保存。'));
       setProfileState({ saving: false, error: null });
     } catch (error) {
       setProfileState({ saving: false, error: profileError(error) });
@@ -148,10 +150,10 @@ export default function ProfilePage() {
 
   function validatePassword(): boolean {
     const next: Partial<Record<keyof PasswordDraft, string>> = {};
-    if (!passwordDraft.originalPwd) next.originalPwd = '请输入当前密码。';
-    const message = validateNewPassword(passwordDraft.newPwd, '新密码');
+    if (!passwordDraft.originalPwd) next.originalPwd = t('请输入当前密码。');
+    const message = validateNewPassword(passwordDraft.newPwd, t('新密码'));
     if (message) next.newPwd = message;
-    if (passwordDraft.confirmPwd !== passwordDraft.newPwd) next.confirmPwd = '两次输入的新密码不一致。';
+    if (passwordDraft.confirmPwd !== passwordDraft.newPwd) next.confirmPwd = t('两次输入的新密码不一致。');
     setPasswordErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -171,7 +173,7 @@ export default function ProfilePage() {
       setPasswordDraft({ originalPwd: '', newPwd: '', confirmPwd: '' });
       setPasswordErrors({});
       setPasswordState({ saving: false, error: null });
-      notify('密码已更新，请重新登录。');
+      notify(t('密码已更新，请重新登录。'));
     } catch (error) {
       setPasswordState({ saving: false, error: passwordError(error) });
     }
@@ -180,30 +182,30 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader
-        eyebrow='Account'
-        title='个人资料'
-        description='管理你的昵称、联系方式与头像。上传成功后头像立即更新。'
+        eyebrow={t('账号')}
+        title={t('个人资料')}
+        description={t('管理你的昵称、联系方式与头像。上传成功后头像立即更新。')}
       />
 
       <Tabs
         value={tab}
         onChange={(_, value: TabKey) => switchTab(value)}
-        aria-label='个人资料分区'
+        aria-label={t('个人资料分区')}
         sx={{ mb: 3, borderBottom: '1px solid', borderColor: 'divider' }}
       >
-        <Tab value='profile' label='个人资料' />
-        <Tab value='password' label='修改密码' />
+        <Tab value='profile' label={t('个人资料')} />
+        <Tab value='password' label={t('修改密码')} />
       </Tabs>
 
       {user.isDefaultPassword && (
         <Alert severity='warning' sx={{ mb: 2.5, maxWidth: 960 }}>
-          当前账号仍在使用初始化密码。修改密码后，服务端会自动清除默认密码标记，下次启动不会再次重置。
+          {t('当前账号仍在使用初始化密码。修改密码后，服务端会自动清除默认密码标记，下次启动不会再次重置。')}
         </Alert>
       )}
 
       <Box sx={{ maxWidth: 960 }}>
         {tab === 'profile' ? (
-          <SectionCard title='基本信息' description='这些内容会展示在控制台的账号卡片中。'>
+          <SectionCard title={t('基本信息')} description={t('这些内容会展示在控制台的账号卡片中。')}>
             <FormErrorSlot error={profileState.error} />
             <AvatarUpload
               value={user.avatar}
@@ -223,7 +225,7 @@ export default function ProfilePage() {
               }}
             >
               <TextField
-                label='用户名'
+                label={t('用户名')}
                 value={user.username}
                 disabled
                 slotProps={{
@@ -231,10 +233,10 @@ export default function ProfilePage() {
                   htmlInput: { tabIndex: -1, 'aria-readonly': true },
                 }}
                 sx={{ userSelect: 'none' }}
-                helperText='用户名由注册时确定，暂时不能修改。'
+                helperText={t('用户名由注册时确定，暂时不能修改。')}
               />
               <TextField
-                label='昵称'
+                label={t('昵称')}
                 name='alias'
                 value={draft.alias}
                 onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
@@ -242,7 +244,7 @@ export default function ProfilePage() {
                 slotProps={{ htmlInput: { maxLength: 128 } }}
               />
               <TextField
-                label='邮箱'
+                label={t('邮箱')}
                 name='email'
                 type='email'
                 value={draft.email}
@@ -253,11 +255,11 @@ export default function ProfilePage() {
                 autoComplete='email'
                 spellCheck={false}
                 error={Boolean(emailError)}
-                helperText={emailError ?? '用于接收通知或找回账号。'}
+                helperText={emailError ?? t('用于接收通知或找回账号。')}
                 slotProps={{ htmlInput: { maxLength: 256 } }}
               />
               <TextField
-                label='个人简介'
+                label={t('个人简介')}
                 name='profile'
                 value={draft.profile}
                 onChange={(event) => setDraft({ ...draft, profile: event.target.value })}
@@ -276,27 +278,27 @@ export default function ProfilePage() {
                   onClick={() => setDraft(original)}
                   disabled={!dirty || profileState.saving}
                 >
-                  放弃修改
+                  {t('放弃修改')}
                 </Button>
                 <ActionButton
                   variant='contained'
                   type='submit'
                   icon={<SaveOutlined />}
                   loading={profileState.saving}
-                  loadingLabel='保存中…'
+                  loadingLabel={t('保存中…')}
                   disabled={!dirty}
                 >
-                  保存资料
+                  {t('保存资料')}
                 </ActionButton>
               </Stack>
             </Box>
             <Divider sx={{ my: 3 }} />
             <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-              接口：PUT /v1/me · 若返回 403，说明当前角色缺少该接口权限，请联系管理员。
+              {t('接口：PUT /v1/me · 若返回 403，说明当前角色缺少该接口权限，请联系管理员。')}
             </Typography>
           </SectionCard>
         ) : (
-          <SectionCard title='修改密码' description='验证当前密码后设置新密码。'>
+          <SectionCard title={t('修改密码')} description={t('验证当前密码后设置新密码。')}>
             <FormErrorSlot error={passwordState.error} />
             <Box
               component='form'
@@ -305,34 +307,34 @@ export default function ProfilePage() {
               sx={{ display: 'grid', gap: 2.5, maxWidth: 520 }}
             >
               <PasswordField
-                label='当前密码'
+                label={t('当前密码')}
                 name='originalPwd'
                 value={passwordDraft.originalPwd}
                 onChange={(event) => setPasswordDraft({ ...passwordDraft, originalPwd: event.target.value })}
                 autoComplete='current-password'
                 required
                 error={Boolean(passwordErrors.originalPwd)}
-                helperText={passwordErrors.originalPwd ?? '请输入当前登录密码。'}
+                helperText={passwordErrors.originalPwd ?? t('请输入当前登录密码。')}
               />
               <PasswordField
-                label='新密码'
+                label={t('新密码')}
                 name='newPwd'
                 value={passwordDraft.newPwd}
                 onChange={(event) => setPasswordDraft({ ...passwordDraft, newPwd: event.target.value })}
                 autoComplete='new-password'
                 required
                 error={Boolean(passwordErrors.newPwd)}
-                helperText={passwordErrors.newPwd ?? '至少 8 个字符，最多 72 个 UTF-8 字节。'}
+                helperText={passwordErrors.newPwd ?? t('至少 8 个字符，最多 72 个 UTF-8 字节。')}
               />
               <PasswordField
-                label='确认新密码'
+                label={t('确认新密码')}
                 name='confirmPwd'
                 value={passwordDraft.confirmPwd}
                 onChange={(event) => setPasswordDraft({ ...passwordDraft, confirmPwd: event.target.value })}
                 autoComplete='new-password'
                 required
                 error={Boolean(passwordErrors.confirmPwd)}
-                helperText={passwordErrors.confirmPwd ?? '再次输入新密码。'}
+                helperText={passwordErrors.confirmPwd ?? t('再次输入新密码。')}
               />
               <Stack direction='row' sx={{ justifyContent: 'flex-end', gap: 1 }}>
                 <Button
@@ -344,22 +346,22 @@ export default function ProfilePage() {
                   }}
                   disabled={passwordState.saving}
                 >
-                  清空
+                  {t('清空')}
                 </Button>
                 <ActionButton
                   variant='contained'
                   type='submit'
                   icon={<SaveOutlined />}
                   loading={passwordState.saving}
-                  loadingLabel='提交中…'
+                  loadingLabel={t('提交中…')}
                 >
-                  修改密码
+                  {t('修改密码')}
                 </ActionButton>
               </Stack>
             </Box>
             <Divider sx={{ my: 3 }} />
             <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-              接口：POST /v1/me · 密码修改后，所有既有会话会立即失效，需要重新登录。
+              {t('接口：POST /v1/me · 密码修改后，所有既有会话会立即失效，需要重新登录。')}
             </Typography>
           </SectionCard>
         )}

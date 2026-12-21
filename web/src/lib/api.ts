@@ -1,3 +1,4 @@
+import { translate as tr } from '../i18n';
 import type {
   ApiPermissionResp,
   ChangeMeReq,
@@ -106,14 +107,14 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 function statusMessage(status: number): string {
-  if (status === 400) return '提交的信息不合法，请检查后重试。';
-  if (status === 401) return '登录状态已失效，请重新登录。';
-  if (status === 403) return '当前账号没有访问该资源的权限。';
-  if (status === 404) return '请求的资源不存在。';
-  if (status === 409) return '数据冲突，请刷新后重试。';
-  if (status === 429) return '操作过于频繁，请稍后再试。';
-  if (status >= 500) return '服务暂时不可用，请稍后重试。';
-  return `请求失败（HTTP ${status}）`;
+  if (status === 400) return tr('提交的信息不合法，请检查后重试。');
+  if (status === 401) return tr('登录状态已失效，请重新登录。');
+  if (status === 403) return tr('当前账号没有访问该资源的权限。');
+  if (status === 404) return tr('请求的资源不存在。');
+  if (status === 409) return tr('数据冲突，请刷新后重试。');
+  if (status === 429) return tr('操作过于频繁，请稍后再试。');
+  if (status >= 500) return tr('服务暂时不可用，请稍后重试。');
+  return tr('请求失败（HTTP {status}）', { status });
 }
 
 function buildBody(options: ApiOptions, headers: Headers): BodyInit | undefined {
@@ -150,7 +151,7 @@ async function request(path: string, options: ApiOptions, attachAuth: boolean) {
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError('无法连接后端服务，请检查 API 地址和 HTTPS 证书。');
+    throw new ApiError(tr('无法连接后端服务，请检查 API 地址和 HTTPS 证书。'));
   }
 }
 
@@ -363,7 +364,7 @@ async function uploadImage(blob: Blob, presignPath: string, confirmPath: string)
     body: { contentType: blob.type, size: blob.size },
   });
   let response: Response;
-  const failureMessage = '图片上传失败，请稍后重试。';
+  const failureMessage = tr('图片上传失败，请稍后重试。');
   try {
     response = await fetch(target.uploadUrl, {
       method: target.method,

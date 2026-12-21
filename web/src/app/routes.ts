@@ -1,3 +1,4 @@
+import type { Message } from '../i18n';
 import { createElement } from 'react';
 import type { ComponentType } from 'react';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
@@ -20,10 +21,10 @@ import { PERMISSIONS } from '../lib/permissions';
 export interface ConsoleRoute {
   path: string;
   aliases?: readonly string[];
-  label: string;
+  label: Message;
   icon: ComponentType<SvgIconProps>;
-  section: string;
-  description: string;
+  section: Message;
+  description: Message;
   permission?: string | readonly string[];
   load: () => Promise<{ default: ComponentType }>;
 }

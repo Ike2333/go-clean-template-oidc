@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useId } from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 import {
@@ -26,6 +27,7 @@ export function VisitorHistoryChart({
 }: {
   points: MonitorHistoryPoint[];
 }) {
+  const t = useTranslation();
   const theme = useTheme();
   const { palette } = theme.vars ?? theme;
   const gradientId = useId();
@@ -46,7 +48,7 @@ export function VisitorHistoryChart({
         }}
       >
         <Typography variant='body2'>
-          按小时合并的访客数据会在应用运行后逐步出现。当前可以查看上方 24 小时访客数。
+          {t('按小时合并的访客数据会在应用运行后逐步出现。当前可以查看上方 24 小时访客数。')}
         </Typography>
       </Box>
     );
@@ -93,7 +95,7 @@ export function VisitorHistoryChart({
           },
       }}
       role='img'
-      aria-label='历史访客趋势图，包含每时段访客数与累计访客人次两条曲线'
+      aria-label={t('历史访客趋势图，包含每时段访客数与累计访客人次两条曲线')}
       onMouseDown={(event) => event.preventDefault()}
     >
       <ResponsiveContainer width='100%' height='100%' minWidth={0}>
@@ -138,7 +140,7 @@ export function VisitorHistoryChart({
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
           <Area
-            name='累计访客人次'
+            name={t('累计访客人次')}
             type='monotone'
             dataKey='totalVisitors'
             stroke={palette.primary.main}
@@ -147,7 +149,7 @@ export function VisitorHistoryChart({
             isAnimationActive={false}
           />
           <Area
-            name='时段访客数'
+            name={t('时段访客数')}
             type='monotone'
             dataKey='visits'
             stroke={palette.secondary.main}

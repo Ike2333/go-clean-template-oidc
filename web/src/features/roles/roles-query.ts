@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getRole, listRolePermissionOptions, listRoles } from '../../lib/api';
 import type { ApiPermissionResp, RoleQuery } from '../../lib/api-types';
 import { useAuth } from '../../auth/auth-context';
+import { usePermissionSelector } from '../../i18n/permissions';
 
 export const roleKeys = {
   all: ['roles'] as const,
@@ -35,6 +36,7 @@ export function usePermissionIndex() {
   const query = useQuery({
     queryKey: ['role-permission-options', user?.id, user?.currentOrganization?.id, user?.privileged],
     queryFn: listRolePermissionOptions,
+    select: usePermissionSelector(),
   });
   const byId = useMemo(() => {
     const index = new Map<number, ApiPermissionResp>();

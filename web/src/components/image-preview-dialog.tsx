@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import { useId } from 'react';
 import { Box, Dialog, DialogTitle, IconButton } from '@mui/material';
 import CloseRounded from '@mui/icons-material/CloseRounded';
@@ -21,6 +22,7 @@ export function ImagePreviewDialog({
   alt: string;
   onClose: () => void;
 }) {
+  const t = useTranslation();
   const titleId = useId();
 
   return (
@@ -61,7 +63,7 @@ export function ImagePreviewDialog({
           border: 0,
         }}
       >
-        {alt}大图预览
+        {t('{alt}大图预览', { alt })}
       </DialogTitle>
 
       <Box sx={{ position: 'relative', display: 'flex', maxWidth: MAX_IMAGE_WIDTH, maxHeight: MAX_IMAGE_HEIGHT }}>
@@ -81,7 +83,7 @@ export function ImagePreviewDialog({
           }}
         />
         <IconButton
-          aria-label='关闭预览'
+          aria-label={t('关闭预览')}
           onClick={onClose}
           sx={{
             position: 'absolute',

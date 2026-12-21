@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -44,17 +45,18 @@ interface RoleDraft {
  * Query permission cache.
  */
 export function RoleDialog({ roleId, onClose }: { roleId: number | null; onClose: () => void }) {
+  const t = useTranslation();
   const detail = useRoleDetail(roleId);
 
   if (roleId !== null && detail.isPending) {
     return (
       <Dialog open onClose={onClose} maxWidth='md' fullWidth aria-labelledby='role-dialog-title'>
-        <DialogTitle id='role-dialog-title'>编辑角色</DialogTitle>
+        <DialogTitle id='role-dialog-title'>{t('编辑角色')}</DialogTitle>
         <DialogContent>
           <Stack sx={{ alignItems: 'center', gap: 1.5, py: 6 }}>
             <CircularProgress size={26} />
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              正在加载角色权限…
+              {t('正在加载角色权限…')}
             </Typography>
           </Stack>
         </DialogContent>
@@ -65,9 +67,9 @@ export function RoleDialog({ roleId, onClose }: { roleId: number | null; onClose
   if (roleId !== null && detail.isError) {
     return (
       <Dialog open onClose={onClose} maxWidth='sm' fullWidth aria-labelledby='role-dialog-title'>
-        <DialogTitle id='role-dialog-title'>编辑角色</DialogTitle>
+        <DialogTitle id='role-dialog-title'>{t('编辑角色')}</DialogTitle>
         <DialogContent>
-          <Alert severity='error'>{describeApiError(detail.error, '角色加载失败。')}</Alert>
+          <Alert severity='error'>{describeApiError(detail.error, t('角色加载失败。'))}</Alert>
         </DialogContent>
         <DialogActions>
           <ActionButton
@@ -75,9 +77,9 @@ export function RoleDialog({ roleId, onClose }: { roleId: number | null; onClose
             refresh
             onClick={() => detail.refetch()}
           >
-            重试
+            {t('重试')}
           </ActionButton>
-          <Button onClick={onClose}>关闭</Button>
+          <Button onClick={onClose}>{t('关闭')}</Button>
         </DialogActions>
       </Dialog>
     );
@@ -87,6 +89,7 @@ export function RoleDialog({ roleId, onClose }: { roleId: number | null; onClose
 }
 
 function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => void }) {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
@@ -160,21 +163,21 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
     onSuccess: (saved) => {
       queryClient.setQueryData(roleKeys.detail(saved.id), saved);
       void queryClient.invalidateQueries({ queryKey: roleKeys.all });
-      notify(role ? `角色「${saved.name}」已更新。` : `角色「${saved.name}」已创建。`);
+      notify(role ? t('角色「{name}」已更新。', { name: saved.name }) : t('角色「{name}」已创建。', { name: saved.name }));
       onClose();
     },
     onError: (cause: unknown) => {
-      setError(describeApiError(cause, '角色保存失败，请稍后重试。'));
+      setError(describeApiError(cause, t('角色保存失败，请稍后重试。')));
     },
   });
 
   function validateDraft(): string | null {
-    if (!draft.name.trim()) return '请输入角色名称。';
-    if (!role && !draft.code.trim()) return '请输入角色编码。';
+    if (!draft.name.trim()) return t('请输入角色名称。');
+    if (!role && !draft.code.trim()) return t('请输入角色编码。');
     if (!role && !/^[A-Za-z0-9:_-]+$/.test(draft.code.trim())) {
-      return '角色编码只能包含字母、数字、冒号、下划线和短横线。';
+      return t('角色编码只能包含字母、数字、冒号、下划线和短横线。');
     }
-    if (!currentOrganization) return '请先选择一个组织或全局域。';
+    if (!currentOrganization) return t('请先选择一个组织或全局域。');
     return null;
   }
 
@@ -213,7 +216,7 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
           handleSubmit();
         }}
       >
-        <DialogTitle id='role-dialog-title'>{role ? '编辑角色' : '新增角色'}</DialogTitle>
+        <DialogTitle id='role-dialog-title'>{role ? t('编辑角色') : t('新增角色')}</DialogTitle>
         <DialogContent>
           <Stack sx={{ gap: 2.5, pt: 1 }}>
             {error && (
@@ -224,13 +227,13 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
 
             {isSystemRole && (
               <Alert severity='info'>
-                系统内置角色仅支持修改名称和描述，启用状态与绑定权限保持不可变。
+                {t('系统内置角色仅支持修改名称和描述，启用状态与绑定权限保持不可变。')}
               </Alert>
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
               <TextField
-                label='角色名称'
+                label={t('角色名称')}
                 required
                 autoFocus
                 value={draft.name}
@@ -239,12 +242,12 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
                 fullWidth
               />
               <TextField
-                label='角色编码'
+                label={t('角色编码')}
                 required={!role}
                 value={draft.code}
                 onChange={(event) => setDraft({ ...draft, code: event.target.value })}
                 disabled={Boolean(role)}
-                helperText={role ? '角色编码创建后不可修改' : codePrefix ? '输入角色短码，例如 editor' : '例如 role_editor'}
+                helperText={role ? t('角色编码创建后不可修改') : codePrefix ? t('输入角色短码，例如 editor') : t('例如 role_editor')}
                 slotProps={{
                   htmlInput: { maxLength: 64 },
                   input: {
@@ -260,7 +263,7 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
             </Stack>
 
             <TextField
-              label='描述'
+              label={t('描述')}
               value={draft.description}
               onChange={(event) => setDraft({ ...draft, description: event.target.value })}
               multiline
@@ -271,29 +274,29 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
               <TextField
                 select
-                label='所属域'
+                label={t('所属域')}
                 value={draft.organizationId}
                 disabled
-                helperText='角色固定归属当前组织'
+                helperText={t('角色固定归属当前组织')}
                 fullWidth
               >
                 <MenuItem value={draft.organizationId}>
-                  {currentOrganization?.name ?? '未选择组织'}
+                  {currentOrganization?.name ?? t('未选择组织')}
                 </MenuItem>
               </TextField>
               <TextField
                 select
-                label='状态'
+                label={t('状态')}
                 value={draft.status}
                 disabled={isSystemRole}
                 onChange={(event) =>
                   setDraft({ ...draft, status: event.target.value as EnableStatus })
                 }
-                helperText={isSystemRole ? '系统内置角色状态不可修改' : '禁用角色不参与鉴权，其权限保持不变'}
+                helperText={isSystemRole ? t('系统内置角色状态不可修改') : t('禁用角色不参与鉴权，其权限保持不变')}
                 fullWidth
               >
-                <MenuItem value='ENABLED'>启用</MenuItem>
-                <MenuItem value='DISABLED'>禁用</MenuItem>
+                <MenuItem value='ENABLED'>{t('启用')}</MenuItem>
+                <MenuItem value='DISABLED'>{t('禁用')}</MenuItem>
               </TextField>
             </Stack>
 
@@ -305,11 +308,11 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
                 sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1 }}
               >
                 <Box>
-                  <Typography variant='subtitle1'>绑定权限</Typography>
+                  <Typography variant='subtitle1'>{t('绑定权限')}</Typography>
                   <Typography variant='body2' sx={{ color: 'text.secondary' }}>
                     {isSystemRole
-                      ? `已绑定 ${selectedPermissionIds.size} 项权限 · 系统内置角色的权限列表不可修改`
-                      : `已选择 ${selectedPermissionIds.size} 项 · 权限名称来自缓存中的权限清单`}
+                      ? t('已绑定 {count} 项权限 · 系统内置角色的权限列表不可修改', { count: selectedPermissionIds.size })
+                      : t('已选择 {count} 项 · 权限名称来自缓存中的权限清单', { count: selectedPermissionIds.size })}
                   </Typography>
                 </Box>
                 <Stack direction='row' sx={{ gap: 1 }}>
@@ -322,10 +325,10 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
                       )
                     }
                   >
-                    全选
+                    {t('全选')}
                   </Button>
                   <Button size='small' disabled={isSystemRole} onClick={() => setSelectedPermissionIds(new Set())}>
-                    清空
+                    {t('清空')}
                   </Button>
                 </Stack>
               </Stack>
@@ -338,7 +341,7 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
                       size='small'
                       variant='outlined'
                       color='primary'
-                      label={permission?.name ?? `权限 #${id}`}
+                      label={permission?.name ?? t('权限 #{id}', { id })}
                       onDelete={isSystemRole ? undefined : () => setSelectedPermissionIds((current) => {
                         const next = new Set(current);
                         next.delete(id);
@@ -363,12 +366,12 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
                   <Stack sx={{ alignItems: 'center', gap: 1, py: 4 }}>
                     <CircularProgress size={22} />
                     <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                      正在加载权限清单…
+                      {t('正在加载权限清单…')}
                     </Typography>
                   </Stack>
                 ) : groupedPermissions.length === 0 ? (
                   <Typography variant='body2' sx={{ color: 'text.secondary', py: 3, textAlign: 'center' }}>
-                    暂无可用权限。
+                    {t('暂无可用权限。')}
                   </Typography>
                 ) : (
                   groupedPermissions.map(([prefix, permissions]) => (
@@ -413,16 +416,16 @@ function RoleForm({ role, onClose }: { role: RoleResp | null; onClose: () => voi
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={save.isPending}>
-            取消
+            {t('取消')}
           </Button>
           <ActionButton
             type='submit'
             variant='contained'
             icon={<SaveOutlined />}
             loading={save.isPending}
-            loadingLabel='保存中…'
+            loadingLabel={t('保存中…')}
           >
-            {role ? '保存角色' : '创建角色'}
+            {role ? t('保存角色') : t('创建角色')}
           </ActionButton>
         </DialogActions>
       </form>

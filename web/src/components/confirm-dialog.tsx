@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../i18n';
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import type { ReactNode } from 'react';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
@@ -8,7 +9,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = '确认',
+  confirmLabel = tr('确认'),
   confirmColor = 'primary',
   loading = false,
   onClose,
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslation();
   return (
     <Dialog open={open} onClose={loading ? undefined : onClose} maxWidth='xs' fullWidth aria-labelledby='confirm-title'>
       <DialogTitle id='confirm-title'>{title}</DialogTitle>
@@ -31,14 +33,14 @@ export function ConfirmDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={loading}>
-          取消
+          {t('取消')}
         </Button>
         <ActionButton
           color={confirmColor}
           variant='contained'
           icon={confirmColor === 'error' ? <DeleteOutlineRounded /> : <TaskAltRounded />}
           loading={loading}
-          loadingLabel='处理中…'
+          loadingLabel={t('处理中…')}
           onClick={onConfirm}
         >
           {confirmLabel}

@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation, type Message } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -40,7 +41,7 @@ import { can, PERMISSIONS } from '../../lib/permissions';
 
 type MethodFilter = 'ALL' | LoginMethod;
 
-const FILTERS: { value: MethodFilter; label: string }[] = [
+const FILTERS: { value: MethodFilter; label: Message }[] = [
   { value: 'ALL', label: '全部方式' },
   { value: 'LOGIN', label: '密码登录' },
   { value: 'OIDC', label: 'OIDC 登录' },
@@ -48,10 +49,12 @@ const FILTERS: { value: MethodFilter; label: string }[] = [
 ];
 
 function methodLabel(method: LoginMethod) {
-  return FILTERS.find((item) => item.value === method)?.label ?? method;
+  const filter = FILTERS.find((item) => item.value === method);
+  return filter ? tr(filter.label) : method;
 }
 
 export default function LoginLogPage() {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -86,12 +89,12 @@ export default function LoginLogPage() {
     mutationFn: (ids: number[]) => deleteLoginLogs(ids),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['login-logs'] });
-      notify(`已删除 ${selected.length} 条登录日志。`);
+      notify(t('已删除 {count} 条登录日志。', { count: selected.length }));
       setSelected([]);
       setDeleteOpen(false);
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, '登录日志删除失败，请稍后重试。'));
+      notify(describeApiError(error, t('登录日志删除失败，请稍后重试。')));
     },
   });
 
@@ -111,9 +114,9 @@ export default function LoginLogPage() {
   return (
     <>
       <PageHeader
-        eyebrow='Audit Trail'
-        title='登录日志'
-        description='记录用户通过密码登录或 refresh_token 换发 access_token 进入系统的时间、IP 与客户端。日志采用缓冲批量写入，极端情况下可能延迟或少量缺失。'
+        eyebrow={t('审计追踪')}
+        title={t('登录日志')}
+        description={t('记录用户通过密码登录或 refresh_token 换发 access_token 进入系统的时间、IP 与客户端。日志采用缓冲批量写入，极端情况下可能延迟或少量缺失。')}
         action={
           <ActionButton
             variant='outlined'
@@ -121,7 +124,7 @@ export default function LoginLogPage() {
             refresh
             onClick={() => query.refetch()}
           >
-            刷新
+            {t('刷新')}
           </ActionButton>
         }
       />
@@ -135,11 +138,11 @@ export default function LoginLogPage() {
             setSelected([]);
           }}
           variant='scrollable'
-          aria-label='登录方式筛选'
+          aria-label={t('登录方式筛选')}
           sx={{ px: 1, borderBottom: '1px solid', borderColor: 'divider' }}
         >
           {FILTERS.map((filter) => (
-            <Tab key={filter.value} value={filter.value} label={filter.label} />
+            <Tab key={filter.value} value={filter.value} label={t(filter.label)} />
           ))}
         </Tabs>
 
@@ -153,7 +156,7 @@ export default function LoginLogPage() {
           }}
         >
           <SearchField
-            placeholder='搜索用户名'
+            placeholder={t('搜索用户名')}
             value={keyword}
             onChange={(value) => {
               setKeyword(value);
@@ -162,8 +165,8 @@ export default function LoginLogPage() {
           />
           <Stack direction='row' sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              {total} 条记录
-              {selected.length > 0 ? ` · 已选 ${selected.length} 条` : ''}
+              {t('{total} 条记录', { total })}
+              {selected.length > 0 ? t(' · 已选 {count} 条', { count: selected.length }) : ''}
             </Typography>
             {canRemove && (
               <Button
@@ -174,7 +177,7 @@ export default function LoginLogPage() {
                 disabled={selected.length === 0}
                 onClick={() => setDeleteOpen(true)}
               >
-                删除所选
+                {t('删除所选')}
               </Button>
             )}
           </Stack>
@@ -192,11 +195,11 @@ export default function LoginLogPage() {
                   refresh
                   onClick={() => query.refetch()}
                 >
-                  重试
+                  {t('重试')}
                 </ActionButton>
               }
             >
-              {describeApiError(query.error, '登录日志加载失败。')}
+              {describeApiError(query.error, t('登录日志加载失败。'))}
             </Alert>
           </Box>
         )}
@@ -205,18 +208,18 @@ export default function LoginLogPage() {
           <Stack sx={{ alignItems: 'center', gap: 1.5, py: 8 }}>
             <CircularProgress size={26} />
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              正在加载登录日志…
+              {t('正在加载登录日志…')}
             </Typography>
           </Stack>
         ) : rows.length === 0 ? (
           <EmptyState
-            title='暂无登录日志'
-            description='用户成功登录或刷新令牌后，日志会先进入缓冲池，再批量写入数据库。'
+            title={t('暂无登录日志')}
+            description={t('用户成功登录或刷新令牌后，日志会先进入缓冲池，再批量写入数据库。')}
           />
         ) : (
           <>
             <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table sx={{ minWidth: 860 }} aria-label='登录日志列表'>
+              <Table sx={{ minWidth: 860 }} aria-label={t('登录日志列表')}>
                 <TableHead>
                   <TableRow>
                     {canRemove && (
@@ -225,13 +228,13 @@ export default function LoginLogPage() {
                           checked={allSelected}
                           indeterminate={pageIds.some((id) => selected.includes(id)) && !allSelected}
                           onChange={toggleAll}
-                          slotProps={{ input: { 'aria-label': '选择当前页全部日志' } }}
+                          slotProps={{ input: { 'aria-label': t('选择当前页全部日志') } }}
                         />
                       </TableCell>
                     )}
-                    <TableCell>用户</TableCell>
-                    <TableCell>登录方式</TableCell>
-                    <TableCell>登录时间</TableCell>
+                    <TableCell>{t('用户')}</TableCell>
+                    <TableCell>{t('登录方式')}</TableCell>
+                    <TableCell>{t('登录时间')}</TableCell>
                     <TableCell>IP</TableCell>
                     <TableCell>User-Agent</TableCell>
                   </TableRow>
@@ -245,7 +248,7 @@ export default function LoginLogPage() {
                             checked={selected.includes(log.id)}
                             onChange={() => toggleOne(log.id)}
                             slotProps={{
-                              input: { 'aria-label': `选择 ${log.username} 的登录日志` },
+                              input: { 'aria-label': t('选择 {username} 的登录日志', { username: log.username }) },
                             }}
                           />
                         </TableCell>
@@ -255,7 +258,7 @@ export default function LoginLogPage() {
                           {log.username}
                         </Typography>
                         <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                          用户 #{log.userId}
+                          {t('用户 #{userId}', { userId: log.userId })}
                         </Typography>
                       </TableCell>
                       <TableCell>
@@ -307,7 +310,7 @@ export default function LoginLogPage() {
                 setPageSize(Number(event.target.value));
                 setPage(0);
               }}
-              labelRowsPerPage='每页'
+              labelRowsPerPage={t('每页')}
               labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
             />
           </>
@@ -316,9 +319,9 @@ export default function LoginLogPage() {
 
       <ConfirmDialog
         open={deleteOpen}
-        title={`删除 ${selected.length} 条登录日志？`}
-        description='删除后无法恢复。该操作只会移除审计日志，不影响用户账号或会话。'
-        confirmLabel='删除'
+        title={t('删除 {count} 条登录日志？', { count: selected.length })}
+        description={t('删除后无法恢复。该操作只会移除审计日志，不影响用户账号或会话。')}
+        confirmLabel={t('删除')}
         confirmColor='error'
         loading={remove.isPending}
         onClose={() => setDeleteOpen(false)}
@@ -328,7 +331,7 @@ export default function LoginLogPage() {
       <Stack direction='row' sx={{ alignItems: 'center', gap: 1, mt: 2 }}>
         <HistoryRounded sx={{ fontSize: 16, color: 'text.disabled' }} />
         <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-          每次成功刷新 access_token 也会生成一条「令牌刷新」记录。
+          {t('每次成功刷新 access_token 也会生成一条「令牌刷新」记录。')}
         </Typography>
       </Stack>
     </>

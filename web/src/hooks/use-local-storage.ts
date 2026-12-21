@@ -22,6 +22,10 @@ function parse<T>(raw: string | null, fallback: T): T {
   }
 }
 
+export function readLocalStorage<T>(key: string, fallback: T): T {
+  return parse(snapshot(key), fallback);
+}
+
 function subscribe(callback: () => void) {
   window.addEventListener(eventName, callback);
   const onStorage = (event: StorageEvent) => {

@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation, type Message } from '../../i18n';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -44,7 +45,7 @@ import { roleKeys, useRolesPage } from './roles-query';
 
 type StatusFilter = 'ALL' | EnableStatus;
 
-const FILTERS: { value: StatusFilter; label: string }[] = [
+const FILTERS: { value: StatusFilter; label: Message }[] = [
   { value: 'ALL', label: '全部' },
   { value: 'ENABLED', label: '已启用' },
   { value: 'DISABLED', label: '已禁用' },
@@ -58,29 +59,30 @@ function roleMutationReasons(
 ): { statusReason: string; editReason: string; removeReason: string } {
   if (role.code === 'role_admin') {
     const editReason = !canModifyRole
-      ? '当前账号没有修改角色的权限'
+      ? tr('当前账号没有修改角色的权限')
       : canEditSystemRole
         ? ''
-        : '修改系统内置角色需要在全局域中具备特权角色';
+        : tr('修改系统内置角色需要在全局域中具备特权角色');
     return {
-      statusReason: '系统内置角色状态不可修改',
+      statusReason: tr('系统内置角色状态不可修改'),
       editReason,
-      removeReason: '系统内置角色不可删除',
+      removeReason: tr('系统内置角色不可删除'),
     };
   }
   const protection = role.assignedToCurrentUser
-    ? '当前账号持有该角色，无法修改或删除'
+    ? tr('当前账号持有该角色，无法修改或删除')
     : role.disabledByOrg
-      ? '所属组织已禁用，请先启用组织'
+      ? tr('所属组织已禁用，请先启用组织')
       : '';
   return {
-    statusReason: protection || (canModifyRole ? '' : '当前账号没有修改角色的权限'),
-    editReason: protection || (canModifyRole ? '' : '当前账号没有修改角色的权限'),
-    removeReason: protection || (canRemoveRole ? '' : '当前账号没有删除角色的权限'),
+    statusReason: protection || (canModifyRole ? '' : tr('当前账号没有修改角色的权限')),
+    editReason: protection || (canModifyRole ? '' : tr('当前账号没有修改角色的权限')),
+    removeReason: protection || (canRemoveRole ? '' : tr('当前账号没有删除角色的权限')),
   };
 }
 
 export default function RolePage() {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
@@ -124,10 +126,10 @@ export default function RolePage() {
     },
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: roleKeys.all });
-      notify(`角色「${saved.name}」已${saved.status === 'ENABLED' ? '启用' : '禁用'}。`);
+      notify(t('角色「{name}」{status}。', { name: saved.name, status: saved.status === 'ENABLED' ? t('已启用') : t('已禁用') }));
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, '角色状态更新失败。'));
+      notify(describeApiError(error, t('角色状态更新失败。')));
     },
   });
 
@@ -135,20 +137,20 @@ export default function RolePage() {
     mutationFn: (role: RolePageResp) => deleteRoles([role.id]),
     onSuccess: (_, role) => {
       void queryClient.invalidateQueries({ queryKey: roleKeys.all });
-      notify(`角色「${role.name}」已删除。`);
+      notify(t('角色「{name}」已删除。', { name: role.name }));
       setDeletingRole(null);
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, { fallback: '角色删除失败。', method: 'DELETE', path: '/v1/role' }));
+      notify(describeApiError(error, { fallback: t('角色删除失败。'), method: 'DELETE', path: '/v1/role' }));
     },
   });
 
   return (
     <>
       <PageHeader
-        eyebrow='Access Control'
-        title='角色管理'
-        description='角色归属当前组织，权限通过角色分配给用户。'
+        eyebrow={t('访问控制')}
+        title={t('角色管理')}
+        description={t('角色归属当前组织，权限通过角色分配给用户。')}
         action={
           <>
             <ActionButton
@@ -157,9 +159,9 @@ export default function RolePage() {
               refresh
               onClick={() => roles.refetch()}
             >
-              刷新
+              {t('刷新')}
             </ActionButton>
-            <Tooltip title={canCreateRole ? '' : '当前账号没有新增角色的权限'}>
+            <Tooltip title={canCreateRole ? '' : t('当前账号没有新增角色的权限')}>
               <span>
                 <Button
                   variant='contained'
@@ -167,7 +169,7 @@ export default function RolePage() {
                   onClick={() => setEditingRoleId('new')}
                   disabled={!canCreateRole}
                 >
-                  新增角色
+                  {t('新增角色')}
                 </Button>
               </span>
             </Tooltip>
@@ -183,11 +185,11 @@ export default function RolePage() {
             setPage(0);
           }}
           variant='scrollable'
-          aria-label='角色状态筛选'
+          aria-label={t('角色状态筛选')}
           sx={{ px: 1, borderBottom: '1px solid', borderColor: 'divider' }}
         >
           {FILTERS.map((filter) => (
-            <Tab key={filter.value} value={filter.value} label={filter.label} />
+            <Tab key={filter.value} value={filter.value} label={t(filter.label)} />
           ))}
         </Tabs>
 
@@ -201,7 +203,7 @@ export default function RolePage() {
           }}
         >
           <SearchField
-            placeholder='搜索角色名称或编码'
+            placeholder={t('搜索角色名称或编码')}
             value={keyword}
             onChange={(value) => {
               setKeyword(value);
@@ -209,7 +211,7 @@ export default function RolePage() {
             }}
           />
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            共 {total} 个角色 · 权限按需分配
+            {t('共 {total} 个角色 · 权限按需分配', { total })}
           </Typography>
         </Stack>
 
@@ -225,11 +227,11 @@ export default function RolePage() {
                   refresh
                   onClick={() => roles.refetch()}
                 >
-                  重试
+                  {t('重试')}
                 </ActionButton>
               }
             >
-              {describeApiError(roles.error, '角色列表加载失败。')}
+              {describeApiError(roles.error, t('角色列表加载失败。'))}
             </Alert>
           </Box>
         )}
@@ -238,17 +240,17 @@ export default function RolePage() {
           <Stack sx={{ alignItems: 'center', gap: 1.5, py: 8 }}>
             <CircularProgress size={26} />
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              正在加载角色列表…
+              {t('正在加载角色列表…')}
             </Typography>
           </Stack>
         ) : rows.length === 0 ? (
           <EmptyState
-            title='没有匹配的角色'
-            description='尝试调整搜索关键词，或创建第一个角色。'
+            title={t('没有匹配的角色')}
+            description={t('尝试调整搜索关键词，或创建第一个角色。')}
             action={
               canCreateRole ? (
                 <Button variant='contained' startIcon={<AddRounded />} onClick={() => setEditingRoleId('new')}>
-                  新增角色
+                  {t('新增角色')}
                 </Button>
               ) : undefined
             }
@@ -256,17 +258,17 @@ export default function RolePage() {
         ) : (
           <>
             <TableContainer sx={{ overflowX: 'auto' }}>
-              <Table sx={{ minWidth: 1020 }} aria-label='角色列表'>
+              <Table sx={{ minWidth: 1020 }} aria-label={t('角色列表')}>
                 <TableHead>
                   <TableRow>
-                    <TableCell>角色</TableCell>
-                    <TableCell>所属组织</TableCell>
-                    <TableCell>描述</TableCell>
-                    <TableCell>状态</TableCell>
-                    <TableCell>创建时间</TableCell>
-                    <TableCell>更新时间</TableCell>
-                    <TableCell>启用</TableCell>
-                    <TableCell>操作</TableCell>
+                    <TableCell>{t('角色')}</TableCell>
+                    <TableCell>{t('所属组织')}</TableCell>
+                    <TableCell>{t('描述')}</TableCell>
+                    <TableCell>{t('状态')}</TableCell>
+                    <TableCell>{t('创建时间')}</TableCell>
+                    <TableCell>{t('更新时间')}</TableCell>
+                    <TableCell>{t('启用')}</TableCell>
+                    <TableCell>{t('操作')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -295,9 +297,9 @@ export default function RolePage() {
                         </TableCell>
                         <TableCell>
                           {role.code === 'role_admin' ? (
-                            <Chip size='small' color='warning' variant='outlined' label='系统角色' />
+                            <Chip size='small' color='warning' variant='outlined' label={t('系统角色')} />
                           ) : role.privileged ? (
-                            <Chip size='small' color='info' variant='outlined' label='全局域特权角色' />
+                            <Chip size='small' color='info' variant='outlined' label={t('全局域特权角色')} />
                           ) : (
                             <Chip size='small' variant='outlined' label={role.organizationName} />
                           )}
@@ -308,7 +310,7 @@ export default function RolePage() {
                         <TableCell>
                           <Stack direction='row' sx={{ gap: 0.7, flexWrap: 'wrap' }}>
                             <StatusChip
-                              label={role.status === 'ENABLED' ? '已启用' : '已禁用'}
+                              label={role.status === 'ENABLED' ? t('已启用') : t('已禁用')}
                               tone={role.status === 'ENABLED' ? 'success' : 'error'}
                             />
                             {role.disabledByOrg && (
@@ -316,7 +318,7 @@ export default function RolePage() {
                                 size='small'
                                 color='warning'
                                 variant='outlined'
-                                label='组织禁用'
+                                label={t('组织禁用')}
                                 sx={{ height: 22, fontSize: 10 }}
                               />
                             )}
@@ -333,8 +335,8 @@ export default function RolePage() {
                             title={
                               statusReason ||
                               (role.status === 'ENABLED'
-                                ? '禁用后该角色不再参与鉴权'
-                                : '启用后该角色重新参与鉴权')
+                                ? t('禁用后该角色不再参与鉴权')
+                                : t('启用后该角色重新参与鉴权'))
                             }
                           >
                             <span>
@@ -342,7 +344,7 @@ export default function RolePage() {
                                 checked={role.status === 'ENABLED'}
                                 disabled={!!statusReason}
                                 loading={pending}
-                                label={`切换 ${role.name} 状态`}
+                                label={t('切换 {name} 状态', { name: role.name })}
                                 onStatusChange={(checked) =>
                                   toggleStatus.mutate({
                                     role,
@@ -357,7 +359,7 @@ export default function RolePage() {
                           <Tooltip
                             title={
                               editReason ||
-                              (role.code === 'role_admin' ? '编辑系统角色名称与描述' : '编辑角色与权限')
+                              (role.code === 'role_admin' ? t('编辑系统角色名称与描述') : t('编辑角色与权限'))
                             }
                           >
                             <span>
@@ -367,11 +369,11 @@ export default function RolePage() {
                                 onClick={() => setEditingRoleId(role.id)}
                                 disabled={pending || !!editReason}
                               >
-                                编辑
+                                {t('编辑')}
                               </Button>
                             </span>
                           </Tooltip>
-                          <Tooltip title={removeReason || '删除角色'}>
+                          <Tooltip title={removeReason || t('删除角色')}>
                             <span>
                               <Button
                                 size='small'
@@ -380,7 +382,7 @@ export default function RolePage() {
                                 onClick={() => setDeletingRole(role)}
                                 disabled={pending || !!removeReason}
                               >
-                                删除
+                                {t('删除')}
                               </Button>
                             </span>
                           </Tooltip>
@@ -402,8 +404,8 @@ export default function RolePage() {
                 setPageSize(Number(event.target.value));
                 setPage(0);
               }}
-              labelRowsPerPage='每页'
-              labelDisplayedRows={({ from, to, count }) => `${from}–${to} / 共 ${count} 条`}
+              labelRowsPerPage={t('每页')}
+              labelDisplayedRows={({ from, to, count }) => t('{from}–{to} / 共 {count} 条', { from, to, count })}
             />
           </>
         )}
@@ -418,9 +420,9 @@ export default function RolePage() {
 
       <ConfirmDialog
         open={deletingRole !== null}
-        title={`删除角色「${deletingRole?.name ?? ''}」？`}
-        description='请先解除所有用户对该角色的分配，并清空角色的权限集合。'
-        confirmLabel='删除角色'
+        title={t('删除角色「{name}」？', { name: deletingRole?.name ?? '' })}
+        description={t('请先解除所有用户对该角色的分配，并清空角色的权限集合。')}
+        confirmLabel={t('删除角色')}
         confirmColor='error'
         loading={remove.isPending}
         onClose={() => setDeletingRole(null)}

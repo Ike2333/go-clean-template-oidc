@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../../i18n';
 import { ProviderButtons } from './provider-buttons';
 import { passwordError } from '../../lib/password';
 import type {SyntheticEvent} from 'react';
@@ -10,6 +11,7 @@ import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import LoginRounded from '@mui/icons-material/LoginRounded';
 import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded';
 import {Logo} from '../../components/logo';
+import { LanguageToggle } from '../../components/language-toggle';
 import {PasswordField} from '../../components/password-field';
 import {ActionButton} from '../../components/action-button';
 import {useSubmitGuard} from '../../hooks/use-action-cooldown';
@@ -40,7 +42,7 @@ const currentYear = new Date().getFullYear();
 
 function loginError(error: unknown): string {
   return describeApiError(error, {
-    fallback: '登录失败，请稍后重试。',
+    fallback: tr('登录失败，请稍后重试。'),
     method: 'POST',
     path: '/v1/auth/login',
   });
@@ -48,7 +50,7 @@ function loginError(error: unknown): string {
 
 function registerError(error: unknown): string {
   return describeApiError(error, {
-    fallback: '注册失败，请稍后重试。',
+    fallback: tr('注册失败，请稍后重试。'),
     method: 'POST',
     path: '/v1/auth/register',
   });
@@ -60,6 +62,7 @@ function safeRedirect(from: string | undefined): string {
 }
 
 export default function AuthPage({ mode }: { mode: AuthMode }) {
+  const t = useTranslation();
   const { status, login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -69,8 +72,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   const [username, setUsername] = useState(state?.username ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [failure, setFailure] = useState<{ cause: unknown } | null>(null);
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
   const allowSubmit = useSubmitGuard();
@@ -85,36 +88,39 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     ? usernameAvailabilityMessage(usernameCheck.status, usernameCheck.checkedUsername, username)
     : null;
 
-  function validate(): boolean {
+  const fieldErrors = submitted ? validate() : {};
+  const error = failure && (isRegister ? registerError(failure.cause) : loginError(failure.cause));
+
+  function validate(): FieldErrors {
     const next: FieldErrors = {};
-    if (!username.trim()) next.username = '请输入用户名。';
-    else if (/\s/.test(username)) next.username = '用户名不能包含空白字符。';
-    else if (username.length > 64) next.username = '用户名最多 64 个字符。';
+    if (!username.trim()) next.username = t('请输入用户名。');
+    else if (/\s/.test(username)) next.username = t('用户名不能包含空白字符。');
+    else if (username.length > 64) next.username = t('用户名最多 64 个字符。');
     else if (
       isRegister &&
       usernameCheck.status === 'taken' &&
       usernameCheck.checkedUsername === username.trim()
     ) {
-      next.username = '用户名已被占用，请换一个。';
+      next.username = t('用户名已被占用，请换一个。');
     }
 
     if (!isRegister) {
-      if (!password) next.password = '请输入密码。';
+      if (!password) next.password = t('请输入密码。');
     } else {
-      const message = passwordError(password, '密码');
+      const message = passwordError(password, t('密码'));
       if (message) next.password = message;
-      if (confirmPassword !== password) next.confirmPassword = '两次输入的密码不一致。';
+      if (confirmPassword !== password) next.confirmPassword = t('两次输入的密码不一致。');
     }
 
-    setFieldErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   }
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
-    setError(null);
-    if (!validate()) return;
+    setFailure(null);
+    setSubmitted(true);
+    if (Object.keys(validate()).length > 0) return;
     // 表单回车与按钮点击都会经过这里; 校验通过后再消耗 1s 防抖窗口.
     if (!allowSubmit()) return;
 
@@ -123,10 +129,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       if (isRegister) {
         // 失焦时已经检查过一次; 提交前再确认一次, 仍失败时交给后端唯一约束兜底.
         const availability = await usernameCheck.check(username);
-        if (availability && !availability.available) {
-          setFieldErrors((previous) => ({ ...previous, username: '用户名已被占用，请换一个。' }));
-          return;
-        }
+        if (availability && !availability.available) return;
         await registerRequest({ username: username.trim(), password });
         setRegistered(true);
       } else {
@@ -135,14 +138,17 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         navigate(from, { replace: true });
       }
     } catch (submitError) {
-      setError(isRegister ? registerError(submitError) : loginError(submitError));
+      setFailure({ cause: submitError });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+    <Box sx={{ position: 'relative', minHeight: '100dvh', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+      <Box sx={{ position: 'absolute', top: { xs: 18, md: 24 }, right: { xs: 18, md: 24 }, zIndex: 2, color: { xs: 'primary.contrastText', md: 'text.secondary' } }}>
+        <LanguageToggle />
+      </Box>
       <Stack
         sx={{
           bgcolor: 'primary.main',
@@ -156,7 +162,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
         <Logo light />
         <Box sx={{ my: 'auto', py: { xs: 5, md: 12 }, position: 'relative', zIndex: 1, maxWidth: 480 }}>
           <Typography variant='overline' sx={{ opacity: 0.9 }}>
-            Identity & access
+            {t('示例小标题')}
           </Typography>
           <Typography
             sx={{
@@ -168,15 +174,15 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
               textWrap: 'balance',
             }}
           >
-            身份与权限，
+            {t('这是示例文字，')}
             <br />
-            清晰可见。
+            {t('也是占位文字。')}
           </Typography>
           <Typography sx={{ mt: 3, maxWidth: 380, opacity: 0.92, lineHeight: 1.9 }}>
-            双 Token 会话、角色授权与账号安全，收拢在一个安静而清楚的控制台里。登录后即可管理个人资料并查看当前会话。
+            {t('这里是一段占位文字，这里是另一段占位文字。示例文字从这里开始，分成几行，在这里结束。')}
           </Typography>
           <Box sx={{ display: { xs: 'none', md: 'flex' }, flexWrap: 'wrap', gap: 1.2, mt: 5 }}>
-            {['Access + Refresh 双 Token', 'HttpOnly Cookie', 'RBAC'].map((label) => (
+            {[t('示例一'), t('示例二'), t('示例三')].map((label) => (
               <Box
                 key={label}
                 sx={{
@@ -195,7 +201,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           </Box>
         </Box>
         <Typography variant='caption' sx={{ opacity: 0.75, display: { xs: 'none', md: 'block' } }}>
-          © {currentYear} 平台框架
+          © {currentYear} {t('这是标题')}
         </Typography>
         <Box
           aria-hidden='true'
@@ -222,24 +228,24 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
       </Stack>
 
       <Stack
-        sx={{ justifyContent: 'center', alignItems: 'center', p: { xs: 3, md: 6 }, bgcolor: 'background.paper' }}
+        sx={{ justifyContent: 'center', alignItems: 'center', p: { xs: 3, md: 6 }, pt: { md: 9 }, bgcolor: 'background.paper' }}
       >
         <Box sx={{ width: '100%', maxWidth: 390 }}>
           <Typography variant='h1' sx={{ textWrap: 'balance' }}>
-            {registered ? '账号已创建。' : isRegister ? '创建你的账号。' : '欢迎回来。'}
+            {registered ? t('账号已创建。') : isRegister ? t('创建你的账号。') : t('欢迎回来。')}
           </Typography>
           <Typography sx={{ color: 'text.secondary', mt: 1, mb: 3 }}>
             {registered
-              ? '现在可以直接登录并访问仪表盘与个人资料。管理功能需要管理员分配角色。'
+              ? t('现在可以直接登录并访问仪表盘与个人资料。管理功能需要管理员分配角色。')
               : isRegister
-                ? '注册后即可登录使用仪表盘与个人资料。管理功能需要管理员分配角色。'
-                : '使用用户名和密码登录平台框架。'}
+                ? t('注册后即可登录使用仪表盘与个人资料。管理功能需要管理员分配角色。')
+                : t('请输入用户名和密码。')}
           </Typography>
 
           {registered ? (
             <Stack sx={{ gap: 2.5 }}>
               <Alert severity='success' icon={<CheckCircleRounded fontSize='inherit' />}>
-                账号「{username.trim()}」注册成功。现在可以登录使用仪表盘与个人资料，管理功能在分配角色后开放。
+                {t('账号「{username}」注册成功。现在可以登录使用仪表盘与个人资料，管理功能在分配角色后开放。', { username: username.trim() })}
               </Alert>
               <Button
                 variant='contained'
@@ -247,7 +253,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                 endIcon={<ArrowForwardRounded />}
                 onClick={() => navigate('/login', { replace: true, state: { username: username.trim(), ...returnState } })}
               >
-                前往登录
+                {t('前往登录')}
               </Button>
             </Stack>
           ) : (
@@ -264,16 +270,13 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
               )}
               <Stack component='form' onSubmit={handleSubmit} noValidate sx={{ gap: 2.2 }}>
                 <TextField
-                  label='用户名'
+                  label={t('用户名')}
                   name='username'
                   value={username}
                   onChange={(event) => {
                     setUsername(event.target.value);
                     if (usernameCheck.status !== 'idle' || usernameCheck.checkedUsername !== null) {
                       usernameCheck.reset();
-                    }
-                    if (fieldErrors.username) {
-                      setFieldErrors((previous) => ({ ...previous, username: undefined }));
                     }
                   }}
                   onBlur={() => {
@@ -289,7 +292,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                   helperText={
                     fieldErrors.username ??
                     usernameHint?.text ??
-                    (isRegister ? '不能包含空白字符；失焦后自动检查是否可用。' : undefined)
+                    (isRegister ? t('不能包含空白字符；失焦后自动检查是否可用。') : undefined)
                   }
                   slotProps={{
                     htmlInput: { maxLength: 64 },
@@ -300,18 +303,18 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                   }}
                 />
                 <PasswordField
-                  label='密码'
+                  label={t('密码')}
                   name='password'
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   required
                   error={Boolean(fieldErrors.password)}
-                  helperText={fieldErrors.password ?? (isRegister ? '至少 8 个字符，最多 72 个 UTF-8 字节。' : undefined)}
+                  helperText={fieldErrors.password ?? (isRegister ? t('至少 8 个字符，最多 72 个 UTF-8 字节。') : undefined)}
                 />
                 {isRegister && (
                   <PasswordField
-                    label='确认密码'
+                    label={t('确认密码')}
                     name='confirmPassword'
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
@@ -323,8 +326,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                 )}
                 {isRegister && (
                   <Alert severity='info' icon={<AutoAwesomeOutlined fontSize='inherit' />}>
-                    新注册账号默认不属于任何组织、也没有角色，只能访问仪表盘与个人资料；
-                    管理功能需要管理员分配角色。
+                    {t('新注册账号默认不属于任何组织、也没有角色，只能访问仪表盘与个人资料； 管理功能需要管理员分配角色。')}
                   </Alert>
                 )}
                 <ActionButton
@@ -333,9 +335,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                   size='large'
                   icon={isRegister ? <PersonAddAltRounded /> : <LoginRounded />}
                   loading={loading}
-                  loadingLabel={isRegister ? '正在创建…' : '正在登录…'}
+                  loadingLabel={isRegister ? t('正在创建…') : t('正在登录…')}
                 >
-                  {isRegister ? '创建账号' : '登录控制台'}
+                  {isRegister ? t('创建账号') : t('登录控制台')}
                 </ActionButton>
               </Stack>
             </>
@@ -346,9 +348,9 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
             <>
               <Divider sx={{ my: 3 }} />
               <Typography variant='body2' sx={{ textAlign: 'center', color: 'text.secondary' }}>
-                {isRegister ? '已经有账号了？' : '还没有账号？'}{' '}
+                {isRegister ? t('已经有账号了？') : t('还没有账号？')}{' '}
                 <MuiLink component={Link} to={isRegister ? '/login' : '/register'} state={returnState} sx={{ fontWeight: 600 }}>
-                  {isRegister ? '去登录' : '创建一个'}
+                  {isRegister ? t('去登录') : t('创建一个')}
                 </MuiLink>
               </Typography>
             </>
@@ -356,7 +358,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
           {!registered && (
             <>
               <Typography variant='caption' sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', mt: 3 }}>
-                忘记密码请联系管理员重置。
+                {t('忘记密码请联系管理员重置。')}
               </Typography>
             </>
           )}

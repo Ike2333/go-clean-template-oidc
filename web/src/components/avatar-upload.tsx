@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import { removeAvatar, uploadAvatar } from '../lib/api';
 import { useFeedback } from './feedback';
 import { ImageUpload } from './image-upload';
@@ -9,13 +10,14 @@ export function AvatarUpload({ value, name, size = 96, disabled, onChanged }: {
   disabled?: boolean;
   onChanged: () => Promise<unknown>;
 }) {
+  const t = useTranslation();
   const notify = useFeedback();
   async function refreshProfile(message: string) {
     try {
       await onChanged();
       notify(message);
     } catch {
-      notify(`${message}获取最新资料失败，请刷新页面。`);
+      notify(t('{message}获取最新资料失败，请刷新页面。', { message }));
     }
   }
 
@@ -28,11 +30,11 @@ export function AvatarUpload({ value, name, size = 96, disabled, onChanged }: {
       disabled={disabled}
       onUpload={async (blob) => {
         await uploadAvatar(blob);
-        await refreshProfile('头像已更新。');
+        await refreshProfile(t('头像已更新。'));
       }}
       onRemove={async () => {
         await removeAvatar();
-        await refreshProfile('头像已移除。');
+        await refreshProfile(t('头像已移除。'));
       }}
     />
   );

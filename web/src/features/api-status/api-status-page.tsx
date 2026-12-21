@@ -1,3 +1,4 @@
+import { useTranslation, type Message } from '../../i18n';
 import {
   Chip,
   Table,
@@ -15,8 +16,8 @@ import type { StatusTone } from '../../components/status-chip';
 interface Endpoint {
   method: string;
   path: string;
-  description: string;
-  auth: string;
+  description: Message;
+  auth: Message;
   status: '已接入';
   tone: StatusTone;
 }
@@ -66,20 +67,21 @@ const endpoints: Endpoint[] = [
 ];
 
 export default function ApiStatusPage() {
+  const t = useTranslation();
   return (
     <>
-      <PageHeader eyebrow='System' title='API 状态' />
+      <PageHeader eyebrow={t('系统')} title={t('API 状态')} />
 
-      <SectionCard title='接口清单' description='“已接入”表示控制台会直接调用。' noPadding>
+      <SectionCard title={t('接口清单')} description={t('“已接入”表示控制台会直接调用。')} noPadding>
         <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table sx={{ minWidth: 760 }} aria-label='后端接口清单'>
+          <Table sx={{ minWidth: 760 }} aria-label={t('后端接口清单')}>
             <TableHead>
               <TableRow>
-                <TableCell>方法</TableCell>
-                <TableCell>路径</TableCell>
-                <TableCell>说明</TableCell>
-                <TableCell>认证</TableCell>
-                <TableCell>状态</TableCell>
+                <TableCell>{t('方法')}</TableCell>
+                <TableCell>{t('路径')}</TableCell>
+                <TableCell>{t('说明')}</TableCell>
+                <TableCell>{t('认证')}</TableCell>
+                <TableCell>{t('状态')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -95,10 +97,10 @@ export default function ApiStatusPage() {
                   <TableCell sx={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12 }}>
                     {endpoint.path}
                   </TableCell>
-                  <TableCell>{endpoint.description}</TableCell>
-                  <TableCell sx={{ color: 'text.secondary' }}>{endpoint.auth}</TableCell>
+                  <TableCell>{t(endpoint.description)}</TableCell>
+                  <TableCell sx={{ color: 'text.secondary' }}>{t(endpoint.auth)}</TableCell>
                   <TableCell>
-                    <StatusChip label={endpoint.status} tone={endpoint.tone} />
+                    <StatusChip label={t(endpoint.status)} tone={endpoint.tone} />
                   </TableCell>
                 </TableRow>
               ))}

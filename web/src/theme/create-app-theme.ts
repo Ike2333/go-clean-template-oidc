@@ -1,3 +1,5 @@
+import { enUS, zhCN } from '@mui/material/locale';
+import type { Locale } from '../i18n';
 import { alpha, createTheme } from '@mui/material/styles';
 import type { PaletteMode } from '@mui/material';
 import { presetTokens } from './presets';
@@ -37,7 +39,7 @@ function cyberpunkGrid(mode: PaletteMode) {
 export const colorSchemeSelector = 'data-bms-mode';
 
 /** Both palettes share the same layout, typography, and component defaults. */
-export function createAppTheme(preset: ThemeId = 'ember') {
+export function createAppTheme(preset: ThemeId = 'ember', locale: Locale = 'zh-CN') {
   const { radius } = presetTokens(preset, 'light');
   const cyberpunk = preset === 'cyberpunk';
 
@@ -182,5 +184,5 @@ export function createAppTheme(preset: ThemeId = 'ember') {
         defaultProps: { underline: 'hover' },
       },
     },
-  });
+  }, locale === 'zh-CN' ? zhCN : enUS);
 }

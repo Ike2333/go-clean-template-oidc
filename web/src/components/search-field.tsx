@@ -1,10 +1,11 @@
+import { translate as tr } from '../i18n';
 import { InputAdornment, TextField } from '@mui/material';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 
 export function SearchField({
   value,
   onChange,
-  placeholder = '搜索…',
+  placeholder = tr('搜索…'),
 }: {
   value: string;
   onChange: (value: string) => void;

@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -59,6 +60,7 @@ export function OrganizationDialog({
   parentScopeRoot: number | null;
   onClose: () => void;
 }) {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { reloadUser } = useAuth();
@@ -76,10 +78,10 @@ export function OrganizationDialog({
     const branch = parentScopeRoot === null ? undefined : findOrganizationBranch(nodes, parentScopeRoot);
     const parents = flattenTree(parentScopeRoot === null ? nodes : branch ? [branch] : [], organization?.id ?? null);
     if (parentScopeRoot !== null && !organization && !parents.some((parent) => parent.id === parentScopeRoot)) {
-      return [{ id: parentScopeRoot, label: '当前组织' }];
+      return [{ id: parentScopeRoot, label: t('当前组织') }];
     }
     return parents;
-  }, [tree.data, organization, parentScopeRoot]);
+  }, [tree.data, organization, parentScopeRoot, t]);
 
   function refreshOrganizations() {
     void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
@@ -100,20 +102,20 @@ export function OrganizationDialog({
     },
     onSuccess: (saved) => {
       refreshOrganizations();
-      notify(organization ? `组织「${saved.name}」已更新。` : `组织「${saved.name}」已创建。`);
+      notify(organization ? t('组织「{name}」已更新。', { name: saved.name }) : t('组织「{name}」已创建。', { name: saved.name }));
       onClose();
     },
     onError: (cause: unknown) => {
-      setError(describeApiError(cause, '组织保存失败，请稍后重试。'));
+      setError(describeApiError(cause, t('组织保存失败，请稍后重试。')));
     },
   });
 
   function validateDraft(): string | null {
-    if (!draft.name.trim()) return '请输入组织名称。';
-    if (!organization && !draft.code.trim()) return '请输入组织编码。';
-    if (!organization && draft.code.trim() === 'global') return 'global 是全局域的保留编码。';
+    if (!draft.name.trim()) return t('请输入组织名称。');
+    if (!organization && !draft.code.trim()) return t('请输入组织编码。');
+    if (!organization && draft.code.trim() === 'global') return t('global 是全局域的保留编码。');
     if (!organization && !/^[A-Za-z0-9:_-]+$/.test(draft.code.trim())) {
-      return '组织编码只能包含字母、数字、冒号、下划线和短横线。';
+      return t('组织编码只能包含字母、数字、冒号、下划线和短横线。');
     }
     return null;
   }
@@ -145,7 +147,7 @@ export function OrganizationDialog({
         }}
       >
         <DialogTitle id='organization-dialog-title'>
-          {organization ? '编辑组织' : '新增组织'}
+          {organization ? t('编辑组织') : t('新增组织')}
         </DialogTitle>
         <DialogContent>
           <Stack sx={{ gap: 2.5, pt: 1 }}>
@@ -157,7 +159,7 @@ export function OrganizationDialog({
 
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
               <TextField
-                label='组织名称'
+                label={t('组织名称')}
                 required
                 autoFocus
                 value={draft.name}
@@ -166,15 +168,15 @@ export function OrganizationDialog({
                 fullWidth
               />
               <TextField
-                label='组织编码'
+                label={t('组织编码')}
                 required={!organization}
                 value={draft.code}
                 onChange={(event) => setDraft({ ...draft, code: event.target.value })}
                 disabled={Boolean(organization)}
                 helperText={
                   organization
-                    ? '组织编码创建后不可修改'
-                    : '例如 acme。系统保留编码 global'
+                    ? t('组织编码创建后不可修改')
+                    : t('例如 acme。系统保留编码 global')
                 }
                 slotProps={{ htmlInput: { maxLength: 64 } }}
                 fullWidth
@@ -184,12 +186,12 @@ export function OrganizationDialog({
             {canChooseParent && (
               <TextField
                 select
-                label='上级组织'
+                label={t('上级组织')}
                 value={draft.parentId}
                 onChange={(event) => setDraft({ ...draft, parentId: event.target.value })}
-                helperText={parentScopeRoot === null ? '留空表示根组织' : '请选择当前组织或其下级组织'}
+                helperText={parentScopeRoot === null ? t('留空表示根组织') : t('请选择当前组织或其下级组织')}
               >
-                {parentScopeRoot === null && <MenuItem value=''>根组织（无上级）</MenuItem>}
+                {parentScopeRoot === null && <MenuItem value=''>{t('根组织（无上级）')}</MenuItem>}
                 {parentOptions.map((option) => (
                   <MenuItem key={option.id} value={String(option.id)}>
                     {option.label}
@@ -209,24 +211,24 @@ export function OrganizationDialog({
             >
               <Typography variant='body2' sx={{ color: 'text.secondary' }}>
                 {organization?.code === 'global'
-                  ? '系统默认组织仅支持修改名称、Logo 与简介，其启用状态与层级结构不可变更。Logo 与简介请在「组织信息」页面维护。'
-                  : '组织 Logo、组织简介等详细资料请在切换到目标组织后的「组织信息」页面维护。禁用组织会同时禁用组织内角色；删除组织前必须先清理子组织和角色。'}
+                  ? t('系统默认组织仅支持修改名称、Logo 与简介，其启用状态与层级结构不可变更。Logo 与简介请在「组织信息」页面维护。')
+                  : t('组织 Logo、组织简介等详细资料请在切换到目标组织后的「组织信息」页面维护。禁用组织会同时禁用组织内角色；删除组织前必须先清理子组织和角色。')}
               </Typography>
             </Box>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={save.isPending}>
-            取消
+            {t('取消')}
           </Button>
           <ActionButton
             type='submit'
             variant='contained'
             icon={<SaveOutlined />}
             loading={save.isPending}
-            loadingLabel='保存中…'
+            loadingLabel={t('保存中…')}
           >
-            {organization ? '保存组织' : '创建组织'}
+            {organization ? t('保存组织') : t('创建组织')}
           </ActionButton>
         </DialogActions>
       </form>

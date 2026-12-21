@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
@@ -16,8 +17,9 @@ import { consoleRoutes, publicRoutes } from './routes';
 import type { ConsoleRoute, PublicRoute } from './routes';
 
 function PageLoading() {
+  const t = useTranslation();
   return (
-    <Stack aria-label='正在加载页面' role='status' sx={{ gap: 3 }}>
+    <Stack aria-label={t('正在加载页面')} role='status' sx={{ gap: 3 }}>
       <Skeleton width='40%' height={55} />
       <Skeleton width='60%' />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
@@ -35,13 +37,14 @@ const guarded = (permission: string | readonly string[], node: ReactNode) => (
 );
 
 function ConsoleHomeFallback({ routes }: { routes: readonly NavItem[] }) {
+  const t = useTranslation();
   const { user } = useAuth();
   const first = getVisibleNavigation(user, routes).find((item) => item.path !== '/');
   if (first) return <Navigate to={first.path} replace />;
   return (
     <EmptyState
-      title='控制台已就绪'
-      description='当前账号暂无可访问的功能页面。如需开通权限，请联系管理员分配角色。'
+      title={t('控制台已就绪')}
+      description={t('当前账号暂无可访问的功能页面。如需开通权限，请联系管理员分配角色。')}
     />
   );
 }

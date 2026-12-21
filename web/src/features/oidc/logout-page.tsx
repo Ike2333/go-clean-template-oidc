@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Stack } from '@mui/material';
@@ -39,11 +40,12 @@ export default function LogoutPage() {
 }
 
 function Failure() {
+  const t = useTranslation();
   return (
     <Stack sx={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center', gap: 3, p: 3 }}>
       <Logo />
-      <Alert severity='error'>无法完成登出。请检查当前账号或从原应用重新发起登出。</Alert>
-      <Button component={Link} to='/'>返回平台</Button>
+      <Alert severity='error'>{t('无法完成登出。请检查当前账号或从原应用重新发起登出。')}</Alert>
+      <Button component={Link} to='/'>{t('返回平台')}</Button>
     </Stack>
   );
 }
@@ -53,6 +55,7 @@ function LogoutConfirmation({ challenge, username, onAccepted }: {
   username?: string;
   onAccepted: (redirectTo: string) => Promise<void>;
 }) {
+  const t = useTranslation();
   const navigate = useNavigate();
   const [view, setView] = useState<LogoutInteraction | null>(null);
   const [failed, setFailed] = useState(false);
@@ -96,20 +99,20 @@ function LogoutConfirmation({ challenge, username, onAccepted }: {
   }
 
   if (failed) return <Failure />;
-  if (!view) return <PageLoading label='正在确认登出请求…' />;
+  if (!view) return <PageLoading label={t('正在确认登出请求…')} />;
   return (
-    <SsoLayout title='确认退出登录？'
-      description={username ? <>当前账号 · <bdi>{username}</bdi></> : '单点登录'}>
+    <SsoLayout title={t('确认退出登录？')}
+      description={username ? <>{t('当前账号 ·')} <bdi>{username}</bdi></> : t('单点登录')}>
       <div className={styles.form}>
         <div>
-          {view.clientName && <>「<bdi>{view.clientName}</bdi>」请求结束本次登录。</>}
+          {view.clientName && <><bdi>{view.clientName}</bdi> {t('请求结束本次登录。')}</>}
           {username
-            ? '确认后将退出当前浏览器的单点登录会话和平台账号。'
-            : '确认后将结束当前浏览器的单点登录会话。'}
+            ? t('确认后将退出当前浏览器的单点登录会话和平台账号。')
+            : t('确认后将结束当前浏览器的单点登录会话。')}
         </div>
         <div className={styles.actions}>
-          <button type='button' disabled={busy} onClick={() => void decide(false)}>取消</button>
-          <button type='button' className={styles.primary} disabled={busy} onClick={() => void decide(true)}>确认退出</button>
+          <button type='button' disabled={busy} onClick={() => void decide(false)}>{t('取消')}</button>
+          <button type='button' className={styles.primary} disabled={busy} onClick={() => void decide(true)}>{t('确认退出')}</button>
         </div>
       </div>
     </SsoLayout>

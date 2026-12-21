@@ -5,6 +5,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 功能
 
+- 中英文切换。点击登录页右上角或导航栏搜索框右侧的语言图标即可切换，浏览器会记住选择。
 - 登录 / 注册：对接 `POST /v1/auth/login`、`POST /v1/auth/register`
 - 静默续期：页面加载时通过 HttpOnly Cookie 自动恢复会话
 - 自动刷新：access_token 到期前 60 秒自动刷新，并处理并发 single-flight
@@ -23,6 +24,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 交互与错误约定
 
+- 界面默认使用简体中文。组件通过 `useTranslation()` 获取翻译函数，纯函数使用 `translate`，英文文案集中在 `src/i18n/en.ts`。动态内容通过具名参数传入，保留用户输入和第三方名称。
 - 调用接口的按钮使用固定宽度与至少 1 秒防抖；加载状态只切换图标和文案，不改变按钮尺寸。
 - 错误提示由前端按 HTTP status 与 `ProblemDetail.type` 映射，服务端 `detail` 仅用于调试，不直接渲染。
 - 用户被禁用或删除后，服务端撤销其全部会话；旧令牌再次访问时会收到 401。

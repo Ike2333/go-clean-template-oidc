@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { useLanguage, useTranslation } from './i18n';
 import { Snackbar } from '@mui/material';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
@@ -12,6 +13,13 @@ import '@fontsource/rajdhani/latin-700.css';
 
 export function App() {
   const [message, setMessage] = useState('');
+  const [locale] = useLanguage();
+  const t = useTranslation();
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t('这是标题');
+  }, [locale, t]);
 
   return (
     <AppearanceProvider>

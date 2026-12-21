@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { passwordError } from '../../lib/password';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +53,7 @@ interface UserDraft {
 }
 
 export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClose: () => void }) {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
@@ -109,10 +111,10 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
 
   const roleSuffix = (option: RoleOption) =>
     option.code === 'role_admin'
-      ? ' · 系统角色'
+      ? t(' · 系统角色')
       : option.organizationName
         ? ` · ${option.organizationName}`
-        : ' · 全局域角色';
+        : t(' · 全局域角色');
 
   const save = useMutation({
     mutationFn: async () => {
@@ -144,11 +146,11 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
     },
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
-      notify(user ? `用户「${saved.username}」已更新。` : `用户「${saved.username}」已创建。`);
+      notify(user ? t('用户「{username}」已更新。', { username: saved.username }) : t('用户「{username}」已创建。', { username: saved.username }));
       onClose();
     },
     onError: (cause: unknown) => {
-      setError(describeApiError(cause, { fallback: '用户保存失败，请稍后重试。', method: user ? 'PUT' : 'POST', path: '/v1/user' }));
+      setError(describeApiError(cause, { fallback: t('用户保存失败，请稍后重试。'), method: user ? 'PUT' : 'POST', path: '/v1/user' }));
     },
   });
 
@@ -156,17 +158,17 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
     const username = draft.username.trim();
     const password = draft.password;
     const email = draft.email.trim();
-    if (!user && !username) return '请输入用户名。';
-    if (!user && /\s/.test(username)) return '用户名不能包含空白字符。';
-    if (!user && username.length > 64) return '用户名最多 64 个字符。';
+    if (!user && !username) return t('请输入用户名。');
+    if (!user && /\s/.test(username)) return t('用户名不能包含空白字符。');
+    if (!user && username.length > 64) return t('用户名最多 64 个字符。');
     if (!user && usernameCheck.status === 'taken' && usernameCheck.checkedUsername === username) {
-      return '用户名已被占用，请换一个。';
+      return t('用户名已被占用，请换一个。');
     }
     if (!user || password) {
-      const message = passwordError(password, user ? '重置密码' : '初始密码');
+      const message = passwordError(password, user ? t('重置密码') : t('初始密码'));
       if (message) return message;
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '请输入有效的邮箱地址。';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t('请输入有效的邮箱地址。');
     return null;
   }
 
@@ -184,7 +186,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
       try {
         const availability = await usernameCheck.check(draft.username);
         if (availability && !availability.available) {
-          setError('用户名已被占用，请换一个。');
+          setError(t('用户名已被占用，请换一个。'));
           return;
         }
       } finally {
@@ -208,7 +210,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
           void handleSubmit();
         }}
       >
-        <DialogTitle id='user-dialog-title'>{user ? '编辑用户' : '新增用户'}</DialogTitle>
+        <DialogTitle id='user-dialog-title'>{user ? t('编辑用户') : t('新增用户')}</DialogTitle>
         <DialogContent>
           <Stack sx={{ gap: 2.5, pt: 1 }}>
             {error && (
@@ -223,7 +225,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
                 <Box>
                   <Typography variant='subtitle1'>{displayName(user)}</Typography>
                   <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                    @{user.username} · 创建于 {user.createdAt.slice(0, 10)}
+                    @{user.username} {t('· 创建于')} {user.createdAt.slice(0, 10)}
                   </Typography>
                 </Box>
               </Stack>
@@ -231,7 +233,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
 
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
               <TextField
-                label='用户名'
+                label={t('用户名')}
                 required={!user}
                 value={draft.username}
                 onChange={(event) => {
@@ -249,7 +251,7 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
                 disabled={Boolean(user)}
                 error={!user && usernameHint?.tone === 'error'}
                 helperText={
-                  user ? '用户名创建后不可修改' : (usernameHint?.text ?? '不能包含空白字符；失焦后自动检查是否可用。')
+                  user ? t('用户名创建后不可修改') : (usernameHint?.text ?? t('不能包含空白字符；失焦后自动检查是否可用。'))
                 }
                 slotProps={{
                   htmlInput: { maxLength: 64 },
@@ -261,12 +263,12 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
                 fullWidth
               />
               <TextField
-                label={user ? '重置密码（可选）' : '初始密码'}
+                label={user ? t('重置密码（可选）') : t('初始密码')}
                 required={!user}
                 type='password'
                 value={draft.password}
                 onChange={(event) => setDraft({ ...draft, password: event.target.value })}
-                helperText={user ? '留空表示不修改密码' : '至少 8 个字符，最多 72 个 UTF-8 字节。'}
+                helperText={user ? t('留空表示不修改密码') : t('至少 8 个字符，最多 72 个 UTF-8 字节。')}
                 autoComplete='new-password'
                 fullWidth
               />
@@ -274,14 +276,14 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
 
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
               <TextField
-                label='昵称'
+                label={t('昵称')}
                 value={draft.alias}
                 onChange={(event) => setDraft({ ...draft, alias: event.target.value })}
                 slotProps={{ htmlInput: { maxLength: 128 } }}
                 fullWidth
               />
               <TextField
-                label='邮箱'
+                label={t('邮箱')}
                 type='email'
                 value={draft.email}
                 onChange={(event) => setDraft({ ...draft, email: event.target.value })}
@@ -292,14 +294,14 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
 
             <TextField
               select
-              label='状态'
+              label={t('状态')}
               value={draft.status}
               onChange={(event) => setDraft({ ...draft, status: event.target.value as EnableStatus })}
               disabled={isSelf}
-              helperText={isSelf ? '不能禁用当前登录账号' : '禁用用户后其 access_token 会立即失效'}
+              helperText={isSelf ? t('不能禁用当前登录账号') : t('禁用用户后其 access_token 会立即失效')}
             >
-              <MenuItem value='ENABLED'>启用</MenuItem>
-              <MenuItem value='DISABLED'>禁用</MenuItem>
+              <MenuItem value='ENABLED'>{t('启用')}</MenuItem>
+              <MenuItem value='DISABLED'>{t('禁用')}</MenuItem>
             </TextField>
 
             <Divider />
@@ -331,16 +333,16 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label='绑定角色'
-                  placeholder='选择角色'
+                  label={t('绑定角色')}
+                  placeholder={t('选择角色')}
                   helperText={
                     isSelf
-                      ? '任何用户都不允许操作自己的角色列表'
+                      ? t('任何用户都不允许操作自己的角色列表')
                       : isSuperAdmin
-                        ? '超级管理员可以分配任意角色；role_admin 只能单独分配'
+                        ? t('超级管理员可以分配任意角色；role_admin 只能单独分配')
                         : isGlobalDomain
-                          ? '可从全局组织分配角色'
-                          : isPrivileged ? '分配角色后，用户即加入当前组织' : '只能分配自己在当前组织持有的启用角色'
+                          ? t('可从全局组织分配角色')
+                          : isPrivileged ? t('分配角色后，用户即加入当前组织') : t('只能分配自己在当前组织持有的启用角色')
                   }
                 />
               )}
@@ -349,16 +351,16 @@ export function UserDialog({ user, onClose }: { user: SysUserResp | null; onClos
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={save.isPending}>
-            取消
+            {t('取消')}
           </Button>
           <ActionButton
             type='submit'
             variant='contained'
             icon={<SaveOutlined />}
             loading={save.isPending || checkingUsername}
-            loadingLabel={checkingUsername ? '检查用户名…' : '保存中…'}
+            loadingLabel={checkingUsername ? t('检查用户名…') : t('保存中…')}
           >
-            {user ? '保存用户' : '创建用户'}
+            {user ? t('保存用户') : t('创建用户')}
           </ActionButton>
         </DialogActions>
       </form>

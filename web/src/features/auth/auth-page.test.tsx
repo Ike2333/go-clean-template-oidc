@@ -14,6 +14,7 @@ vi.mock('../../lib/api', async (importOriginal) => {
     ...actual,
     register: vi.fn(),
     checkUsernameAvailability: vi.fn(),
+    providerLinks: vi.fn().mockResolvedValue([]),
   };
 });
 
@@ -43,6 +44,36 @@ function ReturnUrl() {
   const { pathname, search } = useLocation();
   return <div>{pathname + search}</div>;
 }
+
+it('switches the sign-in language in place and remembers it on the next page', async () => {
+  const user = userEvent.setup();
+  const view = render(
+    <MemoryRouter>
+      <AuthContext.Provider value={anonymousAuth}>
+        <AuthPage mode='login' />
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  );
+  const toggle = screen.getByRole('button', { name: '切换到英文' });
+  expect(toggle).toHaveTextContent(/^$/);
+  expect(toggle.querySelector('svg')).not.toBeNull();
+  expect(screen.getByText('这是标题')).toBeInTheDocument();
+  expect(screen.getByText(/这是示例文字/)).toBeInTheDocument();
+  await user.type(screen.getByRole('textbox', { name: '用户名' }), 'alice');
+  await user.click(screen.getByRole('button', { name: '登录控制台' }));
+  expect(screen.getByText('请输入密码。')).toBeInTheDocument();
+  await user.click(toggle);
+  expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('alice');
+  expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+  expect(screen.getByText(/Lorem ipsum/)).toBeInTheDocument();
+  expect(screen.getByText('Sign in')).toBeInTheDocument();
+  view.unmount();
+
+  renderRegister();
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Switch to Chinese' }));
+  expect(screen.getByRole('button', { name: '创建账号' })).toBeInTheDocument();
+});
 
 it('returns ordinary sign-ins to the requested console route', async () => {
   const from = '/roles?page=2';

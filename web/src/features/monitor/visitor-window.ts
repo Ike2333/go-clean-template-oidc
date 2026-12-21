@@ -1,8 +1,9 @@
+import type { Message } from '../../i18n';
 export type VisitorWindow = '12h' | '1d' | '5d' | '1m' | '6m' | '1y' | 'all';
 
 export interface VisitorWindowOption {
   value: VisitorWindow;
-  label: string;
+  label: Message;
   /** Query range passed to `GET /monitor/history`; 0 means all retained history. */
   hours: number;
   /** <=24h reads Redis hourly counters directly; >24h aggregates hourly rows archived in PostgreSQL. */

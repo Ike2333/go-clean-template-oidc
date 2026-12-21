@@ -1,20 +1,23 @@
+import { useTranslation, type Message } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, Card, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../auth/auth-context';
+import { LanguageToggle } from '../../components/language-toggle';
 import { Logo } from '../../components/logo';
 import { ApiError } from '../../lib/api';
 import { canCheckUsername, usernameAvailabilityMessage, useUsernameAvailability } from '../../hooks/use-username-availability';
 
 const expiredMessage = '设置用户名的时间已过，请返回登录页重新授权。';
 
-function failure(error: unknown) {
+function failure(error: unknown): Message {
   if (error instanceof ApiError && error.status === 403) return '本地账号已停用，请联系管理员。';
   return '第三方登录未完成，授权可能已失效。请返回登录页重试。';
 }
 
 export default function ProviderCallback() {
+  const t = useTranslation();
   const { providerId = '' } = useParams();
   const { login, status } = useAuth();
   const navigate = useNavigate();
@@ -26,8 +29,8 @@ export default function ProviderCallback() {
   const destination = useRef('/');
   const [deadline, setDeadline] = useState<number | null>(null);
   const [username, setUsername] = useState('');
-  const [error, setError] = useState('');
-  const [fieldError, setFieldError] = useState('');
+  const [error, setError] = useState<Message | ''>('');
+  const [fieldError, setFieldError] = useState<Message | ''>('');
   const [pending, setPending] = useState(false);
   const check = useUsernameAvailability();
   const hint = usernameAvailabilityMessage(check.status, check.checkedUsername, username);
@@ -104,27 +107,30 @@ export default function ProviderCallback() {
     <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
       <Card sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 5 } }}>
         <Stack sx={{ gap: 3 }}>
-          <Logo />
-          {error ? <Alert severity='error'>{error}</Alert> : deadline !== null ? (
+          <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Logo />
+            <LanguageToggle />
+          </Stack>
+          {error ? <Alert severity='error'>{t(error)}</Alert> : deadline !== null ? (
             <Stack component='form' onSubmit={submit} noValidate sx={{ gap: 2.5 }}>
-              <Typography variant='h2'>设置用户名</Typography>
+              <Typography variant='h2'>{t('设置用户名')}</Typography>
               <Typography variant='body2' color='text.secondary'>
-                第三方身份已验证。请为本平台选择一个未被使用的用户名。确认后才会创建账号，初始权限与普通注册相同。
+                {t('第三方身份已验证。请为本平台选择一个未被使用的用户名。确认后才会创建账号，初始权限与普通注册相同。')}
               </Typography>
-              <TextField required label='用户名' autoComplete='username' value={username}
+              <TextField required label={t('用户名')} autoComplete='username' value={username}
                 disabled={pending} error={Boolean(fieldError) || hint?.tone === 'error'}
-                helperText={fieldError || hint?.text || '最多 64 个字符，不能包含空白字符。'}
+                helperText={fieldError ? t(fieldError) : hint?.text || t('最多 64 个字符，不能包含空白字符。')}
                 onChange={(event) => { setUsername(event.target.value); setFieldError(''); check.reset(); }}
                 onBlur={() => { if (canCheckUsername(username)) void check.check(username); }} />
-              <Button type='submit' variant='contained' size='large' loading={pending}>创建账号并登录</Button>
+              <Button type='submit' variant='contained' size='large' loading={pending}>{t('创建账号并登录')}</Button>
             </Stack>
           ) : (
             <Stack sx={{ gap: 2 }}>
-              <Typography variant='h3'>正在验证第三方身份…</Typography>
+              <Typography variant='h3'>{t('正在验证第三方身份…')}</Typography>
               <LinearProgress />
             </Stack>
           )}
-          {(deadline !== null || error) && <Button component={Link} to='/login' replace disabled={pending}>返回登录页</Button>}
+          {(deadline !== null || error) && <Button component={Link} to='/login' replace disabled={pending}>{t('返回登录页')}</Button>}
         </Stack>
       </Card>
     </Box>

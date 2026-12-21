@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ export function PageSearch({
   onClose: () => void;
   navItems?: readonly NavItem[];
 }) {
+  const t = useTranslation();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
@@ -33,7 +35,7 @@ export function PageSearch({
     [user, navItems],
   );
   const matches = visibleNavigation.filter((item) =>
-    `${item.label} ${item.description}`.toLowerCase().includes(query.trim().toLowerCase()),
+    `${t(item.label)} ${t(item.description)}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   const go = (path: string) => {
@@ -43,19 +45,22 @@ export function PageSearch({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth='sm' fullWidth aria-label='搜索控制台页面'>
+    <Dialog open={open} onClose={onClose} maxWidth='sm' fullWidth aria-label={t('搜索控制台页面')}>
       <DialogContent>
         <TextField
           fullWidth
           autoFocus
-          placeholder='想去哪里？'
+          placeholder={t('想去哪里？')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && matches[0]) go(matches[0].path);
+            if (event.key !== 'Enter' || !matches[0] || event.nativeEvent.isComposing) return;
+            // Focus returns to the search button when the dialog closes.
+            event.preventDefault();
+            go(matches[0].path);
           }}
           slotProps={{
-            htmlInput: { 'aria-label': '搜索控制台页面' },
+            htmlInput: { 'aria-label': t('搜索控制台页面') },
             input: {
               startAdornment: (
                 <InputAdornment position='start'>
@@ -66,7 +71,7 @@ export function PageSearch({
           }}
         />
         <Typography variant='overline' sx={{ color: 'text.secondary', display: 'block', mt: 2 }}>
-          页面
+          {t('页面')}
         </Typography>
         <List component='div'>
           {matches.map((item) => (
@@ -74,15 +79,15 @@ export function PageSearch({
               <ListItemIcon>
                 <item.icon fontSize='small' />
               </ListItemIcon>
-              <ListItemText primary={item.label} secondary={item.description} />
+              <ListItemText primary={t(item.label)} secondary={t(item.description)} />
             </ListItemButton>
           ))}
         </List>
         {!matches.length && (
-          <Typography sx={{ color: 'text.secondary', p: 3, textAlign: 'center' }}>没有找到匹配「{query}」的页面。</Typography>
+          <Typography sx={{ color: 'text.secondary', p: 3, textAlign: 'center' }}>{t('没有找到匹配「{query}」的页面。', { query })}</Typography>
         )}
         <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-          按 Enter 打开第一个结果 · Esc 关闭
+          {t('按 Enter 打开第一个结果 · Esc 关闭')}
         </Typography>
       </DialogContent>
     </Dialog>

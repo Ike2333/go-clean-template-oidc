@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../i18n';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -30,6 +31,7 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import { Logo } from '../components/logo';
+import { LanguageToggle } from '../components/language-toggle';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { OrganizationAvatar } from '../components/organization-avatar';
 import { UserAvatar } from '../components/user-avatar';
@@ -59,15 +61,16 @@ function isGlobalOrganization(organization: { code: string } | null): boolean {
 
 function organizationLabel(organization: { code: string; name: string } | null, fallback: string): string {
   if (!organization) return fallback;
-  return organization.name.trim() || (isGlobalOrganization(organization) ? '全局域' : fallback);
+  return organization.name.trim() || (isGlobalOrganization(organization) ? tr('全局域') : fallback);
 }
 
 function ModeToggle() {
+  const t = useTranslation();
   const { preferences: { mode }, updatePreferences } = usePreferences();
   const light = mode === 'light';
   return (
-    <Tooltip title={light ? '切换到深色模式' : '切换到浅色模式'}>
-      <IconButton aria-label='切换明暗模式' onClick={() => updatePreferences({ mode: light ? 'dark' : 'light' })}>
+    <Tooltip title={light ? t('切换到深色模式') : t('切换到浅色模式')}>
+      <IconButton aria-label={t('切换明暗模式')} onClick={() => updatePreferences({ mode: light ? 'dark' : 'light' })}>
         {light ? <DarkModeOutlined sx={{ fontSize: 19 }} /> : <LightModeOutlined sx={{ fontSize: 19 }} />}
       </IconButton>
     </Tooltip>
@@ -81,6 +84,7 @@ export function AppLayout({
   navItems?: readonly NavItem[];
   hasLoginRoute?: boolean;
 } = {}) {
+  const t = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, switchOrganization, reloadUser } = useAuth();
@@ -110,7 +114,7 @@ export function AppLayout({
   const hasOrganizationsRoute = hasConsoleRoute('/organizations', navItems);
   const hasProfileRoute = hasConsoleRoute('/profile', navItems);
   const hasAppearanceRoute = hasConsoleRoute('/appearance', navItems);
-  const name = user ? displayName(user) : '账号';
+  const name = user ? displayName(user) : t('账号');
   const avatar = user?.avatar?.trim() || undefined;
   const currentOrganization = user?.currentOrganization ?? null;
   const organizations = user?.organizations ?? [];
@@ -119,8 +123,9 @@ export function AppLayout({
     (item.path !== '/' && location.pathname.startsWith(`${item.path}/`));
 
   useEffect(() => {
-    document.title = `${current?.label ?? '控制台'} · 平台框架`;
-  }, [current?.label]);
+    document.title = `${t(current?.label ?? '控制台')} · ${t('这是标题')}`;
+    return () => { document.title = t('这是标题'); };
+  }, [current?.label, t]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -137,7 +142,7 @@ export function AppLayout({
     setLoggingOut(true);
     try {
       await logout();
-      notify('已安全退出登录。');
+      notify(t('已安全退出登录。'));
       if (hasLoginRoute) navigate('/login', { replace: true });
     } finally {
       setLoggingOut(false);
@@ -154,10 +159,10 @@ export function AppLayout({
     setSwitchingOrganizationId(organizationId);
     try {
       const me = await switchOrganization(organizationId);
-      notify(`已切换到「${organizationLabel(me.currentOrganization, '组织')}」。`);
+      notify(t('已切换到「{organization}」。', { organization: organizationLabel(me.currentOrganization, t('组织')) }));
       setOrganizationAnchor(null);
     } catch (error) {
-      notify(describeApiError(error, '切换组织失败。'));
+      notify(describeApiError(error, t('切换组织失败。')));
     } finally {
       setSwitchingOrganizationId(null);
     }
@@ -168,9 +173,9 @@ export function AppLayout({
     setRefreshingOrganizations(true);
     try {
       await reloadUser();
-      notify('组织列表已刷新。');
+      notify(t('组织列表已刷新。'));
     } catch (error) {
-      notify(describeApiError(error, '组织列表刷新失败。'));
+      notify(describeApiError(error, t('组织列表刷新失败。')));
     } finally {
       setRefreshingOrganizations(false);
     }
@@ -184,7 +189,7 @@ export function AppLayout({
         sx={{ alignItems: 'center', justifyContent: 'space-between', px: 1, height: 85, flexShrink: 0 }}
       >
         <Logo />
-        <IconButton aria-label='关闭导航' onClick={() => setMobileOpen(false)} sx={{ display: { md: 'none' } }}>
+        <IconButton aria-label={t('关闭导航')} onClick={() => setMobileOpen(false)} sx={{ display: { md: 'none' } }}>
           <CloseRounded />
         </IconButton>
       </Stack>
@@ -193,14 +198,14 @@ export function AppLayout({
         variant='outlined'
         color='inherit'
         onClick={(event) => setOrganizationAnchor(event.currentTarget)}
-        aria-label='切换组织'
+        aria-label={t('切换组织')}
         sx={{ justifyContent: 'flex-start', p: 1.1, mb: 2, textAlign: 'left', minWidth: 0 }}
       >
         <Stack direction='row' sx={{ gap: 1.2, alignItems: 'center', minWidth: 0, width: '100%' }}>
           <OrganizationAvatar
             variant='rounded'
             logo={currentOrganization?.logo ?? null}
-            alt={organizationLabel(currentOrganization, '组织')}
+            alt={organizationLabel(currentOrganization, t('组织'))}
             sx={{ width: 36, height: 36, flexShrink: 0, bgcolor: 'primary.main', color: 'primary.contrastText' }}
             fallback={
               isGlobalOrganization(currentOrganization) ? <PublicRounded sx={{ width: '55%', height: '55%' }} /> : undefined
@@ -208,21 +213,21 @@ export function AppLayout({
           />
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography variant='subtitle2' noWrap>
-              {organizationLabel(currentOrganization, '未加入组织')}
+              {organizationLabel(currentOrganization, t('未加入组织'))}
             </Typography>
             <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block' }} noWrap>
-              {currentOrganization ? currentOrganization.code : '点击切换组织'}
+              {currentOrganization ? currentOrganization.code : t('点击切换组织')}
             </Typography>
           </Box>
           <KeyboardArrowDownRounded sx={{ fontSize: 17, color: 'text.secondary', flexShrink: 0 }} />
         </Stack>
       </Button>
 
-      <Box component='nav' aria-label='主导航' sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+      <Box component='nav' aria-label={t('主导航')} sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {navSections.map((section) => (
           <Box key={section} sx={{ mb: 2 }}>
             <Typography variant='overline' sx={{ color: 'text.secondary', px: 1.5 }}>
-              {section}
+              {t(section)}
             </Typography>
             <List component='div' disablePadding sx={{ mt: 1 }}>
               {visibleNavigation
@@ -261,7 +266,7 @@ export function AppLayout({
                       <item.icon sx={{ fontSize: 19 }} />
                     </ListItemIcon>
                     <ListItemText
-                      primary={item.label}
+                      primary={t(item.label)}
                       slotProps={{ primary: { sx: { fontSize: 12.5, fontWeight: 550 } } }}
                     />
                   </ListItemButton>
@@ -282,10 +287,10 @@ export function AppLayout({
           }}
         />
         <Typography variant='caption' sx={{ color: 'text.secondary', fontSize: 10 }}>
-          平台框架
+          {t('这是标题')}
         </Typography>
         <Typography variant='caption' sx={{ color: 'text.secondary', ml: 'auto', fontSize: 10 }}>
-          access · session
+          {t('访问 · 会话')}
         </Typography>
       </Stack>
     </Stack>
@@ -294,7 +299,7 @@ export function AppLayout({
   return (
     <Box>
       <a className='skip-link' href='#main-content'>
-        跳到主要内容
+        {t('跳到主要内容')}
       </a>
       <Drawer
         variant='permanent'
@@ -334,18 +339,18 @@ export function AppLayout({
         >
           <Stack direction='row' sx={{ alignItems: 'center', gap: 1.2, minWidth: 0 }}>
             <IconButton
-              aria-label='打开导航'
+              aria-label={t('打开导航')}
               onClick={() => setMobileOpen(true)}
               sx={{ display: { md: 'none' } }}
             >
               <MenuRounded />
             </IconButton>
             <Typography variant='body2' sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' } }}>
-              控制台
+              {t('控制台')}
             </Typography>
             <Typography sx={{ color: 'text.disabled', display: { xs: 'none', sm: 'block' } }}>/</Typography>
             <Typography variant='body2' sx={{ fontWeight: 550 }} noWrap>
-              {current?.label ?? '控制台'}
+              {t(current?.label ?? '控制台')}
             </Typography>
           </Stack>
 
@@ -356,7 +361,7 @@ export function AppLayout({
               onClick={() => setSearchOpen(true)}
               sx={{ color: 'text.secondary', display: { xs: 'none', lg: 'inline-flex' }, fontWeight: 400, mr: 0.5 }}
             >
-              搜索…
+              {t('搜索…')}
               <Box
                 component='kbd'
                 sx={{ ml: 2.5, fontSize: 10, border: '1px solid', borderColor: 'divider', borderRadius: 1, px: 0.6 }}
@@ -364,16 +369,17 @@ export function AppLayout({
                 ⌘ K
               </Box>
             </Button>
-            <IconButton aria-label='搜索页面' onClick={() => setSearchOpen(true)} sx={{ display: { lg: 'none' } }}>
+            <IconButton aria-label={t('搜索页面')} onClick={() => setSearchOpen(true)} sx={{ display: { lg: 'none' } }}>
               <SearchRounded fontSize='small' />
             </IconButton>
+            <LanguageToggle />
             <ModeToggle />
             <Divider orientation='vertical' flexItem sx={{ my: 1, mx: 0.5 }} />
             <Button
               color='inherit'
               onClick={(event) => setProfileAnchor(event.currentTarget)}
               sx={{ p: 0.2, minWidth: 0, gap: 1.1 }}
-              aria-label='打开账号菜单'
+              aria-label={t('打开账号菜单')}
             >
               <UserAvatar avatar={avatar} alt={name} sx={{ width: 33, height: 33 }} />
               <Box sx={{ textAlign: 'left', display: { xs: 'none', xl: 'block' } }}>
@@ -381,7 +387,7 @@ export function AppLayout({
                   {name}
                 </Typography>
                 <Typography variant='caption' sx={{ color: 'text.secondary', fontSize: 10 }} noWrap>
-                  {user?.username ?? '未登录'}
+                  {user?.username ?? t('未登录')}
                 </Typography>
               </Box>
               <KeyboardArrowDownRounded sx={{ fontSize: 16, color: 'text.secondary' }} />
@@ -410,10 +416,10 @@ export function AppLayout({
           sx={{ justifyContent: 'space-between', gap: 2, px: { xs: 2, lg: 4 }, py: 2.5 }}
         >
           <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-            隐私政策 · 服务条款
+            {t('隐私政策 · 服务条款')}
           </Typography>
           <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-            © {currentYear} 平台框架
+            © {currentYear} {t('这是标题')}
           </Typography>
         </Stack>
       </Box>
@@ -431,17 +437,17 @@ export function AppLayout({
         >
           <Box sx={{ minWidth: 0 }}>
             <Typography variant='overline' sx={{ color: 'text.secondary' }}>
-              切换组织
+              {t('切换组织')}
             </Typography>
             <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block' }}>
-              全局域角色在所有组织生效；组织角色仅在所属组织生效
+              {t('全局域角色在所有组织生效；组织角色仅在所属组织生效')}
             </Typography>
           </Box>
-          <Tooltip title='刷新组织列表'>
+          <Tooltip title={t('刷新组织列表')}>
             <span>
               <IconButton
                 size='small'
-                aria-label='刷新组织列表'
+                aria-label={t('刷新组织列表')}
                 onClick={() => void handleRefreshOrganizations()}
                 disabled={refreshingOrganizations}
                 sx={{ mt: -0.3, mr: -0.6, flexShrink: 0 }}
@@ -456,7 +462,7 @@ export function AppLayout({
           </Tooltip>
         </Stack>
         {organizations.length === 0 ? (
-          <MenuItem disabled>没有可切换的组织</MenuItem>
+          <MenuItem disabled>{t('没有可切换的组织')}</MenuItem>
         ) : (
           organizations.map((organization) => (
             <MenuItem
@@ -469,7 +475,7 @@ export function AppLayout({
                 <OrganizationAvatar
                   variant='rounded'
                   logo={organization.logo ?? null}
-                  alt={organizationLabel(organization, '组织')}
+                  alt={organizationLabel(organization, t('组织'))}
                   sx={{ width: 26, height: 26, bgcolor: 'action.selected' }}
                   fallback={
                     isGlobalOrganization(organization) ? <PublicRounded sx={{ width: '55%', height: '55%' }} /> : undefined
@@ -477,8 +483,8 @@ export function AppLayout({
                 />
               </ListItemIcon>
               <ListItemText
-                primary={organizationLabel(organization, '组织')}
-                secondary={isGlobalOrganization(organization) ? '系统组织' : organization.code}
+                primary={organizationLabel(organization, t('组织'))}
+                secondary={isGlobalOrganization(organization) ? t('系统组织') : organization.code}
                 slotProps={{
                   primary: { sx: { fontSize: 13, fontWeight: 550 } },
                   secondary: { sx: { fontSize: 11 } },
@@ -503,7 +509,7 @@ export function AppLayout({
                 <ListItemIcon sx={{ minWidth: 36 }}>
                   <BusinessOutlined fontSize='small' />
                 </ListItemIcon>
-                组织信息
+                {t('组织信息')}
               </MenuItem>
             )}
             {hasOrganizationsRoute && can(user, PERMISSIONS.organizationQuery) && (
@@ -515,7 +521,7 @@ export function AppLayout({
                 <ListItemIcon sx={{ minWidth: 36 }}>
                   <TuneRounded fontSize='small' />
                 </ListItemIcon>
-                组织管理
+                {t('组织管理')}
               </MenuItem>
             )}
           </>
@@ -524,12 +530,12 @@ export function AppLayout({
       <Menu anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)}>
         {hasProfileRoute && (
           <MenuItem component={Link} to='/profile' onClick={() => setProfileAnchor(null)}>
-            个人资料
+            {t('个人资料')}
           </MenuItem>
         )}
         {hasAppearanceRoute && (
           <MenuItem component={Link} to='/appearance' onClick={() => setProfileAnchor(null)}>
-            外观
+            {t('外观')}
           </MenuItem>
         )}
         {(hasProfileRoute || hasAppearanceRoute) && <Divider />}
@@ -540,15 +546,15 @@ export function AppLayout({
           }}
         >
           <LogoutRounded fontSize='small' sx={{ mr: 1.2 }} />
-          退出登录
+          {t('退出登录')}
         </MenuItem>
       </Menu>
 
       <ConfirmDialog
         open={logoutOpen}
-        title='退出登录？'
-        description='将退出当前浏览器的 BMS 和单点登录会话。已登录的第三方应用需要分别退出。'
-        confirmLabel='退出登录'
+        title={t('退出登录？')}
+        description={t('将退出当前浏览器的 BMS 和单点登录会话。已登录的第三方应用需要分别退出。')}
+        confirmLabel={t('退出登录')}
         confirmColor='error'
         loading={loggingOut}
         onClose={() => setLogoutOpen(false)}

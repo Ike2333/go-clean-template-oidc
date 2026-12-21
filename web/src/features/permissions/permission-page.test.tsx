@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import userEvent from '@testing-library/user-event';
+import { LanguageToggle } from '../../components/language-toggle';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../lib/api';
@@ -42,6 +44,7 @@ function renderPage() {
   });
   return render(
     <QueryClientProvider client={client}>
+      <LanguageToggle />
       <PermissionPage />
     </QueryClientProvider>,
   );
@@ -49,7 +52,20 @@ function renderPage() {
 
 describe('PermissionPage', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(api.listPermissions).mockResolvedValue(permissions);
+  });
+
+  it('filters translated permission names without changing the response or requesting it again', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText('分页查询系统用户')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '切换到英文' }));
+    await user.type(screen.getByPlaceholderText('Search by name, code or endpoint'), 'view users');
+    expect(screen.getByText('View users')).toBeInTheDocument();
+    expect(screen.queryByText('View roles')).not.toBeInTheDocument();
+    expect(permissions[0].name).toBe('分页查询系统用户');
+    expect(api.listPermissions).toHaveBeenCalledTimes(1);
   });
 
   it('renders the unpaged permission list returned by the backend', async () => {

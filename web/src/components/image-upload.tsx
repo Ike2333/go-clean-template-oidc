@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import { Box, Button, ButtonBase, Menu, MenuItem, Stack, Typography } from '@mui/material';
@@ -32,9 +33,10 @@ export function ImageUpload({
   onUpload: (blob: Blob) => Promise<void> | void;
   onRemove: () => Promise<void> | void;
 }) {
+  const t = useTranslation();
   const isLogo = kind === 'logo';
-  const label = isLogo ? '组织 Logo' : '头像';
-  const menuLabel = isLogo ? '组织 Logo 操作' : '头像操作';
+  const label = isLogo ? t('组织 Logo') : t('头像');
+  const menuLabel = isLogo ? t('组织 Logo 操作') : t('头像操作');
   const [previewOpen, setPreviewOpen] = useState(false);
   const notify = useFeedback();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +63,7 @@ export function ImageUpload({
     event.target.value = '';
     if (!file) return;
     if (!ALLOWED_TYPES.has(file.type)) {
-      notify(`${label}仅支持 JPG、PNG 或 WebP 图片。`);
+      notify(t('{label}仅支持 JPG、PNG 或 WebP 图片。', { label }));
       return;
     }
 
@@ -86,7 +88,7 @@ export function ImageUpload({
       await onRemove();
       setRemoveOpen(false);
     } catch (error) {
-      notify(describeApiError(error, `${label}操作失败，请稍后重试。`));
+      notify(describeApiError(error, t('{label}操作失败，请稍后重试。', { label })));
     } finally {
       setRemoving(false);
     }
@@ -117,13 +119,13 @@ export function ImageUpload({
         <Box sx={{ minWidth: 0 }}>
           <Typography variant='subtitle1'>{label}</Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.4 }}>
-            {hint ?? '点击图片选择操作。'}
+            {hint ?? t('点击图片选择操作。')}
           </Typography>
           {isLogo && value && (
-            <Button size='small' aria-label='预览组织 Logo 大图' onClick={() => setPreviewOpen(true)}>预览大图</Button>
+            <Button size='small' aria-label={t('预览组织 Logo 大图')} onClick={() => setPreviewOpen(true)}>{t('预览大图')}</Button>
           )}
           <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 0.4 }}>
-            支持 JPG / PNG / WebP，最终保存为不超过 800×800、1MB 的 JPEG。
+            {t('支持 JPG / PNG / WebP，最终保存为不超过 800×800、1MB 的 JPEG。')}
           </Typography>
         </Box>
       </Stack>
@@ -139,10 +141,10 @@ export function ImageUpload({
             setMenuAnchor(null);
             setRemoveOpen(true);
           }}>
-            移除图片
+            {t('移除图片')}
           </MenuItem>
         )}
-        <MenuItem onClick={openPicker}>上传图片</MenuItem>
+        <MenuItem onClick={openPicker}>{t('上传图片')}</MenuItem>
       </Menu>
 
       <input
@@ -150,7 +152,7 @@ export function ImageUpload({
         type='file'
         accept='image/jpeg,image/png,image/webp'
         hidden
-        aria-label={isLogo ? '选择组织 Logo 图片' : '选择头像图片'}
+        aria-label={isLogo ? t('选择组织 Logo 图片') : t('选择头像图片')}
         onChange={handleFileChange}
       />
 
@@ -158,7 +160,7 @@ export function ImageUpload({
         <AvatarCropDialog
           key={source.url}
           imageUrl={source.url}
-          title={isLogo ? '裁剪组织 Logo' : '裁剪头像'}
+          title={isLogo ? t('裁剪组织 Logo') : t('裁剪头像')}
           shape={isLogo ? 'square' : 'circle'}
           onClose={closeCropDialog}
           onUpload={async (blob) => onUpload(blob)}
@@ -167,9 +169,9 @@ export function ImageUpload({
 
       <ConfirmDialog
         open={removeOpen}
-        title={`移除${label}`}
-        description={isLogo ? '确认移除当前组织 Logo 吗？' : '确认移除当前头像并恢复默认头像吗？'}
-        confirmLabel='确认移除'
+        title={t('移除{label}', { label })}
+        description={isLogo ? t('确认移除当前组织 Logo 吗？') : t('确认移除当前头像并恢复默认头像吗？')}
+        confirmLabel={t('确认移除')}
         confirmColor='error'
         loading={removing}
         onClose={() => setRemoveOpen(false)}

@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../../i18n';
 import { useEffect, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,13 +44,14 @@ function draftFrom(organization: OrganizationBrief): OrganizationInfoDraft {
 
 function saveErrorMessage(error: unknown): string {
   return describeApiError(error, {
-    fallback: '组织信息保存失败，请稍后重试。',
+    fallback: tr('组织信息保存失败，请稍后重试。'),
     method: 'PUT',
     path: '/v1/organization',
   });
 }
 
 export default function OrganizationInfoPage() {
+  const t = useTranslation();
   const { user, reloadUser } = useAuth();
   const queryClient = useQueryClient();
   const notify = useFeedback();
@@ -105,15 +107,15 @@ export default function OrganizationInfoPage() {
     return (
       <>
         <PageHeader
-          eyebrow='Organization'
-          title='组织信息'
-          description='查看当前组织的基本信息。'
+          eyebrow={t('组织')}
+          title={t('组织信息')}
+          description={t('查看当前组织的基本信息。')}
         />
         <Box sx={{ maxWidth: 960 }}>
           <SectionCard>
             <EmptyState
-              title='尚未加入任何组织'
-              description='当前账号未绑定任何组织角色，暂无法查看组织信息。请联系管理员分配组织角色。'
+              title={t('尚未加入任何组织')}
+              description={t('当前账号未绑定任何组织角色，暂无法查看组织信息。请联系管理员分配组织角色。')}
             />
           </SectionCard>
         </Box>
@@ -132,13 +134,13 @@ export default function OrganizationInfoPage() {
   async function handleUploadLogo(blob: Blob) {
     await uploadOrganizationLogo(organization.id, blob);
     await refreshOrganizationData();
-    notify('组织 Logo 已更新。');
+    notify(t('组织 Logo 已更新。'));
   }
 
   async function handleRemoveLogo() {
     await removeOrganizationLogo(organization.id);
     await refreshOrganizationData();
-    notify('组织 Logo 已移除。');
+    notify(t('组织 Logo 已移除。'));
   }
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
@@ -148,7 +150,7 @@ export default function OrganizationInfoPage() {
 
     const trimmedName = draft.name.trim();
     if (!trimmedName) {
-      setNameError('请输入组织名称。');
+      setNameError(t('请输入组织名称。'));
       return;
     }
     if (!allowSubmit()) return;
@@ -160,7 +162,7 @@ export default function OrganizationInfoPage() {
         description: draft.description.trim() || null,
       });
       await refreshOrganizationData();
-      notify('组织信息已保存。');
+      notify(t('组织信息已保存。'));
       setSaveState({ saving: false, error: null });
     } catch (error) {
       setSaveState({ saving: false, error: saveErrorMessage(error) });
@@ -170,30 +172,30 @@ export default function OrganizationInfoPage() {
   return (
     <>
       <PageHeader
-        eyebrow='Organization'
-        title='组织信息'
+        eyebrow={t('组织')}
+        title={t('组织信息')}
         description={
           canEdit
-            ? '维护当前组织的名称、Logo 与组织简介。Logo 上传成功后立即更新。'
-            : '查看当前组织的名称、Logo 与组织简介。'
+            ? t('维护当前组织的名称、Logo 与组织简介。Logo 上传成功后立即更新。')
+            : t('查看当前组织的名称、Logo 与组织简介。')
         }
       />
 
       <Box sx={{ maxWidth: 960 }}>
         <SectionCard
-          title='基本信息'
+          title={t('基本信息')}
           description={
             canEdit
-              ? '这些内容会展示在控制台的组织切换器与组织列表中。'
-              : '以下为当前组织的基本信息，如需修改请联系具备组织编辑权限的管理员。'
+              ? t('这些内容会展示在控制台的组织切换器与组织列表中。')
+              : t('以下为当前组织的基本信息，如需修改请联系具备组织编辑权限的管理员。')
           }
           action={
             <Stack direction='row' sx={{ alignItems: 'center', gap: 0.8, flexShrink: 0 }}>
               {isGlobal && (
-                <Chip size='small' color='warning' variant='outlined' label='系统组织' />
+                <Chip size='small' color='warning' variant='outlined' label={t('系统组织')} />
               )}
               <StatusChip
-                label={organization.status === 'ENABLED' ? '已启用' : '已禁用'}
+                label={organization.status === 'ENABLED' ? t('已启用') : t('已禁用')}
                 tone={organization.status === 'ENABLED' ? 'success' : 'error'}
               />
             </Stack>
@@ -208,7 +210,7 @@ export default function OrganizationInfoPage() {
                 value={organization.logo}
                 name={draft.name.trim() || organization.name}
                 fallback={fallbackIcon}
-                hint='点击图片上传或移除当前组织 Logo，确认后立即生效。'
+                hint={t('点击图片上传或移除当前组织 Logo，确认后立即生效。')}
                 disabled={saveState.saving}
                 onUpload={handleUploadLogo}
                 onRemove={handleRemoveLogo}
@@ -225,7 +227,7 @@ export default function OrganizationInfoPage() {
                 }}
               >
                 <TextField
-                  label='组织编码'
+                  label={t('组织编码')}
                   value={organization.code}
                   disabled
                   slotProps={{
@@ -233,10 +235,10 @@ export default function OrganizationInfoPage() {
                     htmlInput: { tabIndex: -1, 'aria-readonly': true },
                   }}
                   sx={{ userSelect: 'none' }}
-                  helperText='组织编码创建后不可修改。'
+                  helperText={t('组织编码创建后不可修改。')}
                 />
                 <TextField
-                  label='组织名称'
+                  label={t('组织名称')}
                   name='name'
                   required
                   value={draft.name}
@@ -245,18 +247,18 @@ export default function OrganizationInfoPage() {
                     if (nameError) setNameError(null);
                   }}
                   error={Boolean(nameError)}
-                  helperText={nameError ?? '将展示在组织切换器与组织列表中。'}
+                  helperText={nameError ?? t('将展示在组织切换器与组织列表中。')}
                   slotProps={{ htmlInput: { maxLength: 128 } }}
                 />
                 <TextField
-                  label='组织简介'
+                  label={t('组织简介')}
                   name='description'
                   value={draft.description}
                   onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                   multiline
                   minRows={4}
                   autoComplete='off'
-                  placeholder='介绍当前组织的职责、业务范围或备注信息…'
+                  placeholder={t('介绍当前组织的职责、业务范围或备注信息…')}
                   slotProps={{ htmlInput: { maxLength: 512 } }}
                   sx={{ gridColumn: '1 / -1' }}
                 />
@@ -273,25 +275,25 @@ export default function OrganizationInfoPage() {
                     }}
                     disabled={!dirty || saveState.saving}
                   >
-                    放弃修改
+                    {t('放弃修改')}
                   </Button>
                   <ActionButton
                     variant='contained'
                     type='submit'
                     icon={<SaveOutlined />}
                     loading={saveState.saving}
-                    loadingLabel='保存中…'
+                    loadingLabel={t('保存中…')}
                     disabled={!dirty}
                   >
-                    保存信息
+                    {t('保存信息')}
                   </ActionButton>
                 </Stack>
               </Box>
               <Divider sx={{ my: 3 }} />
               <Typography variant='caption' sx={{ color: 'text.secondary' }}>
                 {isGlobal
-                  ? '接口：PUT /v1/organization/{id} · 系统默认组织仅支持修改名称、Logo 与简介，状态与层级保持不可变。'
-                  : '接口：PUT /v1/organization/{id} · 组织编码创建后不可修改，Logo 上传成功后立即更新。'}
+                  ? t('接口：PUT /v1/organization/{id} · 系统默认组织仅支持修改名称、Logo 与简介，状态与层级保持不可变。')
+                  : t('接口：PUT /v1/organization/{id} · 组织编码创建后不可修改，Logo 上传成功后立即更新。')}
               </Typography>
             </>
           ) : (
@@ -316,18 +318,18 @@ export default function OrganizationInfoPage() {
                   }}
                 />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant='subtitle1'>组织 Logo</Typography>
+                  <Typography variant='subtitle1'>{t('组织 Logo')}</Typography>
                   <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.4 }}>
-                    {organization.logo ? '当前组织的标识图片。' : '当前组织暂未设置 Logo。'}
+                    {organization.logo ? t('当前组织的标识图片。') : t('当前组织暂未设置 Logo。')}
                   </Typography>
                   {organization.logo && (
                     <Button
                       size='small'
-                      aria-label='预览组织 Logo 大图'
+                      aria-label={t('预览组织 Logo 大图')}
                       onClick={() => setPreviewOpen(true)}
                       sx={{ mt: 0.5 }}
                     >
-                      预览大图
+                      {t('预览大图')}
                     </Button>
                   )}
                 </Box>
@@ -344,7 +346,7 @@ export default function OrganizationInfoPage() {
               >
                 <Box>
                   <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                    组织编码
+                    {t('组织编码')}
                   </Typography>
                   <Typography
                     variant='body1'
@@ -355,7 +357,7 @@ export default function OrganizationInfoPage() {
                 </Box>
                 <Box>
                   <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                    组织名称
+                    {t('组织名称')}
                   </Typography>
                   <Typography variant='body1' sx={{ fontWeight: 550 }}>
                     {organization.name}
@@ -363,7 +365,7 @@ export default function OrganizationInfoPage() {
                 </Box>
                 <Box sx={{ gridColumn: '1 / -1' }}>
                   <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                    组织简介
+                    {t('组织简介')}
                   </Typography>
                   <Typography
                     variant='body1'
@@ -372,14 +374,14 @@ export default function OrganizationInfoPage() {
                       whiteSpace: 'pre-wrap',
                     }}
                   >
-                    {organization.description?.trim() || '暂未填写组织简介。'}
+                    {organization.description?.trim() || t('暂未填写组织简介。')}
                   </Typography>
                 </Box>
               </Box>
 
               <Divider sx={{ my: 3 }} />
               <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                当前账号仅支持查看组织信息；如需编辑名称、Logo 或简介，请联系管理员授予组织修改权限。
+                {t('当前账号仅支持查看组织信息；如需编辑名称、Logo 或简介，请联系管理员授予组织修改权限。')}
               </Typography>
 
               {previewOpen && organization.logo && (

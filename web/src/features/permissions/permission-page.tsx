@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useMemo, useState } from 'react';
 import {
   Alert,
@@ -28,6 +29,7 @@ const scopeLabels = {
 } as const;
 
 export default function PermissionPage() {
+  const t = useTranslation();
   const [keyword, setKeyword] = useState('');
   const permissions = usePermissions();
 
@@ -47,12 +49,12 @@ export default function PermissionPage() {
   return (
     <>
       <PageHeader
-        eyebrow='Access Control'
-        title='权限列表'
-        description='权限作用域由服务端定义。角色授权在角色管理中维护。'
+        eyebrow={t('访问控制')}
+        title={t('权限列表')}
+        description={t('权限作用域由服务端定义。角色授权在角色管理中维护。')}
         action={
           <ActionButton variant='outlined' icon={<RefreshRounded />} refresh onClick={() => permissions.refetch()}>
-            刷新权限
+            {t('刷新权限')}
           </ActionButton>
         }
       />
@@ -68,12 +70,12 @@ export default function PermissionPage() {
           }}
         >
           <SearchField
-            placeholder='搜索名称、编码或端点'
+            placeholder={t('搜索名称、编码或端点')}
             value={keyword}
             onChange={setKeyword}
           />
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {filtered.length} / {permissions.data?.length ?? 0} 个权限 · 由服务端初始化生成
+            {filtered.length} / {permissions.data?.length ?? 0} {t('个权限 · 由服务端初始化生成')}
           </Typography>
         </Stack>
 
@@ -89,11 +91,11 @@ export default function PermissionPage() {
                   refresh
                   onClick={() => permissions.refetch()}
                 >
-                  重试
+                  {t('重试')}
                 </ActionButton>
               }
             >
-              {describeApiError(permissions.error, '权限列表加载失败。')}
+              {describeApiError(permissions.error, t('权限列表加载失败。'))}
             </Alert>
           </Box>
         )}
@@ -102,26 +104,26 @@ export default function PermissionPage() {
           <Stack sx={{ alignItems: 'center', gap: 1.5, py: 8 }}>
             <CircularProgress size={26} />
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              正在加载权限清单…
+              {t('正在加载权限清单…')}
             </Typography>
           </Stack>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title={permissions.data?.length ? '没有匹配的权限' : '暂无权限'}
+            title={permissions.data?.length ? t('没有匹配的权限') : t('暂无权限')}
             description={
               permissions.data?.length
-                ? '尝试调整搜索关键词或筛选条件。'
-                : '服务端尚未生成任何 API 权限，请检查控制器注解。'
+                ? t('尝试调整搜索关键词或筛选条件。')
+                : t('服务端尚未生成任何 API 权限，请检查控制器注解。')
             }
           />
         ) : (
           <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table sx={{ minWidth: 640 }} aria-label='API 权限列表'>
+            <Table sx={{ minWidth: 640 }} aria-label={t('API 权限列表')}>
               <TableHead>
                 <TableRow>
-                  <TableCell>权限</TableCell>
-                  <TableCell>作用域</TableCell>
-                  <TableCell>端点</TableCell>
+                  <TableCell>{t('权限')}</TableCell>
+                  <TableCell>{t('作用域')}</TableCell>
+                  <TableCell>{t('端点')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -139,7 +141,7 @@ export default function PermissionPage() {
                         </Typography>
                       </TableCell>
                       <TableCell sx={{ color: 'text.secondary' }}>
-                        <Chip size='small' variant='outlined' label={scopeLabels[permission.scopeType]} />
+                        <Chip size='small' variant='outlined' label={t(scopeLabels[permission.scopeType])} />
                       </TableCell>
                       <TableCell sx={{ maxWidth: 340 }}>
                         <Stack sx={{ gap: 0.7 }}>

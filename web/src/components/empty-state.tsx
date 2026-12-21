@@ -1,10 +1,11 @@
+import { translate as tr } from '../i18n';
 import type { ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import SearchOffRounded from '@mui/icons-material/SearchOffRounded';
 
 export function EmptyState({
-  title = '没有找到结果',
-  description = '尝试调整搜索关键词或筛选条件。',
+  title = tr('没有找到结果'),
+  description = tr('尝试调整搜索关键词或筛选条件。'),
   action,
 }: {
   title?: string;

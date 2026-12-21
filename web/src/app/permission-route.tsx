@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Box, Button, Stack, Typography } from '@mui/material';
@@ -18,6 +19,7 @@ export function PermissionRoute({ permission, children }: { permission: string |
 }
 
 function ForbiddenPage() {
+  const t = useTranslation();
   return (
     <Stack sx={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', py: { xs: 8, md: 14 } }}>
       <Box
@@ -35,13 +37,13 @@ function ForbiddenPage() {
         <LockOutlined />
       </Box>
       <Typography variant='h1' sx={{ fontSize: { xs: 30, sm: 38 } }}>
-        当前账号无权访问此页面
+        {t('当前账号无权访问此页面')}
       </Typography>
       <Typography sx={{ color: 'text.secondary', mt: 1.5, maxWidth: 460 }}>
-        该页面需要额外的操作权限。导航入口已对你的账号隐藏；如需访问，请联系管理员分配对应角色。
+        {t('该页面需要额外的操作权限。导航入口已对你的账号隐藏；如需访问，请联系管理员分配对应角色。')}
       </Typography>
       <Button component={Link} to='/' variant='contained' sx={{ mt: 4 }}>
-        返回{findNavItem('/')?.label ?? '首页'}
+        {t('返回{page}', { page: t(findNavItem('/')?.label ?? '首页') })}
       </Button>
     </Stack>
   );

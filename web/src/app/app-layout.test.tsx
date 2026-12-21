@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -94,13 +94,34 @@ function renderLayout(initialUser: MeResp, refreshedUser: MeResp) {
 }
 
 describe('AppLayout organization switcher', () => {
+  it('places language controls after search and localizes navigation, titles and search results', async () => {
+    const user = userEvent.setup();
+    const organization = { ...acme, name: '组织名称' };
+    const account = { ...userWith([organization]), currentOrganization: organization };
+    renderLayout(account, account);
+    const header = within(screen.getByRole('banner'));
+    const toggle = header.getByRole('button', { name: '切换到英文' });
+    expect(header.getByRole('button', { name: '搜索页面' })).toAppearBefore(toggle);
+    expect(toggle).toAppearBefore(header.getByRole('button', { name: '切换明暗模式' }));
+    await user.click(toggle);
+    expect(document.title).toBe('Dashboard · Lorem Ipsum');
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('组织名称')).toBeInTheDocument();
+    await user.click(header.getByRole('button', { name: 'Search pages' }));
+    await user.type(screen.getByPlaceholderText('Where would you like to go?'), 'profile');
+    expect(within(screen.getByRole('dialog')).getByText('Profile')).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(document.title).toBe('Profile · Lorem Ipsum');
+  });
+
   it('renders the platform name as a text-only home link', () => {
     const user = userWith([acme]);
     renderLayout(user, user);
-    const home = screen.getByRole('link', { name: '平台框架首页' });
-    expect(home).toHaveTextContent('平台框架');
+    const home = screen.getByRole('link', { name: '这是标题首页' });
+    expect(home).toHaveTextContent('这是标题');
     expect(home.querySelector('svg')).toBeNull();
-    expect(document.title).toContain('平台框架');
+    expect(document.title).toContain('这是标题');
   });
 
   it('shows an unassigned account without switch targets', async () => {

@@ -1,3 +1,4 @@
+import { translate as tr } from '../i18n';
 import { useState } from 'react';
 import { IconButton, InputAdornment, TextField } from '@mui/material';
 import type { TextFieldProps } from '@mui/material';
@@ -10,8 +11,8 @@ type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'slotProps'> & {
 };
 
 export function PasswordField({
-  showLabel = '显示密码',
-  hideLabel = '隐藏密码',
+  showLabel = tr('显示密码'),
+  hideLabel = tr('隐藏密码'),
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);

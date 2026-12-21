@@ -1,3 +1,4 @@
+import { translate as tr, useTranslation } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
@@ -37,7 +38,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('生成图片失败。'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(tr('生成图片失败。')))),
       'image/jpeg',
       quality,
     );
@@ -56,7 +57,7 @@ async function compressImage(canvas: HTMLCanvasElement): Promise<Blob> {
     next.width = Math.max(320, Math.round(current.width * 0.85));
     next.height = next.width;
     const context = next.getContext('2d');
-    if (!context) throw new Error('浏览器不支持图片处理。');
+    if (!context) throw new Error(tr('浏览器不支持图片处理。'));
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     context.drawImage(current, 0, 0, next.width, next.height);
@@ -64,7 +65,7 @@ async function compressImage(canvas: HTMLCanvasElement): Promise<Blob> {
     blob = await toBlob(current, 0.7);
   }
   if (blob.size > MAX_UPLOAD_BYTES) {
-    throw new Error('压缩后的图片仍超过 1MB，请换一张图片。');
+    throw new Error(tr('压缩后的图片仍超过 1MB，请换一张图片。'));
   }
   return blob;
 }
@@ -81,7 +82,7 @@ async function compressImage(canvas: HTMLCanvasElement): Promise<Blob> {
  */
 export function AvatarCropDialog({
   imageUrl,
-  title = '裁剪头像',
+  title = tr('裁剪头像'),
   shape = 'circle',
   onClose,
   onUpload,
@@ -92,6 +93,7 @@ export function AvatarCropDialog({
   onClose: () => void;
   onUpload: (blob: Blob) => Promise<void>;
 }) {
+  const t = useTranslation();
   const isCircle = shape === 'circle';
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -100,7 +102,7 @@ export function AvatarCropDialog({
   const viewRef = useRef<ViewState>({ zoom: 1, x: 0, y: 0 });
   const frameRef = useRef<number | null>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [containerSize, setContainerSize] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +114,7 @@ export function AvatarCropDialog({
       if (!cancelled) setImage(next);
     };
     next.onerror = () => {
-      if (!cancelled) setLoadError('无法读取这张图片，请换一张 JPG、PNG 或 WebP 图片。');
+      if (!cancelled) setLoadError(true);
     };
     next.src = imageUrl;
     return () => {
@@ -235,13 +237,13 @@ export function AvatarCropDialog({
   }
 
   function renderCroppedCanvas(): HTMLCanvasElement {
-    if (!image) throw new Error('图片尚未加载完成。');
+    if (!image) throw new Error(t('图片尚未加载完成。'));
     const view = viewRef.current;
     const scale = baseScale * view.zoom;
     const imageLeft = containerSize / 2 + view.x - (image.naturalWidth * scale) / 2;
     const imageTop = containerSize / 2 + view.y - (image.naturalHeight * scale) / 2;
     const sourceSide = Math.min(containerSize / scale, image.naturalWidth, image.naturalHeight);
-    if (sourceSide <= 0) throw new Error('裁剪区域无效。');
+    if (sourceSide <= 0) throw new Error(t('裁剪区域无效。'));
 
     const sourceX = clamp(-imageLeft / scale, 0, Math.max(0, image.naturalWidth - sourceSide));
     const sourceY = clamp(-imageTop / scale, 0, Math.max(0, image.naturalHeight - sourceSide));
@@ -251,7 +253,7 @@ export function AvatarCropDialog({
     canvas.width = outputSide;
     canvas.height = outputSide;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('浏览器不支持图片裁剪。');
+    if (!context) throw new Error(t('浏览器不支持图片裁剪。'));
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, sourceX, sourceY, sourceSide, sourceSide, 0, 0, outputSide, outputSide);
@@ -270,7 +272,7 @@ export function AvatarCropDialog({
       uploaded = true;
     } catch (cause) {
       // ApiError.message is frontend-owned; the server's problem detail is never rendered.
-      setError(cause instanceof Error ? cause.message : '图片处理失败，请重试。');
+      setError(cause instanceof Error ? cause.message : t('图片处理失败，请重试。'));
     } finally {
       setSubmitting(false);
       if (uploaded) onClose();
@@ -296,7 +298,7 @@ export function AvatarCropDialog({
               {error}
             </Alert>
           )}
-          {loadError && <Alert severity='error'>{loadError}</Alert>}
+          {loadError && <Alert severity='error'>{t('无法读取这张图片，请换一张 JPG、PNG 或 WebP 图片。')}</Alert>}
 
           <Box
             ref={setContainerNode}
@@ -323,7 +325,7 @@ export function AvatarCropDialog({
               <img
                 ref={imageRef}
                 src={imageUrl}
-                alt={isCircle ? '待裁剪头像' : '待裁剪组织 Logo'}
+                alt={isCircle ? t('待裁剪头像') : t('待裁剪组织 Logo')}
                 draggable={false}
                 style={{
                   position: 'absolute',
@@ -385,7 +387,7 @@ export function AvatarCropDialog({
               <Stack sx={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                 <CircularProgress size={24} />
                 <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                  正在读取图片…
+                  {t('正在读取图片…')}
                 </Typography>
               </Stack>
             )}
@@ -393,27 +395,27 @@ export function AvatarCropDialog({
 
           <Typography variant='caption' sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {isCircle
-              ? '正方形裁剪区内接圆形为头像预览'
-              : '正方形裁剪区即为组织 Logo 预览'}
-            {' · 滚轮缩放图片 · 拖拽图片调整位置'}
+              ? t('正方形裁剪区内接圆形为头像预览')
+              : t('正方形裁剪区即为组织 Logo 预览')}
+            {t(' · 滚轮缩放图片 · 拖拽图片调整位置')}
             <br />
-            最终上传为正方形，最大 800×800，JPEG 且不超过 1MB。
+            {t('最终上传为正方形，最大 800×800，JPEG 且不超过 1MB。')}
           </Typography>
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={submitting}>
-          取消
+          {t('取消')}
         </Button>
         <ActionButton
           variant='contained'
           icon={<CloudUploadOutlined />}
           loading={submitting}
-          loadingLabel='上传中…'
+          loadingLabel={t('上传中…')}
           disabled={!image}
           onClick={handleConfirm}
         >
-          {isCircle ? '上传头像' : '上传 Logo'}
+          {isCircle ? t('上传头像') : t('上传 Logo')}
         </ActionButton>
       </DialogActions>
     </Dialog>

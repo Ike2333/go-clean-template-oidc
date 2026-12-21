@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Divider, Stack } from '@mui/material';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
@@ -5,6 +6,7 @@ import { providerLinks, startProviderLogin } from '../../lib/api';
 import type { ProviderLink } from '../../lib/api-types';
 
 export function ProviderButtons({ from }: { from: string }) {
+  const t = useTranslation();
   const [links, setLinks] = useState<ProviderLink[]>([]);
   const [pending, setPending] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -51,12 +53,12 @@ export function ProviderButtons({ from }: { from: string }) {
   if (!links.length) return null;
   return (
     <Stack sx={{ mt: 3, gap: 1.5 }}>
-      <Divider sx={{ color: 'text.secondary', fontSize: 13 }}>其他登录方式</Divider>
-      {failed && <Alert severity='error'>无法连接身份提供方，请稍后重试。</Alert>}
+      <Divider sx={{ color: 'text.secondary', fontSize: 13 }}>{t('其他登录方式')}</Divider>
+      {failed && <Alert severity='error'>{t('无法连接身份提供方，请稍后重试。')}</Alert>}
       {links.map(({ providerId, displayName }) => (
         <Button key={providerId} variant='outlined' size='large' endIcon={<OpenInNewRounded />}
           disabled={Boolean(pending)} loading={pending === providerId} onClick={() => start(providerId)}>
-          使用 {displayName} 登录
+          {t('使用 {displayName} 登录', { displayName })}
         </Button>
       ))}
     </Stack>

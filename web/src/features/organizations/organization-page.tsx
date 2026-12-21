@@ -1,3 +1,4 @@
+import { useTranslation, type Message } from '../../i18n';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -44,13 +45,14 @@ import { findOrganizationBranch, organizationKeys, useOrganizations, useOrganiza
 
 type StatusFilter = 'ALL' | EnableStatus;
 
-const FILTERS: { value: StatusFilter; label: string }[] = [
+const FILTERS: { value: StatusFilter; label: Message }[] = [
   { value: 'ALL', label: '全部' },
   { value: 'ENABLED', label: '已启用' },
   { value: 'DISABLED', label: '已禁用' },
 ];
 
 export default function OrganizationPage() {
+  const t = useTranslation();
   const notify = useFeedback();
   const queryClient = useQueryClient();
   const { user: currentUser, reloadUser } = useAuth();
@@ -95,10 +97,10 @@ export default function OrganizationPage() {
       void queryClient.invalidateQueries({ queryKey: ['roles'] });
       void queryClient.invalidateQueries({ queryKey: ['users'] });
       void reloadUser().catch(() => undefined);
-      notify(`组织「${saved.name}」已${saved.status === 'ENABLED' ? '启用' : '禁用'}。`);
+      notify(t('组织「{name}」{status}。', { name: saved.name, status: saved.status === 'ENABLED' ? t('已启用') : t('已禁用') }));
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, '组织状态更新失败。'));
+      notify(describeApiError(error, t('组织状态更新失败。')));
     },
   });
 
@@ -106,20 +108,20 @@ export default function OrganizationPage() {
     mutationFn: (organization: OrganizationResp) => deleteOrganizations([organization.id]),
     onSuccess: (_, organization) => {
       void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
-      notify(`组织「${organization.name}」已删除。`);
+      notify(t('组织「{name}」已删除。', { name: organization.name }));
       setDeleting(null);
     },
     onError: (error: unknown) => {
-      notify(describeApiError(error, '组织删除失败，请先清理子组织和角色。'));
+      notify(describeApiError(error, t('组织删除失败，请先清理子组织和角色。')));
     },
   });
 
   return (
     <>
       <PageHeader
-        eyebrow='Access Control'
-        title='组织管理'
-        description='组织是角色隔离的域。组织树通过上级组织自关联，每个角色归属一个组织，用户可以在多个组织之间切换。'
+        eyebrow={t('访问控制')}
+        title={t('组织管理')}
+        description={t('组织是角色隔离的域。组织树通过上级组织自关联，每个角色归属一个组织，用户可以在多个组织之间切换。')}
         action={
           <>
             <ActionButton
@@ -128,9 +130,9 @@ export default function OrganizationPage() {
               refresh
               onClick={() => organizations.refetch()}
             >
-              刷新
+              {t('刷新')}
             </ActionButton>
-            <Tooltip title={canAdd ? '' : '当前账号没有新增组织的权限'}>
+            <Tooltip title={canAdd ? '' : t('当前账号没有新增组织的权限')}>
               <span>
                 <Button
                   variant='contained'
@@ -138,7 +140,7 @@ export default function OrganizationPage() {
                   onClick={() => setEditing('new')}
                   disabled={!canAdd}
                 >
-                  新增组织
+                  {t('新增组织')}
                 </Button>
               </span>
             </Tooltip>
@@ -151,11 +153,11 @@ export default function OrganizationPage() {
           value={statusFilter}
           onChange={(_, value: StatusFilter) => setStatusFilter(value)}
           variant='scrollable'
-          aria-label='组织状态筛选'
+          aria-label={t('组织状态筛选')}
           sx={{ px: 1, borderBottom: '1px solid', borderColor: 'divider' }}
         >
           {FILTERS.map((filter) => (
-            <Tab key={filter.value} value={filter.value} label={filter.label} />
+            <Tab key={filter.value} value={filter.value} label={t(filter.label)} />
           ))}
         </Tabs>
 
@@ -169,12 +171,12 @@ export default function OrganizationPage() {
           }}
         >
           <SearchField
-            placeholder='搜索组织名称或编码'
+            placeholder={t('搜索组织名称或编码')}
             value={keyword}
             onChange={setKeyword}
           />
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            共 {rows.length} 个组织 · 删除前必须手动清理全部依赖
+            {t('共 {count} 个组织 · 删除前必须手动清理全部依赖', { count: rows.length })}
           </Typography>
         </Stack>
 
@@ -190,11 +192,11 @@ export default function OrganizationPage() {
                   refresh
                   onClick={() => organizations.refetch()}
                 >
-                  重试
+                  {t('重试')}
                 </ActionButton>
               }
             >
-              {describeApiError(organizations.error, '组织列表加载失败。')}
+              {describeApiError(organizations.error, t('组织列表加载失败。'))}
             </Alert>
           </Box>
         )}
@@ -203,33 +205,33 @@ export default function OrganizationPage() {
           <Stack sx={{ alignItems: 'center', gap: 1.5, py: 8 }}>
             <CircularProgress size={26} />
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              正在加载组织列表…
+              {t('正在加载组织列表…')}
             </Typography>
           </Stack>
         ) : rows.length === 0 ? (
           <EmptyState
-            title='没有匹配的组织'
-            description='尝试调整搜索关键词，或创建第一个组织。'
+            title={t('没有匹配的组织')}
+            description={t('尝试调整搜索关键词，或创建第一个组织。')}
             action={
               canAdd ? (
                 <Button variant='contained' startIcon={<AddRounded />} onClick={() => setEditing('new')}>
-                  新增组织
+                  {t('新增组织')}
                 </Button>
               ) : undefined
             }
           />
         ) : (
           <TableContainer sx={{ overflowX: 'auto' }}>
-            <Table sx={{ minWidth: 960 }} aria-label='组织列表'>
+            <Table sx={{ minWidth: 960 }} aria-label={t('组织列表')}>
               <TableHead>
                 <TableRow>
-                  <TableCell>组织</TableCell>
-                  <TableCell>上级组织</TableCell>
-                  <TableCell>状态</TableCell>
-                  <TableCell>创建时间</TableCell>
-                  <TableCell>更新时间</TableCell>
-                  <TableCell>启用</TableCell>
-                  <TableCell>操作</TableCell>
+                  <TableCell>{t('组织')}</TableCell>
+                  <TableCell>{t('上级组织')}</TableCell>
+                  <TableCell>{t('状态')}</TableCell>
+                  <TableCell>{t('创建时间')}</TableCell>
+                  <TableCell>{t('更新时间')}</TableCell>
+                  <TableCell>{t('启用')}</TableCell>
+                  <TableCell>{t('操作')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -270,11 +272,11 @@ export default function OrganizationPage() {
                         </Stack>
                       </TableCell>
                       <TableCell sx={{ color: 'text.secondary' }}>
-                        {organization.parentId ? (nameById.get(organization.parentId) ?? `#${organization.parentId}`) : '根组织'}
+                        {organization.parentId ? (nameById.get(organization.parentId) ?? `#${organization.parentId}`) : t('根组织')}
                       </TableCell>
                       <TableCell>
                         <StatusChip
-                          label={organization.status === 'ENABLED' ? '已启用' : '已禁用'}
+                          label={organization.status === 'ENABLED' ? t('已启用') : t('已禁用')}
                           tone={organization.status === 'ENABLED' ? 'success' : 'error'}
                         />
                       </TableCell>
@@ -288,12 +290,12 @@ export default function OrganizationPage() {
                         <Tooltip
                           title={
                             isGlobal
-                              ? '系统内置组织状态不可修改'
+                              ? t('系统内置组织状态不可修改')
                               : canSwitchStatus
                                 ? organization.status === 'ENABLED'
-                                  ? '禁用组织会同时禁用组织内的全部启用角色'
-                                  : '启用组织会恢复因组织禁用而被动禁用的角色'
-                                : '切换状态需要当前组织及下级修改授权'
+                                  ? t('禁用组织会同时禁用组织内的全部启用角色')
+                                  : t('启用组织会恢复因组织禁用而被动禁用的角色')
+                                : t('切换状态需要当前组织及下级修改授权')
                           }
                         >
                           <span>
@@ -301,7 +303,7 @@ export default function OrganizationPage() {
                               checked={organization.status === 'ENABLED'}
                               disabled={!canSwitchStatus}
                               loading={pending}
-                              label={`切换 ${organization.name} 状态`}
+                              label={t('切换 {name} 状态', { name: organization.name })}
                               onStatusChange={(checked) =>
                                 toggleStatus.mutate({
                                   organization,
@@ -317,9 +319,9 @@ export default function OrganizationPage() {
                           title={
                             canEdit
                               ? isGlobal
-                                ? '编辑系统组织名称'
-                                : '编辑组织名称与上级组织'
-                              : '当前账号无法编辑该组织'
+                                ? t('编辑系统组织名称')
+                                : t('编辑组织名称与上级组织')
+                              : t('当前账号无法编辑该组织')
                           }
                         >
                           <span>
@@ -329,17 +331,17 @@ export default function OrganizationPage() {
                               onClick={() => setEditing(organization)}
                               disabled={pending || !canEdit}
                             >
-                              编辑
+                              {t('编辑')}
                             </Button>
                           </span>
                         </Tooltip>
                         <Tooltip
                           title={
                             isGlobal
-                              ? '系统内置组织不可删除'
+                              ? t('系统内置组织不可删除')
                               : canDelete
-                                ? '删除组织'
-                                : '当前账号没有删除组织的权限'
+                                ? t('删除组织')
+                                : t('当前账号没有删除组织的权限')
                           }
                         >
                           <span>
@@ -350,7 +352,7 @@ export default function OrganizationPage() {
                               onClick={() => setDeleting(organization)}
                               disabled={pending || !canDelete}
                             >
-                              删除
+                              {t('删除')}
                             </Button>
                           </span>
                         </Tooltip>
@@ -379,9 +381,9 @@ export default function OrganizationPage() {
 
       <ConfirmDialog
         open={deleting !== null}
-        title={`删除组织「${deleting?.name ?? ''}」？`}
-        description='组织不会级联删除任何角色或用户关系。只有不存在子组织和角色时才允许删除；请先手动清理这些依赖。'
-        confirmLabel='删除组织'
+        title={t('删除组织「{name}」？', { name: deleting?.name ?? '' })}
+        description={t('组织不会级联删除任何角色或用户关系。只有不存在子组织和角色时才允许删除；请先手动清理这些依赖。')}
+        confirmLabel={t('删除组织')}
         confirmColor='error'
         loading={remove.isPending}
         onClose={() => setDeleting(null)}

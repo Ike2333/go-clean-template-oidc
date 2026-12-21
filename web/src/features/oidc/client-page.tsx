@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -41,14 +42,15 @@ function MaskedSecretButton({
   copied: boolean;
   onCopy: () => void;
 }) {
+  const t = useTranslation();
   return (
-    <Tooltip title='点击复制完整 Client Secret'>
+    <Tooltip title={t('点击复制完整 Client Secret')}>
       <Button
         type='button'
         size='small'
         variant='outlined'
         color={copied ? 'success' : 'inherit'}
-        aria-label={`复制 ${clientId} 的 Client Secret`}
+        aria-label={t('复制 {clientId} 的 Client Secret', { clientId })}
         onClick={onCopy}
         endIcon={copied ? <CheckRounded fontSize='small' /> : <ContentCopyRounded fontSize='small' />}
         sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '.78rem' }}
@@ -60,6 +62,7 @@ function MaskedSecretButton({
 }
 
 export default function ClientPage() {
+  const t = useTranslation();
   const { user } = useAuth();
   const notify = useFeedback();
   const cache = useQueryClient();
@@ -92,19 +95,19 @@ export default function ClientPage() {
   async function handleCopySecret(key: string, secret: string) {
     const ok = await copyToClipboard(secret);
     if (!ok) {
-      notify('复制失败，请检查浏览器剪贴板权限。');
+      notify(t('复制失败，请检查浏览器剪贴板权限。'));
       return;
     }
     setCopiedKey(key);
     if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopiedKey(null), 2000);
-    notify('已复制 Client Secret 到剪贴板。');
+    notify(t('已复制 Client Secret 到剪贴板。'));
   }
 
   const deletion = useMutation({
     mutationFn: deleteOidcClient,
     onSuccess: (_, deletedId) => {
-      notify('已删除接入方。');
+      notify(t('已删除接入方。'));
       setSavedSecrets((prev) => {
         if (!(deletedId in prev)) return prev;
         const nextSecrets = { ...prev };
@@ -115,27 +118,27 @@ export default function ClientPage() {
       setDeleting(null);
       refreshList();
     },
-    onError: (err) => notify(describeApiError(err, '删除接入方失败。')),
+    onError: (err) => notify(describeApiError(err, t('删除接入方失败。'))),
   });
 
   return (
     <>
-      <PageHeader eyebrow='Access Control' title='OIDC 接入方'
-        description='允许第三方应用通过授权码流程使用平台账号登录。'
+      <PageHeader eyebrow={t('访问控制')} title={t('OIDC 接入方')}
+        description={t('允许第三方应用通过授权码流程使用平台账号登录。')}
         action={<>
-          <ActionButton icon={<RefreshRounded />} variant='outlined' refresh onClick={() => query.refetch()}>刷新</ActionButton>
+          <ActionButton icon={<RefreshRounded />} variant='outlined' refresh onClick={() => query.refetch()}>{t('刷新')}</ActionButton>
           {can(user, PERMISSIONS.oidcClientAdd) && (
-            <Button startIcon={<AddRounded />} variant='contained' onClick={() => setEditing('new')}>新增接入方</Button>
+            <Button startIcon={<AddRounded />} variant='contained' onClick={() => setEditing('new')}>{t('新增接入方')}</Button>
           )}
         </>} />
       <Stack sx={{ gap: 2.5 }}>
-        {query.isError && <Alert severity='error'>{describeApiError(query.error, '无法加载接入方。')}</Alert>}
+        {query.isError && <Alert severity='error'>{describeApiError(query.error, t('无法加载接入方。'))}</Alert>}
         {query.isLoading && <LinearProgress />}
         {latestSaved && (
           <Alert severity='success' onClose={() => setLatestSaved(null)}>
             <Stack direction='row' sx={{ gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
               <Typography variant='body2'>
-                已保存接入方 <strong>{latestSaved.clientId}</strong>，点击脱敏密钥即可复制完整 Client Secret（刷新页面后将不再保留明文）：
+                {t('已保存接入方')} <strong>{latestSaved.clientId}</strong>{t('，点击脱敏密钥即可复制完整 Client Secret（刷新页面后将不再保留明文）：')}
               </Typography>
               <MaskedSecretButton
                 clientId={latestSaved.clientId}
@@ -152,21 +155,21 @@ export default function ClientPage() {
               <Typography color='text.secondary' variant='body2'>Issuer</Typography>
               <Typography component='code' sx={{ overflowWrap: 'anywhere' }}>{data.issuer}</Typography>
               <Link href={data.issuer.replace(/\/$/, '') + '/.well-known/openid-configuration'}
-                target='_blank' rel='noreferrer'>查看发现文档</Link>
+                target='_blank' rel='noreferrer'>{t('查看发现文档')}</Link>
             </Stack>
           </SectionCard>
           <SectionCard noPadding>
             {data.clients.length === 0
-              ? <EmptyState title='暂无接入方' description='登记第三方应用的 Client ID、密钥和登录回调地址后即可接入。' />
+              ? <EmptyState title={t('暂无接入方')} description={t('登记第三方应用的 Client ID、密钥和登录回调地址后即可接入。')} />
               : <TableContainer>
                   <Table sx={{ minWidth: 640 }}>
                     <TableHead>
                       <TableRow>
                         <TableCell>Client ID</TableCell>
                         <TableCell>Client Secret</TableCell>
-                        <TableCell>登录回调</TableCell>
-                        <TableCell>退出回调</TableCell>
-                        {(modify || remove) && <TableCell align='right'>操作</TableCell>}
+                        <TableCell>{t('登录回调')}</TableCell>
+                        <TableCell>{t('退出回调')}</TableCell>
+                        {(modify || remove) && <TableCell align='right'>{t('操作')}</TableCell>}
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -187,15 +190,15 @@ export default function ClientPage() {
                                 />
                               ) : (
                                 <Typography variant='body2' color='text.secondary'>
-                                  ••••••••（仅新增或重置后可复制）
+                                  {t('••••••••（仅新增或重置后可复制）')}
                                 </Typography>
                               )}
                             </TableCell>
                             <TableCell sx={{ maxWidth: 330 }}><Callbacks urls={row.redirectUris} /></TableCell>
                             <TableCell sx={{ maxWidth: 330 }}><Callbacks urls={row.postLogoutRedirectUris ?? []} /></TableCell>
                             {(modify || remove) && <TableCell align='right' sx={{ whiteSpace: 'nowrap' }}>
-                              {modify && <Button size='small' onClick={() => setEditing(row)}>编辑</Button>}
-                              {remove && <Button size='small' color='error' onClick={() => setDeleting(row)}>删除</Button>}
+                              {modify && <Button size='small' onClick={() => setEditing(row)}>{t('编辑')}</Button>}
+                              {remove && <Button size='small' color='error' onClick={() => setDeleting(row)}>{t('删除')}</Button>}
                             </TableCell>}
                           </TableRow>
                         );
@@ -206,8 +209,8 @@ export default function ClientPage() {
           </SectionCard>
         </>}
         {(token || next) && <Stack direction='row' sx={{ justifyContent: 'flex-end', gap: 1 }}>
-          <Button disabled={!token} onClick={() => setTokens(tokens.slice(0, -1))}>上一页</Button>
-          <Button disabled={!next} onClick={() => next && setTokens([...tokens, next])}>下一页</Button>
+          <Button disabled={!token} onClick={() => setTokens(tokens.slice(0, -1))}>{t('上一页')}</Button>
+          <Button disabled={!next} onClick={() => next && setTokens([...tokens, next])}>{t('下一页')}</Button>
         </Stack>}
       </Stack>
       {editing && <ClientDialog client={editing} onClose={() => setEditing(null)} onSaved={(saved) => {
@@ -215,16 +218,16 @@ export default function ClientPage() {
           setSavedSecrets((prev) => ({ ...prev, [saved.clientId]: saved.clientSecret! }));
           setLatestSaved({ clientId: saved.clientId, secret: saved.clientSecret });
           notify(editing === 'new'
-            ? '已新增接入方，点击脱敏密钥即可复制完整 Client Secret。'
-            : '已更新接入方密钥，点击脱敏密钥即可复制完整 Client Secret。');
+            ? t('已新增接入方，点击脱敏密钥即可复制完整 Client Secret。')
+            : t('已更新接入方密钥，点击脱敏密钥即可复制完整 Client Secret。'));
         } else {
-          notify('已保存接入方。');
+          notify(t('已保存接入方。'));
         }
         setEditing(null);
         refreshList();
       }} />}
-      <ConfirmDialog open={!!deleting} title='删除接入方？' confirmLabel='删除' confirmColor='error'
-        description={`删除后，「${deleting?.clientId}」将无法再使用平台账号发起登录。`}
+      <ConfirmDialog open={!!deleting} title={t('删除接入方？')} confirmLabel={t('删除')} confirmColor='error'
+        description={t('删除后，「{clientId}」将无法再使用平台账号发起登录。', { clientId: deleting?.clientId })}
         loading={deletion.isPending} onClose={() => setDeleting(null)}
         onConfirm={() => deleting && deletion.mutate(deleting.clientId)} />
     </>
