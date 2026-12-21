@@ -14,14 +14,27 @@ interface LogoutInteraction {
 }
 
 export default function LogoutPage() {
-  const { status, user } = useAuth();
+  const { status, user, logout } = useAuth();
   const [params] = useSearchParams();
+  const [stage, setStage] = useState<'confirm' | 'redirecting' | 'failed'>('confirm');
   const challenges = params.getAll('logout_challenge');
-  if (status === 'loading') return <PageLoading />;
-  if (challenges.length !== 1 || !challenges[0].trim() || challenges[0].length > 16384) return <Failure />;
+  if (stage === 'failed' || challenges.length !== 1 || !challenges[0].trim() || challenges[0].length > 16384) return <Failure />;
+  if (status === 'loading' || stage === 'redirecting') return <PageLoading />;
+
+  async function finish(redirectTo: string) {
+    // Signing out changes the user and would mount a second preview of the consumed challenge.
+    setStage('redirecting');
+    try {
+      if (user) await logout();
+      window.location.replace(redirectTo);
+    } catch {
+      setStage('failed');
+    }
+  }
+
   return (
     <LogoutConfirmation key={JSON.stringify([challenges[0], user?.id])}
-      challenge={challenges[0]} username={user?.username} />
+      challenge={challenges[0]} username={user?.username} onAccepted={finish} />
   );
 }
 
@@ -35,12 +48,12 @@ function Failure() {
   );
 }
 
-function LogoutConfirmation({ challenge, username }: {
+function LogoutConfirmation({ challenge, username, onAccepted }: {
   challenge: string;
   username?: string;
+  onAccepted: (redirectTo: string) => Promise<void>;
 }) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
   const [view, setView] = useState<LogoutInteraction | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,8 +86,7 @@ function LogoutConfirmation({ challenge, username }: {
           setFailed(true);
           return;
         }
-        if (username) await logout();
-        window.location.replace(result.redirectTo);
+        await onAccepted(result.redirectTo);
       } else {
         void navigate('/', { replace: true });
       }

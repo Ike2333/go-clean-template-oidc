@@ -16,18 +16,20 @@ function renderLogout(path: string, status: AuthContextValue['status'] = 'authen
     user: status === 'authenticated' ? { id: 7, username: 'alice' } : null,
     logout,
   } as unknown as AuthContextValue;
-  return render(
+  const page = (session: AuthContextValue) => (
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
-        <AuthContext.Provider value={auth}>
+        <AuthContext.Provider value={session}>
           <Routes>
             <Route path='/oidc/logout' element={<LogoutPage />} />
             <Route path='/' element={<div>平台首页</div>} />
           </Routes>
         </AuthContext.Provider>
       </MemoryRouter>
-    </StrictMode>,
+    </StrictMode>
   );
+  const { rerender } = render(page(auth));
+  return () => rerender(page({ ...auth, status: 'anonymous', user: null }));
 }
 
 describe('Hydra RP-initiated logout', () => {
@@ -51,11 +53,12 @@ describe('Hydra RP-initiated logout', () => {
     const replace = vi.fn();
     vi.stubGlobal('location', { ...window.location, replace });
     vi.mocked(apiFetch)
+      .mockResolvedValue({ redirectTo: null, clientName: null })
       .mockResolvedValueOnce({ redirectTo: null, clientName: 'Portal' })
       .mockResolvedValueOnce({ redirectTo: 'https://127.0.0.1:5173/oauth2/sessions/logout?logout_verifier=v1', clientName: null });
 
     try {
-      renderLogout('/oidc/logout?logout_challenge=ch%2B1', 'authenticated', logout);
+      const signOut = renderLogout('/oidc/logout?logout_challenge=ch%2B1', 'authenticated', logout);
       expect(await screen.findByText(/Portal/)).toBeInTheDocument();
       expect(screen.getByText(/alice/)).toBeInTheDocument();
       expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
@@ -72,6 +75,8 @@ describe('Hydra RP-initiated logout', () => {
         true,
       );
       expect(logout).toHaveBeenCalledTimes(1);
+      signOut();
+      expect(apiFetch).toHaveBeenCalledTimes(2);
     } finally {
       vi.unstubAllGlobals();
     }
