@@ -46,21 +46,5 @@ func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.Use
 		userGroup.GET("/profile", r.profile)
 	}
 
-	taskGroup := protected.Group("/tasks")
-	{
-		taskGroup.POST("/", r.createTask)
-		taskGroup.GET("/", r.listTasks)
-		taskGroup.GET("/:id", r.getTask)
-		taskGroup.PUT("/:id", r.updateTask)
-		taskGroup.PATCH("/:id/status", r.transitionTask)
-		taskGroup.DELETE("/:id", r.deleteTask)
-	}
-
-	translationGroup := protected.Group("/translation")
-	{
-		translationGroup.GET("/history", r.history)
-		translationGroup.POST("/do-translate", r.doTranslate)
-	}
-
 	return r
 }

@@ -87,16 +87,16 @@ Registration, login, and JWT-based authorization.
 
 ### Task Management
 
-CRUD operations with a status state machine.
+The [My tasks](https://web.127.0.0.1.nip.io:5173/tasks) and [Translation](https://web.127.0.0.1.nip.io:5173/translation) pages show only granted operations. Only the administrator role receives these grants automatically. Assign other roles in the console. REST and gRPC check the same permissions in the selected organization (`X-Organization-Id` header or `x-organization-id` metadata). Tasks and history remain private to each user.
 
-| Operation  | REST                         | gRPC                         |
-|------------|------------------------------|------------------------------|
-| Create     | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| Paged list | `GET /v1/tasks`              | `TaskService/ListTasks`      |
-| Get        | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
-| Update     | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
-| Transition | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
-| Delete     | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
+| Operation  | REST                         | gRPC                         | Permission |
+|------------|------------------------------|------------------------------|---|
+| Create     | `POST /v1/tasks/`             | `TaskService/CreateTask`     | `task:add` |
+| Paged list | `GET /v1/tasks/`              | `TaskService/ListTasks`      | `task:list` |
+| Get        | `GET /v1/tasks/:id`          | `TaskService/GetTask`        | `task:detail` |
+| Update     | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     | `task:modify` |
+| Transition | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` | `task:transition` |
+| Delete     | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     | `task:remove` |
 
 - Status transitions: `todo` → `in_progress` → `done` (and `in_progress` → `todo`)
 - Filter by `status` to count and list matching tasks. The `total` field is the count before pagination.
@@ -106,10 +106,10 @@ CRUD operations with a status state machine.
 
 Text translation via external API with history tracking.
 
-| Operation | REST                                | gRPC                                    |
-|-----------|-------------------------------------|-----------------------------------------|
-| Translate | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
-| History   | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+| Operation | REST                                | gRPC                                    | Permission |
+|-----------|-------------------------------------|-----------------------------------------|---|
+| Translate | `POST /v1/translation/do-translate` | `Translation/Translate`                 | `translation:translate` |
+| History   | `GET /v1/translation/history`       | `Translation/GetHistory`                | `translation:history` |
 
 Both task lists and translation history accept `limit` (default `10`) and `offset` (default `0`). Results are sorted by `created_at DESC, id DESC`. History returns `history` and `total`, including on empty pages.
 

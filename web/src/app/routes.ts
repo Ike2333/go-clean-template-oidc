@@ -12,6 +12,8 @@ import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import DnsOutlined from '@mui/icons-material/DnsOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
+import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
+import TranslateRounded from '@mui/icons-material/TranslateRounded';
 import { PERMISSIONS } from '../lib/permissions';
 
 export interface ConsoleRoute {
@@ -21,7 +23,7 @@ export interface ConsoleRoute {
   icon: ComponentType<SvgIconProps>;
   section: string;
   description: string;
-  permission?: string;
+  permission?: string | readonly string[];
   load: () => Promise<{ default: ComponentType }>;
 }
 
@@ -45,6 +47,24 @@ export const consoleRoutes: ConsoleRoute[] = [
     section: '工作台',
     description: '查看获授权的运行指标与访客趋势',
     load: () => import('../features/monitor/monitor-page'),
+  },
+  {
+    path: '/tasks',
+    label: '我的任务',
+    icon: TaskAltRounded,
+    section: '工作台',
+    description: '创建个人任务，跟进执行进度',
+    permission: [PERMISSIONS.taskList, PERMISSIONS.taskAdd, PERMISSIONS.taskDetail, PERMISSIONS.taskModify, PERMISSIONS.taskTransition, PERMISSIONS.taskRemove],
+    load: () => import('../features/tasks/task-page'),
+  },
+  {
+    path: '/translation',
+    label: '文本翻译',
+    icon: TranslateRounded,
+    section: '工作台',
+    description: '翻译文本与查看个人翻译历史',
+    permission: [PERMISSIONS.translate, PERMISSIONS.translationHistory],
+    load: () => import('../features/translation/translation-page'),
   },
   {
     path: '/profile',

@@ -11,7 +11,7 @@ import { findNavItem } from './navigation';
  * user cannot read; this also blocks direct URL access and renders a friendly
  * 403 instead of letting the page fail with an API error.
  */
-export function PermissionRoute({ permission, children }: { permission: string; children: ReactNode }) {
+export function PermissionRoute({ permission, children }: { permission: string | readonly string[]; children: ReactNode }) {
   const { user } = useAuth();
   if (can(user, permission)) return children;
   return <ForbiddenPage />;
@@ -38,7 +38,7 @@ function ForbiddenPage() {
         当前账号无权访问此页面
       </Typography>
       <Typography sx={{ color: 'text.secondary', mt: 1.5, maxWidth: 460 }}>
-        该页面需要额外的读权限。导航入口已对你的账号隐藏；如需访问，请联系管理员分配对应角色。
+        该页面需要额外的操作权限。导航入口已对你的账号隐藏；如需访问，请联系管理员分配对应角色。
       </Typography>
       <Button component={Link} to='/' variant='contained' sx={{ mt: 4 }}>
         返回{findNavItem('/')?.label ?? '首页'}

@@ -10,6 +10,8 @@ services:
       context: .
       dockerfile: integration-test/Dockerfile
     environment:
+      PG_URL: "postgres://user:myAwEsOm3pa55%40w0rd@db:5432/db"
+      APP_NAME: "${APP_NAME:-go-clean-template}"
       REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
       SSL_CERT_DIR: /etc/ssl/certs:/certs
     volumes:

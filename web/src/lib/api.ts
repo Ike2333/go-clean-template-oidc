@@ -34,6 +34,7 @@ import type {
   SysUserQuery,
   SysUserResp,
   SysUserUpdateReq,
+  Task, TaskStatus, TaskInput, Translation, TranslationInput,
   TokenResp,
   UsernameAvailabilityResp,
 } from './api-types';
@@ -506,4 +507,36 @@ export function getApiHotspots(bucketStart: string) {
 
 export function getMonitorRuntime() {
   return apiFetch<MonitorRuntime>('/monitor/runtime');
+}
+
+export function listTasks(limit: number, offset: number, status?: TaskStatus) {
+  return apiFetch<{ tasks: Task[]; total: number }>(`/tasks/${queryString({ limit, offset, status })}`);
+}
+
+export function getTask(id: string) {
+  return apiFetch<Task>(`/tasks/${encodeURIComponent(id)}`);
+}
+
+export function createTask(body: TaskInput) {
+  return apiFetch<Task>('/tasks/', { method: 'POST', body });
+}
+
+export function updateTask(id: string, body: TaskInput) {
+  return apiFetch<Task>(`/tasks/${encodeURIComponent(id)}`, { method: 'PUT', body });
+}
+
+export function transitionTask(id: string, status: TaskStatus) {
+  return apiFetch<Task>(`/tasks/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } });
+}
+
+export function deleteTask(id: string) {
+  return apiFetch<void>(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function translate(body: TranslationInput) {
+  return apiFetch<Translation>('/translation/do-translate', { method: 'POST', body });
+}
+
+export function getTranslationHistory(limit: number, offset: number) {
+  return apiFetch<{ history: Translation[]; total: number }>(`/translation/history${queryString({ limit, offset })}`);
 }

@@ -389,3 +389,28 @@ export interface OidcClientPage {
   clients: OidcClient[];
   nextPageToken: string | null;
 }
+
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
+
+export interface TaskInput {
+  title: string;
+  description: string;
+}
+
+export interface Task extends TaskInput {
+  id: string;
+  user_id: string;
+  status: TaskStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TranslationInput {
+  source: string;
+  destination: string;
+  original: string;
+}
+
+export interface Translation extends TranslationInput {
+  translation: string;
+}

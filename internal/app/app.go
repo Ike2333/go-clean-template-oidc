@@ -16,6 +16,7 @@ import (
 	grpcmw "github.com/evrone/go-clean-template/internal/controller/grpc/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
 	restv1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
+	"github.com/evrone/go-clean-template/internal/entity"
 	monitorRepo "github.com/evrone/go-clean-template/internal/repo/persistent/monitor"
 	rbacRepo "github.com/evrone/go-clean-template/internal/repo/persistent/rbac"
 	persistTaskRepo "github.com/evrone/go-clean-template/internal/repo/persistent/task"
@@ -56,6 +57,21 @@ type servers struct {
 	http *httpserver.Server
 }
 
+func permissions() []entity.Permission {
+	catalog := restv1.Permissions()
+	for method, code := range grpcmw.Permissions() {
+		for i := range catalog {
+			if catalog[i].Code == code {
+				catalog[i].Endpoints = append(catalog[i].Endpoints, entity.Endpoint{Action: "GRPC", Path: method})
+
+				break
+			}
+		}
+	}
+
+	return catalog
+}
+
 func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, cfg *config.Config, store *cache.Store, l logger.Interface) useCases {
 	translationRepo := store.Translations(persistTranslationRepo.New(pg))
 	taskRepo := store.Tasks(persistTaskRepo.New(pg))
@@ -67,7 +83,7 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 			l.Warn("OIDC session revocation: %v", err)
 		}
 	}
-	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), restv1.Permissions(), initMedia(ctx, &cfg.Media, store, l), revoke)
+	rb := rbac.New(store.RBAC(rbacRepo.New(pg)), permissions(), initMedia(ctx, &cfg.Media, store, l), revoke)
 	initialize(ctx, rb, l)
 
 	if err := store.WarmUsernames(ctx, userRepo); err != nil {
@@ -90,7 +106,7 @@ func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
 		l,
 		grpcserver.Port(cfg.GRPC.Port),
 		grpcserver.ServerOptions(
-			pbgrpc.UnaryInterceptor(grpcmw.AuthInterceptor(uc.user.Authenticate)),
+			pbgrpc.ChainUnaryInterceptor(grpcmw.AuthInterceptor(uc.user.Authenticate), grpcmw.PermissionInterceptor(uc.rbac.Authorize, l)),
 			pbgrpc.StatsHandler(otelgrpc.NewServerHandler()),
 		),
 	)

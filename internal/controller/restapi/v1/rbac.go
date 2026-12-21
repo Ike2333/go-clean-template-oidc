@@ -24,6 +24,15 @@ type managementRoute struct {
 
 func managementCatalog() []managementRoute {
 	return []managementRoute{
+		{entity.TaskAdd, "创建任务", http.MethodPost, "/tasks/", false, (*V1).createTask},
+		{entity.TaskList, "查看任务列表", http.MethodGet, "/tasks/", false, (*V1).listTasks},
+		{entity.TaskDetail, "查看任务详情", http.MethodGet, "/tasks/:taskId", false, (*V1).getTask},
+		{entity.TaskModify, "修改任务", http.MethodPut, "/tasks/:taskId", false, (*V1).updateTask},
+		{entity.TaskTransition, "变更任务状态", http.MethodPatch, "/tasks/:taskId/status", false, (*V1).transitionTask},
+		{entity.TaskRemove, "删除任务", http.MethodDelete, "/tasks/:taskId", false, (*V1).deleteTask},
+		{entity.Translate, "翻译文本", http.MethodPost, "/translation/do-translate", false, (*V1).doTranslate},
+		{entity.TranslationList, "查询翻译历史", http.MethodGet, "/translation/history", false, (*V1).history},
+
 		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client", true, (*V1).oidcClients},
 		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client/:clientId", true, (*V1).oidcClient},
 		{"oidc-client:add", "新增 OIDC 接入方", http.MethodPost, "/oidc-client", true, (*V1).createClient},
@@ -83,7 +92,7 @@ func Permissions() []entity.Permission {
 			permissions = append(permissions, entity.Permission{Code: route.code, Name: route.name, Scope: scope})
 		}
 
-		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.NewReplacer(":id", "{id}", ":clientId", "{clientId}").Replace(route.path)}
+		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.NewReplacer(":id", "{id}", ":clientId", "{clientId}", ":taskId", "{id}").Replace(route.path)}
 		permissions[i].Endpoints = append(permissions[i].Endpoints, endpoint)
 	}
 

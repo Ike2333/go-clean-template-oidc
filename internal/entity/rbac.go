@@ -7,6 +7,15 @@ import (
 )
 
 const (
+	TaskAdd         = "task:add"
+	TaskList        = "task:list"
+	TaskDetail      = "task:detail"
+	TaskModify      = "task:modify"
+	TaskTransition  = "task:transition"
+	TaskRemove      = "task:remove"
+	Translate       = "translation:translate"
+	TranslationList = "translation:history"
+
 	AdminUsername = "admin"
 	AdminRole     = "role_admin"
 	GlobalCode    = "global"

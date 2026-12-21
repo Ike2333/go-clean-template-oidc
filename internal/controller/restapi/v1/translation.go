@@ -3,7 +3,6 @@ package v1
 import (
 	"net/http"
 
-	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	_ "github.com/evrone/go-clean-template/internal/controller/restapi/v1/response" // for swaggo
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -19,20 +18,14 @@ import (
 // @Param       offset query int false "Offset" default(0)
 // @Success     200 {object} entity.TranslationHistory
 // @Failure     401 {object} response.Error
+// @Failure     403 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
 // @Router      /translation/history [get]
-func (r *V1) history(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
+func (r *V1) history(ctx *gin.Context, m *managementRequest) {
 	req := request.NewPagination(ctx.Request.URL.Query())
 
-	translationHistory, err := r.t.History(ctx.Request.Context(), userID, req.Limit, req.Offset)
+	translationHistory, err := r.t.History(ctx.Request.Context(), m.Actor.ID, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - history")
 		errorResponse(ctx, http.StatusInternalServerError, "database problems")
@@ -53,17 +46,11 @@ func (r *V1) history(ctx *gin.Context) {
 // @Success     200     {object} entity.Translation
 // @Failure     400     {object} response.Error
 // @Failure     401     {object} response.Error
+// @Failure     403     {object} response.Error
 // @Failure     500     {object} response.Error
 // @Security    BearerAuth
 // @Router      /translation/do-translate [post]
-func (r *V1) doTranslate(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
+func (r *V1) doTranslate(ctx *gin.Context, m *managementRequest) {
 	var body request.Translate
 
 	if err := ctx.ShouldBindJSON(&body); err != nil {
@@ -82,7 +69,7 @@ func (r *V1) doTranslate(ctx *gin.Context) {
 
 	translation, err := r.t.Translate(
 		ctx.Request.Context(),
-		userID,
+		m.Actor.ID,
 		entity.Translation{
 			Source:      body.Source,
 			Destination: body.Destination,

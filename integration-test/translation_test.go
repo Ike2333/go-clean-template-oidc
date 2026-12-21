@@ -14,6 +14,7 @@ import (
 // HTTP POST: /v1/translation/do-translate.
 func TestHTTPDoTranslateV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 
 	tests := []struct {
 		description string
@@ -72,6 +73,7 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 // HTTP GET: /v1/translation/history.
 func TestHTTPHistoryV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 
 	// First create a translation so history is non-empty.
 	translateURL := basePathV1 + "/translation/do-translate"
@@ -143,6 +145,7 @@ func checkHistoryPage(t *testing.T, token, query string, want int) {
 // gRPC Client V1: GetHistory.
 func TestGRPCTranslationV1(t *testing.T) {
 	token := registerAndLoginGRPC(t)
+	grantWorkspace(t)
 
 	grpcConn, err := grpc.NewClient(grpcURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

@@ -87,16 +87,16 @@ golang服务的整洁架构模板
 
 ### 任务管理
 
-CRUD 操作，支持状态状态机。
+[我的任务](https://web.127.0.0.1.nip.io:5173/tasks) 和 [文本翻译](https://web.127.0.0.1.nip.io:5173/translation) 页面仅显示已授权的操作。只有管理员角色默认获权，其他角色由管理员在控制台分配。REST 和 gRPC 按所选组织校验相同的权限（请求头 `X-Organization-Id` 或元数据 `x-organization-id`）。任务和翻译历史仍按用户隔离。
 
-| 操作   | REST                         | gRPC                         |
-|------|------------------------------|------------------------------|
-| 创建   | `POST /v1/tasks`             | `TaskService/CreateTask`     |
-| 分页列表 | `GET /v1/tasks`              | `TaskService/ListTasks`      |
-| 获取   | `GET /v1/tasks/:id`          | `TaskService/GetTask`        |
-| 更新   | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     |
-| 状态转换 | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` |
-| 删除   | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     |
+| 操作   | REST                         | gRPC                         | 权限 |
+|------|------------------------------|------------------------------|---|
+| 创建   | `POST /v1/tasks/`             | `TaskService/CreateTask`     | `task:add` |
+| 分页列表 | `GET /v1/tasks/`              | `TaskService/ListTasks`      | `task:list` |
+| 获取   | `GET /v1/tasks/:id`          | `TaskService/GetTask`        | `task:detail` |
+| 更新   | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     | `task:modify` |
+| 状态转换 | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` | `task:transition` |
+| 删除   | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     | `task:remove` |
 
 - 状态转换：`todo` → `in_progress` → `done`（以及 `in_progress` → `todo`）
 - 可按 `status` 筛选任务。`total` 表示当前用户符合条件的任务总数，不受分页影响。
@@ -106,10 +106,10 @@ CRUD 操作，支持状态状态机。
 
 通过外部 API 进行文本翻译，支持历史记录。
 
-| 操作 | REST                                | gRPC                                    |
-|----|-------------------------------------|-----------------------------------------|
-| 翻译 | `POST /v1/translation/do-translate` | `Translation/Translate`                 |
-| 历史 | `GET /v1/translation/history`       | `Translation/GetHistory`                |
+| 操作 | REST                                | gRPC                                    | 权限 |
+|----|-------------------------------------|-----------------------------------------|---|
+| 翻译 | `POST /v1/translation/do-translate` | `Translation/Translate`                 | `translation:translate` |
+| 历史 | `GET /v1/translation/history`       | `Translation/GetHistory`                | `translation:history` |
 
 任务列表和翻译历史都支持 `limit`（默认 `10`）和 `offset`（默认 `0`），按 `created_at DESC, id DESC` 排序。翻译历史返回 `history` 和 `total`，即使当前页为空也会返回总数。
 

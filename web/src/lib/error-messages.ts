@@ -78,6 +78,7 @@ export function describeApiError(error: unknown, context: string | ApiErrorConte
   if (error.status === 413) return '上传内容过大，请压缩后重试。';
   if (error.status === 422) return '提交的信息无法处理，请检查后重试。';
   if (error.status === 429) return '操作过于频繁，请稍后再试。';
+  if (error.status >= 500 && type === '/translation/do-translate') return '翻译服务暂时不可用，原文已保留，请稍后重试。';
   if (error.status >= 500) return '服务暂时不可用，请稍后重试。';
 
   return options.fallback;

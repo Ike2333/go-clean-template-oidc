@@ -30,7 +30,7 @@ function PageLoading() {
 }
 
 const page = (node: ReactNode) => <Suspense fallback={<PageLoading />}>{node}</Suspense>;
-const guarded = (permission: string, node: ReactNode) => (
+const guarded = (permission: string | readonly string[], node: ReactNode) => (
   <PermissionRoute permission={permission}>{node}</PermissionRoute>
 );
 

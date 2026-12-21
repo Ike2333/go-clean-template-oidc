@@ -65,6 +65,7 @@ func httpTransitionTask(t *testing.T, token, id, status string) (*http.Response,
 // HTTP: create task and verify fields.
 func TestHTTPTaskCreateV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	created := httpCreateTask(t, token, "integration task", "test description")
 
 	if created.ID == "" {
@@ -79,6 +80,7 @@ func TestHTTPTaskCreateV1(t *testing.T) {
 // HTTP: get task by ID.
 func TestHTTPTaskGetV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	created := httpCreateTask(t, token, "get task", "test description")
 
 	ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
@@ -105,6 +107,7 @@ func TestHTTPTaskGetV1(t *testing.T) {
 // HTTP: list tasks.
 func TestHTTPTaskListV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	older := httpCreateTask(t, token, "first task", "")
 	httpCreateTask(t, token, "second task", "")
 	other := httpCreateTask(t, token, "different status", "")
@@ -151,6 +154,7 @@ func TestHTTPTaskListV1(t *testing.T) {
 // HTTP: update task.
 func TestHTTPTaskUpdateV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	created := httpCreateTask(t, token, "update task", "test description")
 
 	updateBody := `{"title":"updated title","description":"updated description"}`
@@ -179,6 +183,7 @@ func TestHTTPTaskUpdateV1(t *testing.T) {
 // HTTP: delete task.
 func TestHTTPTaskDeleteV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	created := httpCreateTask(t, token, "delete task", "test description")
 
 	ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
@@ -199,6 +204,7 @@ func TestHTTPTaskDeleteV1(t *testing.T) {
 // HTTP: valid task status transition chain.
 func TestHTTPTaskStatusTransitionValidV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	task := httpCreateTask(t, token, "transition task", "testing transitions")
 
 	if task.Status != statusTodo {
@@ -245,6 +251,7 @@ func TestHTTPTaskStatusTransitionValidV1(t *testing.T) {
 // HTTP: invalid task status transition is rejected.
 func TestHTTPTaskStatusTransitionInvalidV1(t *testing.T) {
 	token := registerAndLogin(t)
+	grantWorkspace(t)
 	task := httpCreateTask(t, token, "transition task", "testing transitions")
 
 	resp, err := httpTransitionTask(t, token, task.ID, "done")
@@ -281,6 +288,7 @@ func TestHTTPTaskErrorsV1(t *testing.T) {
 
 	t.Run("get non-existent task returns 404", func(t *testing.T) {
 		token := registerAndLogin(t)
+		grantWorkspace(t)
 
 		ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
 		defer cancel()
@@ -299,6 +307,7 @@ func TestHTTPTaskErrorsV1(t *testing.T) {
 
 	t.Run("create with invalid body returns 400", func(t *testing.T) {
 		token := registerAndLogin(t)
+		grantWorkspace(t)
 
 		ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
 		defer cancel()
@@ -321,6 +330,7 @@ func TestHTTPTaskErrorsV1(t *testing.T) {
 // gRPC: create and verify task.
 func TestGRPCTaskCreateV1(t *testing.T) {
 	token := registerAndLoginGRPC(t)
+	grantWorkspace(t)
 
 	grpcConn, err := grpc.NewClient(grpcURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -356,6 +366,7 @@ func TestGRPCTaskCreateV1(t *testing.T) {
 // gRPC: get and list tasks.
 func TestGRPCTaskGetListV1(t *testing.T) {
 	token := registerAndLoginGRPC(t)
+	grantWorkspace(t)
 
 	grpcConn, err := grpc.NewClient(grpcURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -407,6 +418,7 @@ func TestGRPCTaskGetListV1(t *testing.T) {
 // gRPC: update, transition, and delete task.
 func TestGRPCTaskUpdateTransitionDeleteV1(t *testing.T) {
 	token := registerAndLoginGRPC(t)
+	grantWorkspace(t)
 
 	grpcConn, err := grpc.NewClient(grpcURL, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

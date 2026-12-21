@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -21,17 +20,11 @@ import (
 // @Success     201     {object} entity.Task
 // @Failure     400     {object} response.Error
 // @Failure     401     {object} response.Error
+// @Failure     403     {object} response.Error
 // @Failure     500     {object} response.Error
 // @Security    BearerAuth
-// @Router      /tasks [post]
-func (r *V1) createTask(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
+// @Router      /tasks/ [post]
+func (r *V1) createTask(ctx *gin.Context, m *managementRequest) {
 	var body request.CreateTask
 
 	if err := ctx.ShouldBindJSON(&body); err != nil {
@@ -48,7 +41,7 @@ func (r *V1) createTask(ctx *gin.Context) {
 		return
 	}
 
-	task, err := r.tk.Create(ctx.Request.Context(), userID, body.Title, body.Description)
+	task, err := r.tk.Create(ctx.Request.Context(), m.Actor.ID, body.Title, body.Description)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - createTask")
 		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
@@ -70,17 +63,11 @@ func (r *V1) createTask(ctx *gin.Context) {
 // @Success     200    {object} response.TaskList
 // @Failure     400    {object} response.Error
 // @Failure     401    {object} response.Error
+// @Failure     403    {object} response.Error
 // @Failure     500    {object} response.Error
 // @Security    BearerAuth
-// @Router      /tasks [get]
-func (r *V1) listTasks(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
+// @Router      /tasks/ [get]
+func (r *V1) listTasks(ctx *gin.Context, m *managementRequest) {
 	var status *entity.TaskStatus
 
 	if s := ctx.Query("status"); s != "" {
@@ -96,7 +83,7 @@ func (r *V1) listTasks(ctx *gin.Context) {
 
 	req := request.NewPagination(ctx.Request.URL.Query())
 
-	tasks, total, err := r.tk.List(ctx.Request.Context(), userID, status, req.Limit, req.Offset)
+	tasks, total, err := r.tk.List(ctx.Request.Context(), m.Actor.ID, status, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - listTasks")
 		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
@@ -123,17 +110,10 @@ func (r *V1) listTasks(ctx *gin.Context) {
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
 // @Router      /tasks/{id} [get]
-func (r *V1) getTask(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+func (r *V1) getTask(ctx *gin.Context, m *managementRequest) {
+	taskID := ctx.Param("taskId")
 
-		return
-	}
-
-	taskID := ctx.Param("id")
-
-	task, err := r.tk.Get(ctx.Request.Context(), userID, taskID)
+	task, err := r.tk.Get(ctx.Request.Context(), m.Actor.ID, taskID)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - getTask")
 
@@ -168,15 +148,8 @@ func (r *V1) getTask(ctx *gin.Context) {
 // @Failure     500     {object} response.Error
 // @Security    BearerAuth
 // @Router      /tasks/{id} [put]
-func (r *V1) updateTask(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
-	taskID := ctx.Param("id")
+func (r *V1) updateTask(ctx *gin.Context, m *managementRequest) {
+	taskID := ctx.Param("taskId")
 
 	var body request.UpdateTask
 
@@ -194,7 +167,7 @@ func (r *V1) updateTask(ctx *gin.Context) {
 		return
 	}
 
-	task, err := r.tk.Update(ctx.Request.Context(), userID, taskID, body.Title, body.Description)
+	task, err := r.tk.Update(ctx.Request.Context(), m.Actor.ID, taskID, body.Title, body.Description)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - updateTask")
 
@@ -229,15 +202,8 @@ func (r *V1) updateTask(ctx *gin.Context) {
 // @Failure     500     {object} response.Error
 // @Security    BearerAuth
 // @Router      /tasks/{id}/status [patch]
-func (r *V1) transitionTask(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
-
-		return
-	}
-
-	taskID := ctx.Param("id")
+func (r *V1) transitionTask(ctx *gin.Context, m *managementRequest) {
+	taskID := ctx.Param("taskId")
 
 	var body request.TransitionTask
 
@@ -255,7 +221,7 @@ func (r *V1) transitionTask(ctx *gin.Context) {
 		return
 	}
 
-	task, err := r.tk.Transition(ctx.Request.Context(), userID, taskID, body.Status)
+	task, err := r.tk.Transition(ctx.Request.Context(), m.Actor.ID, taskID, body.Status)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - transitionTask")
 
@@ -283,21 +249,15 @@ func (r *V1) transitionTask(ctx *gin.Context) {
 // @Param       id  path     string true "Task ID"
 // @Success     204 "No Content"
 // @Failure     401 {object} response.Error
+// @Failure     403 {object} response.Error
 // @Failure     404 {object} response.Error
 // @Failure     500 {object} response.Error
 // @Security    BearerAuth
 // @Router      /tasks/{id} [delete]
-func (r *V1) deleteTask(ctx *gin.Context) {
-	userID, ok := middleware.UserIDFromContext(ctx)
-	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+func (r *V1) deleteTask(ctx *gin.Context, m *managementRequest) {
+	taskID := ctx.Param("taskId")
 
-		return
-	}
-
-	taskID := ctx.Param("id")
-
-	err := r.tk.Delete(ctx.Request.Context(), userID, taskID)
+	err := r.tk.Delete(ctx.Request.Context(), m.Actor.ID, taskID)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - deleteTask")
 

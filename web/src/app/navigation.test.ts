@@ -19,7 +19,16 @@ describe('navigation permission visibility', () => {
     expect(paths).not.toContain('/roles');
     expect(paths).not.toContain('/permissions');
     expect(paths).not.toContain('/monitor');
+    expect(paths).not.toContain('/tasks');
+    expect(paths).not.toContain('/translation');
     expect(paths).not.toContain('/login-logs');
+  });
+
+  it('shows task and translation pages even with a single independent grant', () => {
+    expect(visiblePaths([PERMISSIONS.taskAdd])).toContain('/tasks');
+    expect(visiblePaths([PERMISSIONS.taskAdd])).not.toContain('/translation');
+    expect(visiblePaths([PERMISSIONS.translationHistory])).toContain('/translation');
+    expect(visiblePaths([PERMISSIONS.translate])).toContain('/translation');
   });
 
   it('only shows routes whose shared read permission is granted', () => {
