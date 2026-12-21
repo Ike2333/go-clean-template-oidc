@@ -19,7 +19,6 @@ import (
 //	@title       Go Clean Template API
 //	@description Multi-domain clean architecture template with translation, user, and task management
 //	@version     1.0
-//	@host        localhost:8080
 //	@BasePath    /v1
 //	@securityDefinitions.apikey BearerAuth
 //	@in header
@@ -28,6 +27,7 @@ func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u use
 	// Options
 	app.Use(middleware.Logger(l))
 	app.Use(middleware.Recovery(l))
+	app.Use(middleware.ConsoleOrigin(cfg.OIDC.Issuer))
 
 	// Prometheus metrics
 	if cfg.Metrics.Enabled {

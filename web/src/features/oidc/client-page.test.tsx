@@ -79,7 +79,7 @@ describe('OIDC client page secret echo and copy', () => {
     };
     const clients: OidcClient[] = [existing];
     vi.mocked(listOidcClients).mockImplementation(async () => ({
-      issuer: 'https://127.0.0.1.nip.io:5173',
+      issuer: 'https://web.127.0.0.1.nip.io:5173',
       clients: [...clients],
       nextPageToken: null,
     }));

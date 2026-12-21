@@ -10,20 +10,22 @@ services:
       RUSTFS_TLS_PATH: /opt/tls
       SSL_CERT_FILE: /opt/tls/dev-ca.crt
       RUSTFS_BROWSER_REDIRECT_URL: "https://127.0.0.1.nip.io:9001"
-      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}"
-    ports:
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+    ports: !override
       - "127.0.0.1:9001:9001"
     volumes:
-      - ${DEV_TLS_DIR:-./certs}/dev-server.crt:/opt/tls/rustfs_cert.pem:ro
-      - ${DEV_TLS_DIR:-./certs}/dev-server.key:/opt/tls/rustfs_key.pem:ro
-      - ${DEV_TLS_DIR:-./certs}/dev-ca.crt:/opt/tls/dev-ca.crt:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt:/opt/tls/rustfs_cert.pem:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.key:/opt/tls/rustfs_key.pem:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/opt/tls/dev-ca.crt:ro
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--cacert", "/opt/tls/dev-ca.crt", "https://127.0.0.1:9000/health"]
 
   app:
+    ports: !override
+      - "8081:8081"
     environment:
       S3_ENDPOINT: "https://rustfs:9000"
-      S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://localhost:9000}"
+      S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://s3.127.0.0.1.nip.io:5173}"
       SSL_CERT_DIR: /etc/ssl/certs:/certs
     volumes:
-      - ${DEV_TLS_DIR:-./certs}/dev-ca.crt:/certs/dev-ca.crt:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro

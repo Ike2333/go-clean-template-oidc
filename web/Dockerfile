@@ -5,6 +5,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
+ARG VITE_API_BASE_URL
 RUN bun run --bun build
 
 FROM nginx:1.31.11-alpine

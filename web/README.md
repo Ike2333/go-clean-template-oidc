@@ -29,7 +29,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 镜像使用 `nginx.conf`，将 `/v1/` 请求转发至 Go 服务，将 OIDC 公开协议端点转发至 Hydra。参见[单点登录配置](../README_CN.md#openid-connect-单点登录)。
+从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。请在本机开发环境信任首次启动生成的 `.local-tls/dev-ca.crt`。参见[单点登录配置](../README_CN.md#openid-connect-单点登录)。
 
 单独启动开发服务器时需要满足以下条件。
 
@@ -42,9 +42,9 @@ bun install
 bun run dev
 ```
 
-默认打开 `http://localhost:5173`。如果根目录存在 `certs/dev-server.crt` 与 `certs/dev-server.key`，开发服务器会使用 HTTPS。
+默认打开 `http://localhost:5173`。如果根目录存在 `.local-tls/dev-server.crt` 与 `.local-tls/dev-server.key`，开发服务器会使用 HTTPS。
 
-Vite 已配置开发代理，浏览器请求保持同源，Cookie 的 `Path=/v1/auth` 才能正常工作：
+单独运行 Vite 时默认使用同源开发代理。续期 Cookie 的路径为 `/v1/auth`。
 
 ```ts
 '/v1/' -> http://127.0.0.1:8080
@@ -141,7 +141,7 @@ bun run build
 - 将 `dist/` 部署为静态站点，并配置 SPA fallback 到 `index.html`。
 - 推荐让前端与后端处于**同一站点**，由反向代理统一转发 `/v1/` 到后端。
 - 刷新令牌 Cookie 固定使用 `Secure; SameSite=Strict; Path=/v1/auth`，浏览器通过同站 HTTPS 访问认证接口。跨源直连需额外配置 CORS `allowCredentials` 和明确的来源。
-- 可选的 `VITE_API_BASE_URL` 仅供特殊部署使用；默认留空走同源代理。
+- Docker 构建通过 `VITE_API_BASE_URL` 指定 API 子域。单独运行 Vite 时留空走同源代理。
 
 ## 设计来源与许可
 

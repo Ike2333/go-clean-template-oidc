@@ -29,13 +29,13 @@ x-backend-app-environment: &x-backend-app-environment
   S3_ACCESS_KEY: "${S3_ACCESS_KEY:-admin}"
   S3_SECRET_KEY: "${S3_SECRET_KEY:-password}"
   S3_BUCKET: "${S3_BUCKET:-bms}"
-  S3_CORS_ALLOWED_ORIGINS: "${S3_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://127.0.0.1.nip.io:5173}"
+  S3_CORS_ALLOWED_ORIGINS: "${S3_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://web.127.0.0.1.nip.io:5173}"
   S3_AVATAR_PRESIGN_TTL: "${S3_AVATAR_PRESIGN_TTL:-5m}"
   S3_LOGO_PRESIGN_TTL: "${S3_LOGO_PRESIGN_TTL:-10m}"
   S3_UPLOAD_CLEANUP_GRACE: "${S3_UPLOAD_CLEANUP_GRACE:-1m}"
   S3_MAX_UPLOAD_SIZE: "${S3_MAX_UPLOAD_SIZE:-1048576}"
   HYDRA_ADMIN_URL: "http://hydra:4445"
-  HYDRA_ISSUER: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}"
+  HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
   OIDC_REMEMBER_FOR: "${OIDC_REMEMBER_FOR:-8h}"
   OIDC_ROLE_GROUP_MAPPINGS: "${OIDC_ROLE_GROUP_MAPPINGS-role_admin=consoleAdmin}"
   OIDC_DEFAULT_GROUPS: "${OIDC_DEFAULT_GROUPS-}"
@@ -99,17 +99,17 @@ services:
       SERVE_PUBLIC_TLS_ENABLED: "true"
       SERVE_PUBLIC_TLS_CERT_PATH: /certs/dev-server.crt
       SERVE_PUBLIC_TLS_KEY_PATH: /certs/dev-server.key
-      URLS_SELF_ISSUER: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}"
+      URLS_SELF_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       URLS_SELF_ADMIN: "http://hydra:4445"
-      URLS_LOGIN: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}/oidc/login"
-      URLS_CONSENT: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}/oidc/consent"
-      URLS_LOGOUT: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}/oidc/logout"
-      URLS_POST_LOGOUT_REDIRECT: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}/login"
+      URLS_LOGIN: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/login"
+      URLS_CONSENT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/consent"
+      URLS_LOGOUT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/logout"
+      URLS_POST_LOGOUT_REDIRECT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/login"
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_SCOPE: openid,profile,email,groups
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_CLAIMS: sub,preferred_username,email,email_verified,groups
     volumes:
-      - ${DEV_TLS_DIR:-./certs}/dev-server.crt:/certs/dev-server.crt:ro
-      - ${DEV_TLS_DIR:-./certs}/dev-server.key:/certs/dev-server.key:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt:/certs/dev-server.crt:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.key:/certs/dev-server.key:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
       interval: 3s
@@ -210,13 +210,15 @@ services:
     profiles: [console]
     build:
       context: ./web
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-https://api.127.0.0.1.nip.io:5173}"
     environment:
       BACKEND_HOST: app
       BACKEND_PORT: "8080"
       WEB_PORT: "5173"
-      HYDRA_ISSUER: "${HYDRA_ISSUER:-https://127.0.0.1.nip.io:5173}"
+      HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
     volumes:
-      - ${DEV_TLS_DIR:-./certs}:/etc/nginx/tls:ro
+      - ${DEV_TLS_DIR:-./.local-tls}:/etc/nginx/tls:ro
     ports:
       - "127.0.0.1:5173:5173"
     healthcheck:
@@ -229,7 +231,7 @@ services:
         condition: service_healthy
     networks:
       app_network:
-        aliases: ["127.0.0.1.nip.io"]
+        aliases: ["127.0.0.1.nip.io", "web.127.0.0.1.nip.io", "api.127.0.0.1.nip.io", "s3.127.0.0.1.nip.io"]
 
   nginx:
     container_name: nginx

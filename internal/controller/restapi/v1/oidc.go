@@ -177,10 +177,6 @@ func (r *V1) oidcLogout(ctx *gin.Context) {
 }
 
 func (r *V1) interaction(ctx *gin.Context, stage string, authenticated bool) {
-	if !sameOrigin(ctx) {
-		return
-	}
-
 	ctx.Header("Cache-Control", "no-store")
 
 	in := &entity.Interaction{Stage: stage}

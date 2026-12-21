@@ -31,7 +31,7 @@ type (
 
 	OIDC struct {
 		Admin    string            `env:"HYDRA_ADMIN_URL" envDefault:"http://127.0.0.1:4445"`
-		Issuer   string            `env:"HYDRA_ISSUER" envDefault:"https://127.0.0.1.nip.io:5173"`
+		Issuer   string            `env:"HYDRA_ISSUER" envDefault:"https://web.127.0.0.1.nip.io:5173"`
 		Remember time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
 		Mappings map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
 		Defaults []string          `env:"OIDC_DEFAULT_GROUPS"`
@@ -61,7 +61,7 @@ type (
 		AccessKey       string        `env:"S3_ACCESS_KEY" envDefault:"admin"`
 		SecretKey       string        `env:"S3_SECRET_KEY" envDefault:"password"`
 		Bucket          string        `env:"S3_BUCKET" envDefault:"bms"`
-		Origins         []string      `env:"S3_CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://127.0.0.1.nip.io:5173"`
+		Origins         []string      `env:"S3_CORS_ALLOWED_ORIGINS" envDefault:"http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://web.127.0.0.1.nip.io:5173"`
 		AvatarTTL       time.Duration `env:"S3_AVATAR_PRESIGN_TTL" envDefault:"5m"`
 		LogoTTL         time.Duration `env:"S3_LOGO_PRESIGN_TTL" envDefault:"10m"`
 		Grace           time.Duration `env:"S3_UPLOAD_CLEANUP_GRACE" envDefault:"1m"`

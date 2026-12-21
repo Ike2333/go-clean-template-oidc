@@ -175,27 +175,12 @@ func sendTokens(ctx *gin.Context, t entity.Tokens) {
 	ctx.JSON(http.StatusOK, response.Token{Token: t.Access, Access: t.Access, Type: "Bearer", ExpiresIn: t.ExpiresIn})
 }
 
-func sameOrigin(ctx *gin.Context) bool {
-	switch ctx.GetHeader("Sec-Fetch-Site") {
-	case "", "same-origin", "none":
-		return true
-	default:
-		errorResponse(ctx, http.StatusForbidden, "cross-origin request")
-
-		return false
-	}
-}
-
 // @Summary Rotate refresh cookie
 // @Tags auth
 // @Success 200 {object} response.Token
 // @Failure 400,401,403 {object} response.Error
 // @Router /auth/refresh [post]
 func (r *V1) refresh(ctx *gin.Context) {
-	if !sameOrigin(ctx) {
-		return
-	}
-
 	raw, err := ctx.Cookie(_refreshCookie)
 	if err != nil || raw == "" {
 		errorResponse(ctx, http.StatusBadRequest, "missing refresh token")
@@ -228,10 +213,6 @@ func (r *V1) refresh(ctx *gin.Context) {
 // @Failure 403 {object} response.Error
 // @Router /auth/logout [post]
 func (r *V1) logout(ctx *gin.Context) {
-	if !sameOrigin(ctx) {
-		return
-	}
-
 	raw, err := ctx.Cookie(_refreshCookie)
 	if err != nil {
 		raw = ""

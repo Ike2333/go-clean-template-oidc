@@ -332,6 +332,8 @@ describe('media upload API', () => {
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe(target.uploadUrl);
     expect(init.method).toBe('PUT');
+    expect(init.credentials).toBe('omit');
+    expect(init.referrerPolicy).toBe('no-referrer');
     expect(new Headers(init.headers).get('Content-Type')).toBe('image/jpeg');
     expect(new Headers(init.headers).get('If-None-Match')).toBe('*');
     expect(new Headers(init.headers).get('Authorization')).toBeNull();

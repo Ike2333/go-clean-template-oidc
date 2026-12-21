@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { Agent } from 'node:https';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
@@ -9,10 +11,10 @@ const backend = 'http://127.0.0.1:8080';
 const oidcRoutes = '^/(?:oauth2/|(?:\\.well-known/(?:openid-configuration|jwks\\.json|oauth-authorization-server)|userinfo|credentials)(?:\\?|$))';
 
 export default defineConfig(({ command }) => {
-  const certFile = (name: string) => new URL(`../certs/${name}`, import.meta.url);
+  const certFile = (name: string) => resolve(fileURLToPath(new URL('..', import.meta.url)), process.env.DEV_TLS_DIR || '.local-tls', name);
   const https = command === 'serve' && existsSync(certFile('dev-server.crt')) && existsSync(certFile('dev-server.key')) ? {
-    cert: readFileSync(new URL('../certs/dev-server.crt', import.meta.url)),
-    key: readFileSync(new URL('../certs/dev-server.key', import.meta.url)),
+    cert: readFileSync(certFile('dev-server.crt')),
+    key: readFileSync(certFile('dev-server.key')),
   } : undefined;
   const proxy = {
     '/v1/': { target: backend, changeOrigin: true },

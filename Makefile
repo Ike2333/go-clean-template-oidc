@@ -10,7 +10,7 @@ BASE_STACK = docker compose -f docker-compose.yml
 CONSOLE_STACK = $(BASE_STACK) -f docker-compose-console.yml --profile console
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
-.PHONY: help compose-up compose-up-all restart-rustfs compose-up-integration-test compose-down \
+.PHONY: help dev-tls compose-up compose-up-all restart-rustfs compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run linter-golangci test mock \
 	bin-deps pre-commit
 
@@ -20,7 +20,12 @@ help: ## Display this help screen
 compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
 	$(BASE_STACK) up -d db redis rustfs && $(BASE_STACK) logs -f db redis rustfs
 
-compose-up-all: ## Run docker compose (with backend, reverse proxy and web console)
+DEV_TLS_DIR ?= ./.local-tls
+
+dev-tls: ## Prepare local HTTPS certificates for the console and upload hosts
+	sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
+
+compose-up-all: dev-tls ## Run docker compose (with backend, reverse proxy and web console)
 	$(CONSOLE_STACK) up --build -d
 
 restart-rustfs: ## Restart RustFS after changing its console settings

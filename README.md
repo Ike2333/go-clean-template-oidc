@@ -164,10 +164,12 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 `/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
 
-Run the full stack. Use a separate browser profile with the development CA. The repository key is public. Never trust this CA system-wide or use it in production.
+The full stack serves Web, API and S3 on separate hosts over one HTTPS port. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
 
-1. In the global organization, open [OIDC clients](https://127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
-2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
+`make compose-up-all` runs `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
+
+1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
+2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in a separate PostgreSQL volume. A platform logout does not end an existing RustFS session.
 
 ## Quick start
@@ -191,20 +193,20 @@ make compose-up-integration-test
 ### Full docker stack with reverse proxy
 
 ```sh
-make compose-up-all 
+make compose-up-all
 ```
 
-- [Administration console](https://127.0.0.1.nip.io:5173) with same-origin `/v1` requests. Sign in as `admin` with the temporary password from the app logs and change it.
+- [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the temporary password from the app logs and change it.
 - REST API:
-  - http://app.lvh.me/healthz | http://127.0.0.1:8080/healthz
-  - http://app.lvh.me/metrics | http://127.0.0.1:8080/metrics
-  - http://app.lvh.me/swagger | http://127.0.0.1:8080/swagger
+  - http://app.lvh.me/healthz | https://api.127.0.0.1.nip.io:5173/healthz
+  - http://app.lvh.me/metrics | https://api.127.0.0.1.nip.io:5173/metrics
+  - http://app.lvh.me/swagger | https://api.127.0.0.1.nip.io:5173/swagger/index.html
 - gRPC:
   - URL: `tcp://grpc.lvh.me:8081` | `tcp://127.0.0.1:8081`
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](https://127.0.0.1.nip.io:9001) and S3 at `https://localhost:9000`
+- [RustFS console](https://127.0.0.1.nip.io:9001) and S3 at `https://s3.127.0.0.1.nip.io:5173`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
@@ -257,20 +259,21 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
-| `DEV_TLS_DIR` | `./certs` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
+| `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
-| `HYDRA_ISSUER` | `https://127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |
+| `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | API origin used when building the Docker web image. |
+| `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |
 | `HYDRA_DB_PASSWORD` | `hydra-dev-only` | Development PostgreSQL password. Use a random URL-safe value. |
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | Replace with a stable random secret before deployment. |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
 | `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
 | `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go. The HTTPS stack uses `https://rustfs:9000`. |
-| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `https://localhost:9000` in the HTTPS stack. |
+| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `https://s3.127.0.0.1.nip.io:5173` in the HTTPS stack. |
 | `S3_REGION` | `us-east-1` | Signing region. |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |
 | `S3_BUCKET` | `bms` | Use a dedicated bucket. Startup creates it if missing and sets its public read policy and CORS rules. |
-| `S3_CORS_ALLOWED_ORIGINS` | HTTP/HTTPS on `localhost` and `127.0.0.1` port 5173 | Also includes `https://127.0.0.1.nip.io:5173`. |
+| `S3_CORS_ALLOWED_ORIGINS` | HTTP/HTTPS on `localhost` and `127.0.0.1` port 5173 | Also includes `https://web.127.0.0.1.nip.io:5173`. |
 | `S3_AVATAR_PRESIGN_TTL` / `S3_LOGO_PRESIGN_TTL` | `5m` / `10m` | Signature lifetime for avatars and logos. |
 | `S3_UPLOAD_CLEANUP_GRACE` | `1m` | Extra time for confirmation after signature expiry. |
 | `S3_MAX_UPLOAD_SIZE` | `1048576` | Maximum bytes per upload. |

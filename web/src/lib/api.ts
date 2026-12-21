@@ -145,7 +145,7 @@ async function request(path: string, options: ApiOptions, attachAuth: boolean) {
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError('无法连接后端服务，请确认后端已经启动并监听 8080 端口。');
+    throw new ApiError('无法连接后端服务，请检查 API 地址和 HTTPS 证书。');
   }
 }
 
@@ -322,6 +322,8 @@ async function uploadImage(blob: Blob, presignPath: string, confirmPath: string)
   try {
     response = await fetch(target.uploadUrl, {
       method: target.method,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
       headers: target.headers,
       body: blob,
     });
