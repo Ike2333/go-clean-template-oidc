@@ -170,30 +170,33 @@ describe('MonitorPage', () => {
     expect(screen.getByText('128 MB')).toBeInTheDocument();
   });
 
-  it('renders a smooth API curve and accepts plot and keyboard selection', async () => {
+  it('keeps the API tooltip on hover without making the plot or axis labels clickable', async () => {
     renderPage();
     const container = await screen.findByRole('group', { name: '每 15 分钟 API 请求总量' });
-    const chart = within(container);
-    await chart.findByRole('button', { name: /7 次请求/ });
+    const point = await within(container).findByRole('button', { name: /7 次请求/ });
     expect(container.querySelector('.recharts-area-curve')).toHaveAttribute('d', expect.stringContaining('C'));
-    expect(api.getApiHotspots).not.toHaveBeenCalled();
-    expect(screen.queryByRole('combobox', { name: '接口' })).not.toBeInTheDocument();
     const wrapper = container.querySelector('.recharts-wrapper')!;
     const surface = wrapper.querySelector('.recharts-surface')!;
-    const plot = container.querySelector('.api-bucket-plot')!;
-    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((attribute) => Number(plot.getAttribute(attribute)));
+    expect(surface).not.toHaveAttribute('tabindex');
+    expect(surface).toHaveStyle('pointer-events: none');
+    expect(point).toHaveStyle('pointer-events: auto');
     vi.spyOn(wrapper, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 300));
     Object.defineProperties(wrapper, { offsetWidth: { value: 600 }, offsetHeight: { value: 300 } });
-    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(x, y, width, height));
-    const pointer = { clientX: Math.round(x + width * 0.8), clientY: Math.round(y + height / 2) };
 
-    fireEvent.mouseMove(plot, pointer);
+    fireEvent.mouseMove(wrapper, { clientX: 500, clientY: 200 });
     await waitFor(() => expect(container.querySelector('.recharts-tooltip-cursor')).toBeInTheDocument());
-    fireEvent.click(surface, { clientX: 1, clientY: 1 });
-    expect(surface).not.toHaveAttribute('tabindex');
+    fireEvent.click(wrapper, { clientX: 500, clientY: 200 });
+    fireEvent.click(surface.querySelector('.recharts-area-area')!);
+    fireEvent.click(surface.querySelector('.recharts-cartesian-axis-tick-value')!);
     expect(api.getApiHotspots).not.toHaveBeenCalled();
+    expect(container.querySelector('[aria-pressed="true"]')).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(plot, pointer);
+  it('selects API time buckets by clicking a data point or using the keyboard', async () => {
+    renderPage();
+    const chart = within(await screen.findByRole('group', { name: '每 15 分钟 API 请求总量' }));
+    expect(screen.queryByRole('combobox', { name: '接口' })).not.toBeInTheDocument();
+    fireEvent.click(await chart.findByRole('button', { name: /7 次请求/ }));
     const table = within(await screen.findByRole('table', { name: '所选时段调用量前 10 的接口' }));
     const errors = within(screen.getByRole('region', { name: '错误请求估算' }));
     expect(errors.getByText('约 1 个接口返回过 HTTP 4xx 或 5xx')).toBeInTheDocument();

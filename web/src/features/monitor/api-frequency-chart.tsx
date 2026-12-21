@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, usePlotArea, useXAxisInverseDataSnapScale, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getApiHotspots } from '../../lib/api';
 import type { ApiFrequencyBucket } from '../../lib/api-types';
 import { describeApiError } from '../../lib/error-messages';
@@ -30,7 +30,9 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
         sx={{
           height: 300,
           minWidth: 0,
-          '& .api-bucket, & .api-bucket-plot': { cursor: 'pointer' },
+          // Keep hover on the chart wrapper and prevent clicks from focusing Recharts' SVG layers.
+          '& .recharts-surface': { pointerEvents: 'none' },
+          '& .api-bucket': { pointerEvents: 'auto', cursor: 'pointer' },
           '& .api-bucket:hover .api-bucket-marker, & .api-bucket:focus-visible .api-bucket-marker': {
             stroke: 'text.primary',
             strokeWidth: 2,
@@ -102,7 +104,6 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
                 );
               }}
             />
-            <BucketClickArea onSelect={setSelected} />
           </AreaChart>
         </ResponsiveContainer>
       </Box>
@@ -162,32 +163,6 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
         </Stack>
       )}
     </Stack>
-  );
-}
-
-function BucketClickArea({ onSelect }: { onSelect: (bucketStart: string) => void }) {
-  const area = usePlotArea();
-  const snapToBucket = useXAxisInverseDataSnapScale();
-  if (!area || !snapToBucket) return null;
-
-  return (
-    <rect
-      className='api-bucket-plot'
-      x={area.x}
-      y={area.y}
-      width={area.width}
-      height={area.height}
-      fill='transparent'
-      aria-hidden='true'
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={(event) => {
-        const { left, width } = event.currentTarget.getBoundingClientRect();
-        if (width === 0) return;
-        const x = area.x + ((event.clientX - left) / width) * area.width;
-        const bucketStart = snapToBucket(x);
-        if (typeof bucketStart === 'string') onSelect(bucketStart);
-      }}
-    />
   );
 }
 
