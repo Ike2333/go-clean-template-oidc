@@ -166,7 +166,7 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
 
-`make compose-up`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
+`make compose-up`, `make compose-up-dev`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
 
 With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rustfs.docker.localhost` for the RustFS console, login callback and logout callback below. Keep the discovery URL on the Web host.
 
@@ -178,14 +178,28 @@ With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rust
 
 ### Local development
 
-RustFS starts independently of Web and Hydra. The host Go process connects to `https://127.0.0.1:9000` and trusts the development CA. Use the full stack below for S3 subdomain uploads and OIDC.
+Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app` and `web` containers to release their ports and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
 
 ```sh
-# PostgreSQL, Redis and RustFS
-make compose-up
-# In another terminal, start the app and create the schema
+# WSL2
+make compose-up-dev
+# Windows, terminal 1
 make run
+# Windows, terminal 2
+cd web
+bun install --frozen-lockfile
+bun run dev
 ```
+
+Trust your locally generated `.local-tls/dev-ca.crt` on Windows and open the [local console](https://web.127.0.0.1.nip.io:5173). Vite connects to three loopback endpoints by default. Override these values in `web/.env.local` and restart Vite to use different upstreams.
+
+```dotenv
+BACKEND_URL=http://127.0.0.1:8080
+RUSTFS_API_URL=https://127.0.0.1:9000
+HYDRA_PUBLIC_URL=https://127.0.0.1:4444
+```
+
+Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). With `docker-compose-dev.yml`, RustFS reaches Hydra through the issuer hostname inside Docker without connecting back to Windows. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
 
 ### Integration tests (can be run in CI)
 
@@ -293,7 +307,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
 | `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
 | `S3_ENDPOINT` | `https://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `https://rustfs:9000`. |
-| `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `https://s3.127.0.0.1.nip.io:5173` in the HTTPS stack. |
+| `S3_PRESIGN_ENDPOINT` | `https://s3.127.0.0.1.nip.io:5173` | Browser origin for signed uploads and public reads. Both `make run` and the full Docker stack default to the S3 subdomain. |
 | `S3_REGION` | `us-east-1` | Signing region. |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |
 | `S3_BUCKET` | `bms` | Use a dedicated bucket. Startup creates it if missing and sets its public read policy and CORS rules. |

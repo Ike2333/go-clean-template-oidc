@@ -8,9 +8,10 @@ export
 
 BASE_STACK = docker compose -f docker-compose.yml
 CONSOLE_STACK = $(BASE_STACK) $(if $(filter true,$(TRAEFIK_ENABLED)),-f docker-compose-traefik.yml)
+DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
-.PHONY: help dev-tls compose-up compose-up-all restart-rustfs compose-up-integration-test compose-down \
+.PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run linter-golangci test mock \
 	bin-deps pre-commit
 
@@ -23,7 +24,15 @@ compose-up: dev-tls ## Start PostgreSQL, Redis and RustFS and follow their logs
 DEV_TLS_DIR ?= ./.local-tls
 
 dev-tls: ## Prepare local HTTPS certificates for the console and upload hosts
+ifeq ($(OS),Windows_NT)
+	wsl.exe -- sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
+else
 	sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
+endif
+
+compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
+	$(CONSOLE_STACK) stop app web
+	$(DEV_STACK) up -d --wait db redis hydra rustfs
 
 compose-up-all: dev-tls ## Start the full stack with the web console as the HTTPS proxy
 	$(CONSOLE_STACK) up --build -d --remove-orphans
@@ -55,8 +64,10 @@ format: ## Run code formatter
 	go fix ./...
 	go tool golangci-lint fmt
 
+run: export S3_PRESIGN_ENDPOINT := $(or $(S3_PRESIGN_ENDPOINT),https://s3.127.0.0.1.nip.io:5173)
+run: export SSL_CERT_DIR := $(DEV_TLS_DIR):/etc/ssl/certs
 run: dev-tls ## Run app locally with auto-migrations
-	SSL_CERT_DIR="$(DEV_TLS_DIR):/etc/ssl/certs" go run -tags migrate ./cmd/app
+	go run -tags migrate ./cmd/app
 
 linter-golangci: ## Run golangci-lint
 	go tool golangci-lint run

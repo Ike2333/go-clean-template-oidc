@@ -31,28 +31,27 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。请在本机开发环境信任首次启动生成的 `.local-tls/dev-ca.crt`。参见[单点登录配置](../README_CN.md#openid-connect-单点登录)。
 
-单独启动开发服务器时需要满足以下条件。
-
-- 后端已在 `http://127.0.0.1:8080` 运行
-- Node.js 24+，推荐使用 [Bun](https://bun.sh/) 1.4+
+在 WSL2 中执行 `make compose-up-dev`，再在 Windows 项目根目录执行 `make run`。使用 Node.js 24+ 和 [Bun](https://bun.sh/) 1.4+，另开一个 Windows 终端运行以下命令。
 
 ```bash
 cd web
-bun install
+bun install --frozen-lockfile
 bun run dev
 ```
 
-默认打开 `http://localhost:5173`。如果根目录存在 `.local-tls/dev-server.crt` 与 `.local-tls/dev-server.key`，开发服务器会使用 HTTPS。
+访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 使用项目根目录 `.local-tls/` 的证书，需在 Windows 信任本次生成的开发 CA。通过 Web 域名访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
 
-单独运行 Vite 时默认使用同源开发代理。续期 Cookie 的路径为 `/v1/auth`。
+要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。
 
-```ts
-'/v1/' -> http://127.0.0.1:8080
+```dotenv
+BACKEND_URL=http://127.0.0.1:8080
+RUSTFS_API_URL=https://127.0.0.1:9000
+HYDRA_PUBLIC_URL=https://127.0.0.1:4444
 ```
 
-后端业务控制器统一挂载在 `/v1` 前缀下，带尾部斜杠的 `/v1/` 代理规则可彻底避免与 `/api-status`、`/monitor`、`/users`、`/roles`、`/permissions` 等前端 SPA 路由冲突。
-
-如需修改后端地址，编辑 [vite.config.ts](./vite.config.ts) 中的 `backend`。
+- `api.127.0.0.1.nip.io:5173` 和 Web 同源的 `/v1/` 转发到 Go。API 域名也支持 `/healthz`、`/metrics` 和 `/swagger/`。
+- `s3.127.0.0.1.nip.io:5173` 转发到 RustFS 的 S3 API。Go 的 `S3_PRESIGN_ENDPOINT` 应指向该外部 HTTPS 地址，签名后必须保持 Host、路径和查询参数不变。
+- Web 域名的 `/oauth2/`、发现文档、JWKS、`/userinfo` 和 `/credentials` 转发到 Hydra Public。`/oidc/*` 由 React 处理。Hydra Admin 仅供 Go 访问。
 
 ## 认证与会话设计
 
@@ -141,7 +140,7 @@ bun run build
 - 将 `dist/` 部署为静态站点，并配置 SPA fallback 到 `index.html`。
 - 推荐让前端与后端处于**同一站点**，由反向代理统一转发 `/v1/` 到后端。
 - 刷新令牌 Cookie 固定使用 `Secure; SameSite=Strict; Path=/v1/auth`，浏览器通过同站 HTTPS 访问认证接口。跨源直连需额外配置 CORS `allowCredentials` 和明确的来源。
-- Docker 构建通过 `VITE_API_BASE_URL` 指定 API 子域。单独运行 Vite 时留空走同源代理。
+- `VITE_API_BASE_URL` 指定浏览器使用的 API 地址。开发时从 Web 子域打开默认使用 API 子域，显式设为空字符串可使用同源 `/v1/`。
 
 ## 设计来源与许可
 

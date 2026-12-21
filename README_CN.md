@@ -166,7 +166,7 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
 
-`make compose-up`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
+`make compose-up`、`make compose-up-dev`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
 
 如果启用了 Traefik，请将下面的 RustFS 控制台、登录回调和退出回调中的 `https://127.0.0.1.nip.io:9001` 都换成 `https://rustfs.docker.localhost`。发现地址继续使用 Web 子域。
 
@@ -178,14 +178,28 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 ### 本地开发
 
-RustFS 可独立于 Web 和 Hydra 启动。宿主机上的 Go 进程通过 `https://127.0.0.1:9000` 连接 RustFS，并信任开发 CA。使用 S3 子域上传和 OIDC 登录时，请启动下方的完整环境。
+在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app` 和 `web` 容器，释放本地端口，并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
 
 ```sh
-# PostgreSQL, Redis and RustFS
-make compose-up
-# In another terminal, start the app and create the schema
+# WSL2
+make compose-up-dev
+# Windows, terminal 1
 make run
+# Windows, terminal 2
+cd web
+bun install --frozen-lockfile
+bun run dev
 ```
+
+在 Windows 中信任本机生成的 `.local-tls/dev-ca.crt` 后，访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 默认通过回环地址连接三个上游。若地址不同，在 `web/.env.local` 中覆盖以下值并重启 Vite。
+
+```dotenv
+BACKEND_URL=http://127.0.0.1:8080
+RUSTFS_API_URL=https://127.0.0.1:9000
+HYDRA_PUBLIC_URL=https://127.0.0.1:4444
+```
+
+Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。Go 仍需直接访问数据库、Redis、RustFS 和 Hydra Admin（`http://127.0.0.1:4445`）。`docker-compose-dev.yml` 让 RustFS 在容器网络内通过签发者域名连接 Hydra，无需回连 Windows。切回完整 Docker 环境前，先停止 Windows 上的 Go 和 Vite，再运行 `make compose-up-all`。
 
 ### 集成测试（可在 CI 中运行）
 
@@ -289,7 +303,7 @@ http:
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 将启用的全局角色映射到分组，例如 `role_admin=consoleAdmin;viewer=readonly`。 |
 | `OIDC_DEFAULT_GROUPS` | 空 | 其他用户的默认分组。设为 `readonly` 时也会覆盖自行注册的账号。 |
 | `S3_ENDPOINT` | `https://127.0.0.1:9000` | 宿主机上的 Go 服务访问的 S3 地址。应用容器使用 `https://rustfs:9000`。 |
-| `S3_PRESIGN_ENDPOINT` | 空 | 浏览器访问的签名和公开读取地址，默认使用服务端地址。完整 HTTPS 环境默认使用 `https://s3.127.0.0.1.nip.io:5173`。 |
+| `S3_PRESIGN_ENDPOINT` | `https://s3.127.0.0.1.nip.io:5173` | 浏览器使用的签名及公开读取地址。`make run` 和完整 Docker 环境默认走 S3 子域。 |
 | `S3_REGION` | `us-east-1` | 签名区域。 |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | 本地 RustFS 凭据，部署前请更换。 |
 | `S3_BUCKET` | `bms` | 使用专用存储桶。启动时会创建缺失的桶，并设置公开读取策略和 CORS 规则。 |

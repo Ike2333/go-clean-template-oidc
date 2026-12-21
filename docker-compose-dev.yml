@@ -1,0 +1,18 @@
+# Host-side Vite and Go use loopback. Only Go needs the Hydra Admin API.
+services:
+  hydra:
+    ports:
+      - "127.0.0.1:4444:5173"
+      - "127.0.0.1:4445:4445"
+    # RustFS uses the public issuer for discovery, token exchange and JWKS.
+    # Resolve it inside Docker without requiring a route back to Windows.
+    environment:
+      SERVE_PUBLIC_PORT: "5173"
+    networks:
+      app_network:
+        aliases: [web.127.0.0.1.nip.io]
+
+  rustfs:
+    # Restore the S3 listener for Vite and Go even when Traefik owns the UI.
+    ports:
+      - "127.0.0.1:9000:9000"

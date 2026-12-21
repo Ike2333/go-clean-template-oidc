@@ -47,7 +47,10 @@ import {
 } from './session-sync';
 
 export const API_PREFIX = '/v1';
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '').replace(/\/(?:v1|api)$/, '');
+const devOrigin = import.meta.env.DEV && window.location.hostname === 'web.127.0.0.1.nip.io'
+  ? window.location.origin.replace('://web.', '://api.')
+  : '';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? devOrigin).replace(/\/+$/, '').replace(/\/(?:v1|api)$/, '');
 let refreshPromise: Promise<boolean> | null = null;
 
 export class ApiError extends Error {
