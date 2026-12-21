@@ -28,7 +28,12 @@ services:
       traefik.http.routers.gct-rustfs.rule: Host(`rustfs.docker.localhost`)
       traefik.http.routers.gct-rustfs.entrypoints: websecure
       traefik.http.routers.gct-rustfs.tls: "true"
-      traefik.http.routers.gct-rustfs.middlewares: gct-rustfs-local,gct-rustfs-console
+      traefik.http.routers.gct-rustfs.middlewares: gct-rustfs-local
+      # Key Login signs POST / and S3 clients may sign GET /. Preserve those paths.
+      traefik.http.routers.gct-rustfs-home.rule: Host(`rustfs.docker.localhost`) && Method(`GET`) && Path(`/`) && !HeaderRegexp(`Authorization`, `.+`)
+      traefik.http.routers.gct-rustfs-home.entrypoints: websecure
+      traefik.http.routers.gct-rustfs-home.tls: "true"
+      traefik.http.routers.gct-rustfs-home.middlewares: gct-rustfs-local,gct-rustfs-console
       traefik.http.middlewares.gct-rustfs-console.redirectregex.regex: '^https://rustfs[.]docker[.]localhost(:443)?/$$'
       traefik.http.middlewares.gct-rustfs-console.redirectregex.replacement: https://rustfs.docker.localhost/rustfs/console/
       traefik.http.middlewares.gct-rustfs-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
