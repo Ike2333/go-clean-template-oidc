@@ -4418,11 +4418,39 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_evrone_go-clean-template_internal_entity.FailureHotspot": {
+            "type": "object",
+            "properties": {
+                "endpoint": {
+                    "type": "string"
+                },
+                "estimatedRequests": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_evrone_go-clean-template_internal_entity.FailureSummary": {
+            "type": "object",
+            "properties": {
+                "estimatedRoutes": {
+                    "type": "integer"
+                },
+                "hotspots": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.FailureHotspot"
+                    }
+                }
+            }
+        },
         "github_com_evrone_go-clean-template_internal_entity.Frequency": {
             "type": "object",
             "properties": {
                 "bucketStart": {
                     "type": "string"
+                },
+                "failures": {
+                    "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.FailureSummary"
                 },
                 "requests": {
                     "type": "integer"

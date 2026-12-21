@@ -445,10 +445,28 @@ definitions:
       path:
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_entity.FailureHotspot:
+    properties:
+      endpoint:
+        type: string
+      estimatedRequests:
+        type: integer
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.FailureSummary:
+    properties:
+      estimatedRoutes:
+        type: integer
+      hotspots:
+        items:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.FailureHotspot'
+        type: array
+    type: object
   github_com_evrone_go-clean-template_internal_entity.Frequency:
     properties:
       bucketStart:
         type: string
+      failures:
+        $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.FailureSummary'
       requests:
         type: integer
     type: object

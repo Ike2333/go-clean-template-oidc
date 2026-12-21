@@ -144,6 +144,8 @@ Redis 有序集合记录签名到期时间加宽限期。清理任务启动时�
 
 请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis Lua 脚本更新计数，并批量读取榜单中各接口的延迟分布。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
 
+当时段内有 HTTP 4xx 或 5xx 响应时，`GET /v1/monitor/api-frequency` 还会返回可选的 `failures` 摘要。Redis HyperLogLog 估算返回过错误的路由模板数量，Top-K 选出最多三个高频出错接口，Count-Min Sketch 估算各接口的错误次数。监控页面单独标注这些估算值。它们随时段数据一起过期，不影响精确的请求排名、访问次数或归档总量。任一统计结构缺失时省略摘要。
+
 ### OpenID Connect 单点登录
 
 Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只有平台处理登录密码。下列应用接口仅通过 REST 提供。

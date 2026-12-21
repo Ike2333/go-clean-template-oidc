@@ -14,11 +14,23 @@ type Sample struct {
 	Elapsed  time.Duration
 	At       time.Time
 	Visit    bool
+	Failed   bool
 }
 
 type Frequency struct {
-	Start    time.Time `json:"bucketStart"`
-	Requests int64     `json:"requests"`
+	Start    time.Time       `json:"bucketStart"`
+	Requests int64           `json:"requests"`
+	Failures *FailureSummary `json:"failures,omitempty"`
+}
+
+type FailureSummary struct {
+	EstimatedRoutes int64            `json:"estimatedRoutes"`
+	Hotspots        []FailureHotspot `json:"hotspots"`
+}
+
+type FailureHotspot struct {
+	Endpoint          string `json:"endpoint"`
+	EstimatedRequests int64  `json:"estimatedRequests"`
 }
 
 type Hotspot struct {

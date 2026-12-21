@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
@@ -25,11 +26,12 @@ const (
 
 type monitor struct {
 	repo.VisitorRepo
-	db redis.Cmdable
+	db     redis.Cmdable
+	record *redis.Script
 }
 
 func (s *Store) Monitor(next repo.VisitorRepo) repo.MonitorRepo {
-	return &monitor{VisitorRepo: next, db: s.db}
+	return &monitor{VisitorRepo: next, db: s.db, record: redis.NewScript(_record)}
 }
 
 func bucket(t time.Time) string {
@@ -41,7 +43,12 @@ func closing(t time.Time) string {
 }
 func hour(t time.Time) string { return _monitor + "visits:hour:" + strconv.FormatInt(t.Unix(), 10) }
 
-// Keep the ranking and count even when Redis has no t-digest support.
+func appendFailureKeys(keys []string, prefix string) []string {
+	return append(keys, prefix+"errors:top", prefix+"errors:counts", prefix+"errors:routes")
+}
+
+// Exact request and visit counters are independent of the optional sketches.
+// Only failed calls allocate the three extra keys, with the same bucket expiry.
 const _record = `
 redis.call('INCR',KEYS[1])
 redis.call('ZINCRBY',KEYS[2],1,ARGV[1])
@@ -57,6 +64,23 @@ if ARGV[5]=='1' then
  redis.call('EXPIREAT',KEYS[7],ARGV[6])
  redis.call('EXPIREAT',KEYS[8],ARGV[6])
 end
+if KEYS[9] then
+ local top, counts, routes = KEYS[9], KEYS[10], KEYS[11]
+ local present = redis.call('EXISTS',top,counts,routes)
+ if present==0 then
+  redis.pcall('TOPK.RESERVE',top,3,256,5,0.9)
+  redis.pcall('CMS.INITBYPROB',counts,0.001,0.01)
+ end
+ -- Never mix a newly allocated sketch with partial data from an older one.
+ if present==0 or present==3 then
+  redis.pcall('TOPK.ADD',top,ARGV[1])
+  redis.pcall('CMS.INCRBY',counts,ARGV[1],1)
+  redis.pcall('PFADD',routes,ARGV[1])
+  redis.call('EXPIREAT',top,ARGV[2])
+  redis.call('EXPIREAT',counts,ARGV[2])
+  redis.call('EXPIREAT',routes,ARGV[2])
+ end
+end
 if redis.call('EXISTS',KEYS[5])==0 then
  local created=redis.pcall('TDIGEST.CREATE',KEYS[5])
  if created.err then return 0 end
@@ -70,12 +94,17 @@ func (m *monitor) Record(ctx context.Context, event entity.Sample) error {
 	start := now.Truncate(entity.FrequencyInterval)
 	prefix := bucket(start)
 	h := now.Truncate(time.Hour)
+
 	keys := []string{prefix + "volume", prefix + "ranking", _total, daily(now), prefix + "latency:" + event.Endpoint, _visits, hour(h), closing(h)}
+	if event.Failed {
+		keys = appendFailureKeys(keys, prefix)
+	}
+
 	expiry := start.Add(entity.FrequencyInterval * entity.FrequencyCount)
 	dayEnd := now.Truncate(entity.DayHours * time.Hour).Add(_dailyTTL)
 	ms := float64(event.Elapsed) / float64(time.Millisecond)
 
-	return m.db.Eval(ctx, _record, keys, event.Endpoint, expiry.Unix(), dayEnd.Unix(), ms, event.Visit, h.Add(entity.RetainedHours*time.Hour).Unix()).Err()
+	return m.record.Run(ctx, m.db, keys, event.Endpoint, expiry.Unix(), dayEnd.Unix(), ms, event.Visit, h.Add(entity.RetainedHours*time.Hour).Unix()).Err()
 }
 
 func number(value any) int64 {
@@ -145,23 +174,59 @@ func redisInfo(info string, now time.Time) *entity.RedisRuntime {
 	return &entity.RedisRuntime{Version: values["redis_version"], Uptime: uptime, Started: now.Add(-time.Duration(uptime) * time.Second), Used: number(values["used_memory"]), Peak: number(values["used_memory_peak"]), Max: number(values["maxmemory"]), Clients: number(values["connected_clients"]), Ops: number(values["instantaneous_ops_per_sec"])}
 }
 
+// Return exact volumes even if a sketch is missing or unsupported. Top-K
+// selects candidates and Count-Min Sketch estimates their failure counts.
+const _readFrequency = `
+local function failures(topKey,countsKey,routesKey)
+ if redis.call('EXISTS',topKey,countsKey,routesKey)~=3 then return false end
+ local top = redis.pcall('TOPK.LIST',topKey)
+ if top.err or #top==0 then return false end
+ local counts = redis.pcall('CMS.QUERY',countsKey,unpack(top))
+ local routes = redis.pcall('PFCOUNT',routesKey)
+ if counts.err or type(routes)~='number' then return false end
+ local rows = {}
+ for i,endpoint in ipairs(top) do
+  rows[i] = {endpoint=endpoint,estimatedRequests=counts[i]}
+ end
+ return cjson.encode({estimatedRoutes=routes,hotspots=rows})
+end
+local result = {}
+for i=1,#KEYS,4 do
+ result[#result+1] = {redis.call('GET',KEYS[i]) or '0',failures(KEYS[i+1],KEYS[i+2],KEYS[i+3])}
+end
+return result`
+
 func (m *monitor) Frequency(ctx context.Context, now time.Time) ([]entity.Frequency, error) {
 	first := now.Truncate(entity.FrequencyInterval).Add(-(entity.FrequencyCount - 1) * entity.FrequencyInterval)
 	result := make([]entity.Frequency, entity.FrequencyCount)
 
-	keys := make([]string, len(result))
+	const keysPerBucket = 4
+
+	keys := make([]string, 0, len(result)*keysPerBucket)
 	for i := range result {
 		result[i].Start = first.Add(time.Duration(i) * entity.FrequencyInterval)
-		keys[i] = bucket(result[i].Start) + "volume"
+		prefix := bucket(result[i].Start)
+		keys = appendFailureKeys(append(keys, prefix+"volume"), prefix)
 	}
 
-	counts, err := m.db.MGet(ctx, keys...).Result()
+	buckets, err := m.db.Eval(ctx, _readFrequency, keys).Slice()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("monitor - Frequency: %w", err)
 	}
 
-	for i, count := range counts {
-		result[i].Requests = number(count)
+	for i, raw := range buckets {
+		row, ok := raw.([]any)
+		if !ok || len(row) != _pair {
+			return nil, entity.ErrInvalidInput
+		}
+
+		result[i].Requests = number(row[0])
+		if data, ok := row[1].(string); ok {
+			var summary entity.FailureSummary
+			if err := json.Unmarshal([]byte(data), &summary); err == nil {
+				result[i].Failures = &summary
+			}
+		}
 	}
 
 	return result, nil

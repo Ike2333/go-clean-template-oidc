@@ -115,7 +115,11 @@ describe('MonitorPage', () => {
     vi.mocked(api.getMonitorHistory).mockResolvedValue(history);
     vi.mocked(api.getApiFrequency).mockResolvedValue([
       { bucketStart: '2026-01-01T09:45:00Z', requests: 0 },
-      { bucketStart: '2026-01-01T10:00:00Z', requests: 7 },
+      {
+        bucketStart: '2026-01-01T10:00:00Z',
+        requests: 7,
+        failures: { estimatedRoutes: 1, hotspots: [{ endpoint: 'GET /v1/me', estimatedRequests: 2 }] },
+      },
     ]);
     vi.mocked(api.getApiHotspots).mockImplementation(async (start) => start === '2026-01-01T10:00:00Z'
       ? [{ method: 'GET', path: '/v1/me', requests: 7, p50Ms: 1.25, p95Ms: 3.5, p99Ms: 4 }]
@@ -189,11 +193,16 @@ describe('MonitorPage', () => {
 
     fireEvent.click(plot, pointer);
     const table = within(await screen.findByRole('table', { name: '所选时段调用量前 10 的接口' }));
+    const errors = within(screen.getByRole('region', { name: '错误请求估算' }));
+    expect(errors.getByText('约 1 个接口返回过 HTTP 4xx 或 5xx')).toBeInTheDocument();
+    expect(errors.getByText('GET /v1/me')).toBeInTheDocument();
+    expect(errors.getByText('约 2 次错误')).toBeInTheDocument();
     expect(table.getByRole('rowheader', { name: 'GET /v1/me' })).toBeInTheDocument();
     expect(table.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['7', '1.25', '3.5', '4']);
     expect(api.getApiHotspots).toHaveBeenLastCalledWith('2026-01-01T10:00:00Z');
     fireEvent.keyDown(chart.getByRole('button', { name: /0 次请求/ }), { key: 'Enter' });
     expect(await screen.findByText('该时段没有 API 调用。')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '错误请求估算' })).not.toBeInTheDocument();
     expect(api.getApiHotspots).toHaveBeenLastCalledWith('2026-01-01T09:45:00Z');
   });
 

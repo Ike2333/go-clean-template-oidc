@@ -144,6 +144,8 @@ Each successful REST login or refresh counts as one visit. Redis holds 48 hours 
 
 Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis Lua scripts update the counts and read all ranked latency distributions in batches. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
 
+For intervals with HTTP 4xx or 5xx responses, `GET /v1/monitor/api-frequency` also returns an optional `failures` summary. Redis HyperLogLog estimates how many distinct route templates returned errors, Top-K selects up to three frequent ones and Count-Min Sketch estimates their error counts. The dashboard labels these estimates separately. They expire with the interval and never change exact request rankings, visits or archived totals. If a sketch is missing the summary is omitted.
+
 ### OpenID Connect
 
 Hydra handles the authorization code flow with `client_secret_post`. Only the platform handles passwords. All application endpoints below are REST-only.

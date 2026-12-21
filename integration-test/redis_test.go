@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -149,6 +150,62 @@ func TestRedisMonitor(t *testing.T) {
 	require.NotNil(t, first.P99)
 	require.LessOrEqual(t, *first.P50, *first.P95)
 	require.LessOrEqual(t, *first.P95, *first.P99)
+}
+
+func TestRedisFailureEstimates(t *testing.T) {
+	ctx := t.Context()
+	c := redisTestClient(t)
+	m := cache.New(c, time.Minute, logger.New("error")).Monitor(nil)
+	start := time.Now().UTC().Truncate(entity.FrequencyInterval).Add(-time.Hour)
+	prefix := fmt.Sprintf("bms:monitor:api:15m:%d:", start.Unix())
+	keys := []string{prefix + "errors:top", prefix + "errors:counts", prefix + "errors:routes"}
+	require.NoError(t, c.Del(ctx, keys...).Err())
+	require.NoError(t, c.Del(ctx, prefix+"volume", prefix+"ranking").Err())
+
+	record := func(endpoint string, failed bool) {
+		t.Helper()
+		require.NoError(t, m.Record(ctx, entity.Sample{At: start, Endpoint: endpoint, Failed: failed, Elapsed: time.Millisecond}))
+	}
+	read := func() entity.Frequency {
+		t.Helper()
+
+		buckets, err := m.Frequency(ctx, start)
+		require.NoError(t, err)
+		require.Len(t, buckets, entity.FrequencyCount)
+		require.Nil(t, buckets[len(buckets)-2].Failures)
+
+		return buckets[len(buckets)-1]
+	}
+
+	record("POST /v1/auth/login", false)
+	require.Nil(t, read().Failures)
+	require.Zero(t, c.Exists(ctx, keys...).Val())
+	record("POST /v1/auth/login", true)
+	record("GET /v1/tasks/{id}", true)
+	record("POST /v1/auth/login", true)
+
+	bucket := read()
+	require.Equal(t, int64(4), bucket.Requests)
+	require.NotNil(t, bucket.Failures)
+	require.Equal(t, int64(2), bucket.Failures.EstimatedRoutes)
+	require.Equal(t, []entity.FailureHotspot{
+		{Endpoint: "POST /v1/auth/login", EstimatedRequests: 2},
+		{Endpoint: "GET /v1/tasks/{id}", EstimatedRequests: 1},
+	}, bucket.Failures.Hotspots)
+
+	for _, key := range keys {
+		require.Equal(t, c.ExpireTime(ctx, prefix+"volume").Val(), c.ExpireTime(ctx, key).Val())
+	}
+
+	require.NoError(t, c.Del(ctx, keys[1]).Err())
+	record("GET /v1/tasks/{id}", true)
+	require.Nil(t, read().Failures)
+	require.Equal(t, int64(5), read().Requests)
+
+	ranking, err := m.Hotspots(ctx, start)
+	require.NoError(t, err)
+	require.Len(t, ranking, 2)
+	require.Equal(t, int64(3), ranking[0].Requests)
 }
 
 func TestMediaQueueLease(t *testing.T) {

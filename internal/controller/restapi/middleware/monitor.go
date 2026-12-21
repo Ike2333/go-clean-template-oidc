@@ -26,8 +26,14 @@ func Monitor(mon usecase.Monitor, l logger.Interface) gin.HandlerFunc {
 			return
 		}
 
-		visit := ctx.Writer.Status() == http.StatusOK && (path == "/v1/auth/login" || path == "/v1/auth/refresh")
-		event := entity.Sample{Endpoint: ctx.Request.Method + " " + strings.ReplaceAll(path, ":id", "{id}"), Elapsed: time.Since(start), At: time.Now().UTC(), Visit: visit}
+		status := ctx.Writer.Status()
+		event := entity.Sample{
+			Endpoint: ctx.Request.Method + " " + strings.ReplaceAll(path, ":id", "{id}"),
+			Elapsed:  time.Since(start),
+			At:       time.Now().UTC(),
+			Visit:    status == http.StatusOK && (path == "/v1/auth/login" || path == "/v1/auth/refresh"),
+			Failed:   status >= http.StatusBadRequest,
+		}
 
 		recordCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx.Request.Context()), _recordTimeout)
 		defer cancel()

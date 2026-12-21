@@ -351,6 +351,10 @@ export interface MonitorHistoryPoint {
 export interface ApiFrequencyBucket {
   bucketStart: string;
   requests: number;
+  failures?: {
+    estimatedRoutes: number;
+    hotspots: { endpoint: string; estimatedRequests: number }[];
+  };
 }
 
 export interface ApiHotEndpoint {

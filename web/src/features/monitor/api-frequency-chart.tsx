@@ -86,6 +86,25 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
       {active && (
         <Stack spacing={1} aria-live='polite'>
           <Typography variant='h3'>热点接口 · {formatChartDateHour(active.bucketStart)}</Typography>
+          {active.failures && (
+            <Box component='section' aria-label='错误请求估算' sx={{ borderLeft: 3, borderColor: 'warning.main', pl: 1.5 }}>
+              <Typography variant='body2' sx={{ fontWeight: 600 }}>
+                约 {formatCount(active.failures.estimatedRoutes)} 个接口返回过 HTTP 4xx 或 5xx
+              </Typography>
+              <Stack component='ul' spacing={0.5} sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}>
+                {active.failures.hotspots.map(({ endpoint, estimatedRequests }) => (
+                  <Box key={endpoint} component='li' sx={{ display: 'flex', gap: 2, justifyContent: 'space-between' }}>
+                    <Typography component='code' variant='body2' sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
+                      {endpoint}
+                    </Typography>
+                    <Typography variant='body2' color='text.secondary' sx={{ whiteSpace: 'nowrap' }}>
+                      约 {formatCount(estimatedRequests)} 次错误
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
+          )}
           {hotspots.isPending && <Typography color='text.secondary'>正在加载热点接口…</Typography>}
           {hotspots.isError && <Alert severity='error'>{describeApiError(hotspots.error, '热点接口加载失败。')}</Alert>}
           {hotspots.data?.length === 0 && <Typography color='text.secondary'>该时段没有 API 调用。</Typography>}
