@@ -246,13 +246,15 @@ Configuration and logger initialization. Then the main function "continues" in
 
 Use cases call Redis decorators in `internal/cache`. They load missing data from PostgreSQL and replace the cache generation after writes. Task and translation pages are scoped by user. Permissions, memberships and user lists share an access generation. Authorization changes check the database under a transaction lock and require a Redis invalidation marker before committing. Passwords and session validity always use PostgreSQL.
 
-On startup the service streams usernames from PostgreSQL into a Redis Bloom filter if it is not ready. Signup and administrator-created users populate it. Only definite misses skip SQL. Possible matches, missing bitmaps and Redis failures fall back to an indexed database lookup. Deletion leaves the shared bits intact. The database unique index resolves concurrent registrations.
+On startup the service streams usernames from PostgreSQL into native Redis Bloom filters (`BF.RESERVE`, `BF.ADD`, `BF.EXISTS`) when the index is incomplete. The first upgrade builds new `bms:username-bloom:v2:` keys and leaves old bitmaps untouched. Upgrade all writers together so they populate the same index.
+
+Signup and administrator-created users populate the current generation. Only definite misses in a ready index skip SQL. Possible matches, missing or empty filters and Redis failures fall back to an indexed database lookup. Deletion leaves the filter intact. The database unique index resolves concurrent registrations.
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Capacity per bitmap. Allow about 172 MiB per full-size generation with the defaults. |
+| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
-| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | At this limit, new names keep using the last generation. |
+| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
 | `DEV_TLS_DIR` | `./certs` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
 | `HYDRA_ISSUER` | `https://127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |

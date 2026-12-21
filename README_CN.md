@@ -242,13 +242,15 @@ make compose-up-all
 
 用例调用 `internal/cache` 中的 Redis 装饰器。缓存未命中时从 PostgreSQL 加载，写入后切换缓存版本。任务和翻译按用户分页缓存。权限、成员关系和用户列表共用一个版本。授权变更在事务锁内查库校验，并在提交前写入 Redis 失效标记。密码和会话有效性始终直接查询 PostgreSQL。
 
-启动时若 Redis 布隆过滤器未就绪，服务会从 PostgreSQL 流式读取用户名进行预热。注册和管理员创建用户都会更新过滤器。只有明确未命中时才跳过 SQL。可能命中、位图缺失或 Redis 异常时，服务会通过数据库索引确认。删除用户时保留共享位，并发注册由数据库唯一索引保证一致性。
+启动时若索引不完整，服务会从 PostgreSQL 流式读取用户名，预热 Redis 原生布隆过滤器（`BF.RESERVE`、`BF.ADD`、`BF.EXISTS`）。首次升级时会创建 `bms:username-bloom:v2:` 键，保留旧位图。请同步升级所有写入实例，确保它们使用同一份索引。
+
+注册和管理员创建用户都会更新当前代过滤器。只有索引就绪且明确未命中时才跳过 SQL。可能命中、过滤器缺失或为空、Redis 异常时，服务会通过数据库索引确认。删除用户时保留过滤器，并发注册由数据库唯一索引保证一致性。
 
 | 配置项 | 默认值 | 用途 |
 |---|---|---|
-| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代位图的容量。按默认配置，每代完整位图约需 172 MiB。 |
+| `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
-| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 达到上限后继续写入最后一代。 |
+| `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
 | `DEV_TLS_DIR` | `./certs` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
 | `HYDRA_ISSUER` | `https://127.0.0.1.nip.io:5173` | 对外 HTTPS 源地址，结尾不带斜杠。 |

@@ -3,67 +3,38 @@ package cache
 import (
 	"context"
 	"fmt"
-	"math"
-	"math/bits"
 	"os"
 	"strings"
 	"sync/atomic"
 
 	"github.com/evrone/go-clean-template/internal/repo"
-	"github.com/spaolacci/murmur3"
+	"github.com/google/uuid"
 )
 
-// All mutable filter data lives in Redis. A failed writer stops trusting
-// negatives until the next successful rebuild.
 type usernameBloom struct {
-	prefix              string
-	capacity, size      int64
-	hashes, generations int
-	unsafe              atomic.Bool
+	prefix      string
+	capacity    int64
+	probability float64
+	generations int
+	unsafe      atomic.Bool
 }
 
 func (s *Store) ConfigureBloom(capacity int64, probability float64, generations int) error {
-	const maxBits = 1 << 32 // Redis string limit is 512 MiB.
-
 	if capacity <= 0 || !(probability > 0 && probability < 1) || generations < 1 {
 		return fmt.Errorf("invalid username Bloom parameters: %w", os.ErrInvalid)
 	}
 
-	size := math.Ceil(-float64(capacity) * math.Log(probability) / (math.Ln2 * math.Ln2))
-	if size > maxBits {
-		return fmt.Errorf("username Bloom bitmap exceeds Redis limit: %w", os.ErrInvalid)
+	// Native Redis filters cannot read the old bitmap representation.
+	s.bloom = &usernameBloom{
+		prefix:   fmt.Sprintf("bms:username-bloom:v2:%d:%g:%d", capacity, probability, generations),
+		capacity: capacity, probability: probability, generations: generations,
 	}
-
-	hashes := max(1, int(math.Round(size/float64(capacity)*math.Ln2)))
-	s.bloom = &usernameBloom{prefix: fmt.Sprintf("bms:username-bloom:%.0f:%d", size, hashes), capacity: capacity, size: int64(size), hashes: hashes, generations: generations}
 
 	return nil
 }
 
-// Guava writes each Murmur3 word little-endian. BMS reads these bytes
-// through a big-endian ByteBuffer and applies Java long overflow and floorMod.
-func (b *usernameBloom) offsets(name string) []any {
-	const fallback = 0x9E3779B97F4A7C15
-
-	first, second := murmur3.Sum128([]byte(strings.TrimSpace(name)))
-
-	first, second = bits.ReverseBytes64(first), bits.ReverseBytes64(second)
-	if second == 0 {
-		second = fallback
-	}
-
-	offsets := make([]any, b.hashes)
-	for i := range offsets {
-		value := int64(first) % b.size //nolint:gosec // Reinterpret the signed Java long bit pattern.
-		offsets[i] = (value + b.size) % b.size
-		first += second
-	}
-
-	return offsets
-}
-
-// Reading the active generation, checking readiness and testing every bitmap
-// in one script also handles concurrent rollovers by other service instances.
+// A missing or empty generation must never be interpreted as a definite miss.
+// With no name this script only checks whether startup can skip the SQL scan.
 const _checkName = `
 local p = KEYS[1]
 if redis.call('GET',p..':ready') ~= '1' then return 1 end
@@ -71,31 +42,46 @@ local last = tonumber(redis.call('GET',p..':active'))
 if not last or last < 0 or last >= tonumber(ARGV[1]) then return 1 end
 for gen=0,last do
  local key = p..':gen:'..gen
- if redis.call('EXISTS',key)==0 or tonumber(redis.call('GET',p..':count:'..gen) or '0')<=0 then return 1 end
- local match = true
- for i=2,#ARGV do
-  if redis.call('GETBIT',key,ARGV[i])==0 then match=false break end
- end
- if match and #ARGV>1 then return 1 end
+ if redis.call('BF.CARD',key)==0 then return 1 end
+ if ARGV[2] and redis.call('BF.EXISTS',key,ARGV[2])==1 then return 1 end
 end
 return 0`
 
-const _addName = `
-local p = KEYS[1]
+// Redis owns the filter, including hashing, sizing and membership tests.
+// Switch generations atomically with the insert. The final key can expand
+// internally so reaching the configured generation limit never drops names.
+const _writeName = `
+local p, capacity, limit = KEYS[1], tonumber(ARGV[1]), tonumber(ARGV[2])
+local function reserve(gen)
+ local key = p..':gen:'..gen
+ redis.call('UNLINK',key)
+ if gen+1 == limit then
+  redis.call('BF.RESERVE',key,ARGV[3],capacity,'EXPANSION',1)
+ else
+  redis.call('BF.RESERVE',key,ARGV[3],capacity,'NONSCALING')
+ end
+ redis.call('SET',p..':active',gen)
+ return key
+end
+if ARGV[5] then
+ redis.call('SET',p..':ready',ARGV[5])
+ reserve(0)
+ return 0
+end
 local gen = tonumber(redis.call('GET',p..':active'))
-local count = tonumber(redis.call('GET',p..':count:'..(gen or 0)))
-if not gen or not count or redis.call('EXISTS',p..':gen:'..gen)==0 then
- redis.call('DEL',p..':ready')
+if not gen or gen < 0 or gen >= limit then return redis.error_reply('invalid active generation') end
+local key = p..':gen:'..gen
+if redis.call('EXISTS',key)==0 then return redis.error_reply('missing active filter') end
+if gen+1 < limit and redis.call('BF.CARD',key)>=capacity then
+ key = reserve(gen+1)
 end
-gen = gen or 0
-if (count or 0)>=tonumber(ARGV[1]) and gen+1<tonumber(ARGV[2]) then gen=gen+1 end
-redis.call('SET',p..':active',gen)
-local changed=false
-for i=3,#ARGV do
- if redis.call('SETBIT',p..':gen:'..gen,ARGV[i],1)==0 then changed=true end
-end
-if changed then redis.call('INCR',p..':count:'..gen) end
-return gen`
+return redis.call('BF.ADD',key,ARGV[4])`
+
+// A concurrent rebuild or a failed writer invalidates the old scan's token.
+const _finishWarm = `
+if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
+redis.call('SET',KEYS[1],'1')
+return 1`
 
 func (s *Store) WarmUsernames(ctx context.Context, source repo.UserRepo) error {
 	b := s.bloom
@@ -109,29 +95,36 @@ func (s *Store) WarmUsernames(ctx context.Context, source repo.UserRepo) error {
 		return nil
 	}
 
-	ready := b.prefix + ":ready"
-	if err := s.db.Del(ctx, ready).Err(); err != nil {
-		return err
+	token := uuid.NewString()
+	if err := s.db.Eval(ctx, _writeName, []string{b.prefix}, b.capacity, b.generations, b.probability, "", token).Err(); err != nil {
+		return fmt.Errorf("cache - initialize username filter: %w", err)
 	}
 
 	if err := source.WalkUsernames(ctx, func(name string) error { return s.addName(ctx, name) }); err != nil {
 		return fmt.Errorf("cache - warm usernames: %w", err)
 	}
 
-	if err := s.db.Set(ctx, ready, "1", 0).Err(); err != nil {
-		return err
+	published, err := s.db.Eval(ctx, _finishWarm, []string{b.prefix + ":ready"}, token).Int()
+	if err != nil {
+		return fmt.Errorf("cache - publish username filter: %w", err)
 	}
 
-	b.unsafe.Store(false)
+	if published == 1 {
+		b.unsafe.Store(false)
+	}
 
 	return nil
 }
 
 func (s *Store) addName(ctx context.Context, name string) error {
 	b := s.bloom
-	args := append([]any{b.capacity, b.generations}, b.offsets(name)...)
 
-	return s.db.Eval(ctx, _addName, []string{b.prefix}, args...).Err()
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil
+	}
+
+	return s.db.Eval(ctx, _writeName, []string{b.prefix}, b.capacity, b.generations, b.probability, name).Err()
 }
 
 func (s *Store) remember(ctx context.Context, name string) {
@@ -155,9 +148,7 @@ func (s *Store) usernameExists(ctx context.Context, name string, lookup func(con
 	}
 
 	if !b.unsafe.Load() {
-		args := append([]any{b.generations}, b.offsets(name)...)
-
-		maybe, err := s.db.Eval(ctx, _checkName, []string{b.prefix}, args...).Int()
+		maybe, err := s.db.Eval(ctx, _checkName, []string{b.prefix}, b.generations, name).Int()
 		if err == nil && maybe == 0 {
 			return false, nil
 		}

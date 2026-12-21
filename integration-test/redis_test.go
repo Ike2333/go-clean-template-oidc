@@ -59,7 +59,7 @@ func redisTestClient(t *testing.T) *redis.Client {
 }
 
 func TestRedisUsernameBloom(t *testing.T) {
-	const prefix = "bms:username-bloom:15:10"
+	const prefix = "bms:username-bloom:v2:1:0.001:2"
 
 	ctx := t.Context()
 	c := redisTestClient(t)
@@ -67,7 +67,7 @@ func TestRedisUsernameBloom(t *testing.T) {
 	store := cache.New(c, time.Minute, logger.New("error"))
 	require.NoError(t, store.ConfigureBloom(1, 0.001, 2))
 
-	keys := []string{prefix + ":ready", prefix + ":active", prefix + ":count:0", prefix + ":count:1", prefix + ":gen:0", prefix + ":gen:1"}
+	keys := []string{prefix + ":ready", prefix + ":active", prefix + ":gen:0", prefix + ":gen:1"}
 	require.NoError(t, c.Del(ctx, keys...).Err())
 
 	src := &usernameSource{names: map[string]bool{"initial": true}}
@@ -87,6 +87,9 @@ func TestRedisUsernameBloom(t *testing.T) {
 	require.NoError(t, store.WarmUsernames(ctx, src))
 
 	check("unknown", false, false)
+	check("   ", false, false)
+	check(" initial ", true, true)
+	require.True(t, c.BFExists(ctx, prefix+":gen:0", "initial").Val())
 
 	for _, name := range []string{"new-account", "小明"} {
 		require.NoError(t, users.Store(ctx, &entity.User{Username: name}))
@@ -104,6 +107,14 @@ func TestRedisUsernameBloom(t *testing.T) {
 
 	require.NoError(t, c.Del(ctx, prefix+":gen:0").Err())
 
+	check("unknown", false, true)
+	require.NoError(t, store.WarmUsernames(ctx, src))
+	check("new-account", true, true)
+	check("小明", true, true)
+	check("unknown", false, false)
+	require.NoError(t, c.Del(ctx, prefix+":gen:1").Err())
+	require.NoError(t, users.Store(ctx, &entity.User{Username: "after-loss"}))
+	check("after-loss", true, true)
 	check("unknown", false, true)
 }
 
