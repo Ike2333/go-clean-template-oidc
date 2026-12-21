@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  useActiveTooltipCoordinate, useActiveTooltipLabel, useIsTooltipActive, usePlotArea,
+} from 'recharts';
 import { getApiHotspots } from '../../lib/api';
 import type { ApiFrequencyBucket } from '../../lib/api-types';
 import { describeApiError } from '../../lib/error-messages';
@@ -69,6 +72,7 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
               formatter={(value) => formatCount(Number(value))}
               contentStyle={{ background: palette.background.paper, border: `1px solid ${palette.divider}`, borderRadius: 8 }}
             />
+            <BucketCursorTarget onSelect={setSelected} />
             <Area
               name='请求数'
               type='monotone'
@@ -163,6 +167,32 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
         </Stack>
       )}
     </Stack>
+  );
+}
+
+function BucketCursorTarget({ onSelect }: { onSelect: (bucketStart: string) => void }) {
+  const visible = useIsTooltipActive();
+  const cursor = useActiveTooltipCoordinate();
+  const bucketStart = useActiveTooltipLabel();
+  const plot = usePlotArea();
+  if (!visible || !cursor || !plot || typeof bucketStart !== 'string') return null;
+
+  // Widen the hit target without changing the visible tooltip line.
+  return (
+    <line
+      className='api-bucket-cursor'
+      aria-hidden='true'
+      x1={cursor.x}
+      x2={cursor.x}
+      y1={plot.y}
+      y2={plot.y + plot.height}
+      stroke='transparent'
+      strokeWidth={14}
+      pointerEvents='stroke'
+      cursor='pointer'
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onSelect(bucketStart)}
+    />
   );
 }
 

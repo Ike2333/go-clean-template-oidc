@@ -241,7 +241,7 @@ export default function MonitorPage() {
 
         <SectionCard
           title='API 访问频次'
-          description='最近 6 小时，每 15 分钟汇总一次。点击曲线上的数据点可查看该时段的热点接口。'
+          description='最近 6 小时，每 15 分钟汇总一次。将鼠标移入图表，点击竖线可查看对应时段的热点接口。'
         >
           <ApiFrequencyChart buckets={frequency.data}
             error={frequency.isError ? describeApiError(frequency.error, 'API 频次加载失败。') : null} />

@@ -170,7 +170,7 @@ describe('MonitorPage', () => {
     expect(screen.getByText('128 MB')).toBeInTheDocument();
   });
 
-  it('keeps the API tooltip on hover without making the plot or axis labels clickable', async () => {
+  it('queries the hovered API interval only when clicking its visible cursor, not the plot or axes', async () => {
     renderPage();
     const container = await screen.findByRole('group', { name: '每 15 分钟 API 请求总量' });
     const point = await within(container).findByRole('button', { name: /7 次请求/ });
@@ -183,13 +183,28 @@ describe('MonitorPage', () => {
     vi.spyOn(wrapper, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 300));
     Object.defineProperties(wrapper, { offsetWidth: { value: 600 }, offsetHeight: { value: 300 } });
 
+    const cursor = () => container.querySelector('.api-bucket-cursor');
+    expect(cursor()).not.toBeInTheDocument();
     fireEvent.mouseMove(wrapper, { clientX: 500, clientY: 200 });
     await waitFor(() => expect(container.querySelector('.recharts-tooltip-cursor')).toBeInTheDocument());
+    expect(cursor()).toHaveAttribute('x1', point.querySelector('circle')!.getAttribute('cx'));
     fireEvent.click(wrapper, { clientX: 500, clientY: 200 });
     fireEvent.click(surface.querySelector('.recharts-area-area')!);
     fireEvent.click(surface.querySelector('.recharts-cartesian-axis-tick-value')!);
     expect(api.getApiHotspots).not.toHaveBeenCalled();
     expect(container.querySelector('[aria-pressed="true"]')).not.toBeInTheDocument();
+
+    fireEvent.click(cursor()!);
+    await waitFor(() => expect(api.getApiHotspots).toHaveBeenCalledWith('2026-01-01T10:00:00Z'));
+    expect(point).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.mouseMove(wrapper, { clientX: 310, clientY: 40 });
+    const middle = within(container).getByRole('button', { name: /0 次请求/ });
+    await waitFor(() => expect(cursor()).toHaveAttribute('x1', middle.querySelector('circle')!.getAttribute('cx')));
+    fireEvent.click(cursor()!);
+    await waitFor(() => expect(api.getApiHotspots).toHaveBeenLastCalledWith('2026-01-01T09:45:00Z'));
+    fireEvent.mouseLeave(wrapper);
+    await waitFor(() => expect(cursor()).not.toBeInTheDocument());
   });
 
   it('selects API time buckets by clicking a data point or using the keyboard', async () => {
