@@ -114,6 +114,7 @@ describe('MonitorPage', () => {
     vi.mocked(api.getMonitorOverview).mockResolvedValue(overview);
     vi.mocked(api.getMonitorHistory).mockResolvedValue(history);
     vi.mocked(api.getApiFrequency).mockResolvedValue([
+      { bucketStart: '2026-01-01T09:30:00Z', requests: 4 },
       { bucketStart: '2026-01-01T09:45:00Z', requests: 0 },
       {
         bucketStart: '2026-01-01T10:00:00Z',
@@ -153,7 +154,7 @@ describe('MonitorPage', () => {
     expect(screen.getByText('Goroutine 数')).toBeInTheDocument();
     expect(screen.getByText('GC 次数')).toBeInTheDocument();
     expect(screen.getByText('128 MB')).toBeInTheDocument();
-    expect(screen.getByText('Redis 运行状态')).toBeInTheDocument();
+    expect(screen.getByText('Redis 运行状态')).toAppearBefore(screen.getByText('API 访问频次'));
     expect(screen.getByText('16.0 MB')).toBeInTheDocument();
     expect(screen.getByText('8.8.4')).toBeInTheDocument();
     expect(screen.getByText('未配置')).toBeInTheDocument();
@@ -169,11 +170,12 @@ describe('MonitorPage', () => {
     expect(screen.getByText('128 MB')).toBeInTheDocument();
   });
 
-  it('loads a bucket from the plot area and still accepts keyboard activation', async () => {
+  it('renders a smooth API curve and accepts plot and keyboard selection', async () => {
     renderPage();
     const container = await screen.findByRole('group', { name: '每 15 分钟 API 请求总量' });
     const chart = within(container);
     await chart.findByRole('button', { name: /7 次请求/ });
+    expect(container.querySelector('.recharts-area-curve')).toHaveAttribute('d', expect.stringContaining('C'));
     expect(api.getApiHotspots).not.toHaveBeenCalled();
     expect(screen.queryByRole('combobox', { name: '接口' })).not.toBeInTheDocument();
     const wrapper = container.querySelector('.recharts-wrapper')!;

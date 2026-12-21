@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, usePlotArea, useXAxisInverseDataSnapScale, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, usePlotArea, useXAxisInverseDataSnapScale, XAxis, YAxis } from 'recharts';
 import { getApiHotspots } from '../../lib/api';
 import type { ApiFrequencyBucket } from '../../lib/api-types';
 import { describeApiError } from '../../lib/error-messages';
@@ -10,6 +10,7 @@ import { formatChartDateHour, formatChartTime, formatCompactCount, formatCount }
 export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBucket[]; error: string | null }) {
   const theme = useTheme();
   const { palette } = theme.vars ?? theme;
+  const gradientId = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const active = buckets?.find((bucket) => bucket.bucketStart === selected);
   const hotspots = useQuery({
@@ -37,20 +38,42 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
         }}
       >
         <ResponsiveContainer width='100%' height='100%' minWidth={0}>
-          <LineChart accessibilityLayer={false} data={buckets} margin={{ left: -12, right: 14, top: 12, bottom: 8 }}>
+          <AreaChart accessibilityLayer={false} data={buckets} margin={{ left: -12, right: 14, top: 12, bottom: 8 }}>
+            <defs>
+              <linearGradient id={gradientId} x1='0' y1='0' x2='0' y2='1'>
+                <stop offset='0%' stopColor={palette.primary.main} stopOpacity={0.2} />
+                <stop offset='100%' stopColor={palette.primary.main} stopOpacity={0} />
+              </linearGradient>
+            </defs>
             <CartesianGrid stroke={palette.divider} vertical={false} strokeDasharray='4 4' />
-            <XAxis dataKey='bucketStart' tickFormatter={formatChartTime} minTickGap={28} tick={{ fontSize: 11 }} />
-            <YAxis allowDecimals={false} tickFormatter={formatCompactCount} tick={{ fontSize: 11 }} />
+            <XAxis
+              dataKey='bucketStart'
+              tickFormatter={formatChartTime}
+              minTickGap={28}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: palette.text.secondary, fontSize: 10 }}
+              dy={10}
+            />
+            <YAxis
+              allowDecimals={false}
+              tickFormatter={formatCompactCount}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: palette.text.secondary, fontSize: 10 }}
+            />
             <Tooltip
               labelFormatter={(value) => formatChartDateHour(String(value))}
               formatter={(value) => formatCount(Number(value))}
               contentStyle={{ background: palette.background.paper, border: `1px solid ${palette.divider}`, borderRadius: 8 }}
             />
-            <Line
+            <Area
               name='请求数'
+              type='monotone'
               dataKey='requests'
               stroke={palette.primary.main}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              fill={`url(#${gradientId})`}
               isAnimationActive={false}
               activeDot={false}
               dot={({ cx, cy, index }) => {
@@ -80,7 +103,7 @@ export function ApiFrequencyChart({ buckets, error }: { buckets?: ApiFrequencyBu
               }}
             />
             <BucketClickArea onSelect={setSelected} />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </Box>
       {active && (

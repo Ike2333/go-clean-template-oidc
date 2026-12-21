@@ -74,7 +74,7 @@ export const consoleRoutes: ConsoleRoute[] = [
   },
   {
     path: '/permissions',
-    label: '权限管理',
+    label: '权限列表',
     icon: AdminPanelSettingsOutlined,
     section: '访问控制',
     description: '查看 API 权限并调整访问范围',

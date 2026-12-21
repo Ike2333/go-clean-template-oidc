@@ -48,7 +48,7 @@ export default function PermissionPage() {
     <>
       <PageHeader
         eyebrow='Access Control'
-        title='权限管理'
+        title='权限列表'
         description='权限作用域由服务端定义。角色授权在角色管理中维护。'
         action={
           <ActionButton variant='outlined' icon={<RefreshRounded />} refresh onClick={() => permissions.refetch()}>

@@ -237,6 +237,8 @@ export default function MonitorPage() {
           mb: 2.5,
         }}
       >
+        <RedisRuntimePanel redis={overview.data?.redis} loading={overview.isPending} />
+
         <SectionCard
           title='API 访问频次'
           description='最近 6 小时，每 15 分钟汇总一次。点击图表中的时间位置可查看该时段的热点接口。'
@@ -244,8 +246,6 @@ export default function MonitorPage() {
           <ApiFrequencyChart buckets={frequency.data}
             error={frequency.isError ? describeApiError(frequency.error, 'API 频次加载失败。') : null} />
         </SectionCard>
-
-        <RedisRuntimePanel redis={overview.data?.redis} loading={overview.isPending} />
       </Box>}
 
       {showOverview && <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', gap: 1, mt: 1 }}>

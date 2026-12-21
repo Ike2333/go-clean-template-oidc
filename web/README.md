@@ -13,7 +13,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 - 修改密码：`POST /v1/me`
 - 会话安全：展示 JWT 的 `sub / jti / iat / exp` 与当前组织上下文，支持手动刷新与退出登录
 - 退出登录：撤销当前会话、清除 Cookie
-- 权限管理：查看服务端注册的 API 权限、接口与作用域，结果通过 TanStack Query 缓存
+- 权限列表：查看服务端注册的 API 权限、接口与作用域，结果通过 TanStack Query 缓存
 - 角色管理：分页查询角色（不含权限）、按 ID 查看权限 ID 集合、创建/编辑/删除角色、切换状态；
   在全局域中创建的角色归属全局组织
 - 用户管理：分页查询用户（直接返回角色与组织摘要）、创建/编辑/删除用户、分配角色与切换状态；
@@ -80,7 +80,7 @@ bun run dev
 | `/profile` | 个人资料与修改密码 | `GET /v1/me`、`PUT /v1/me`、`POST /v1/me`、`POST /v1/me/avatar/presign`、`POST /v1/me/avatar/confirm`、`DELETE /v1/me/avatar` |
 | `/organization` | 当前组织基本信息（名称、Logo、简介，按 `organization:modify` 展示编辑入口） | `GET /v1/me`、`PUT /v1/organization/{id}`、`POST /v1/organization/{id}/logo`、`POST /v1/organization/{id}/logo/confirm`、`DELETE /v1/organization/{id}/logo` |
 | `/organizations` | 组织树结构、名称与启停状态 | `GET/POST /v1/organization`、`GET /v1/organization/tree`、`PUT /v1/organization/{id}`、`PATCH /v1/organization/{id}/status`、`DELETE /v1/organization` |
-| `/permissions` | 权限清单与作用域 | `GET /v1/permission` |
+| `/permissions` | 权限列表与作用域 | `GET /v1/permission` |
 | `/roles` | 角色分页、权限绑定与启用状态（组织角色/全局域角色） | `GET/POST /v1/role`、`GET/PUT /v1/role/{id}`、`DELETE /v1/role`、`GET /v1/role/permission-options` |
 | `/users` | 用户分页、角色绑定、组织成员关系与启用状态 | `GET/POST /v1/user`、`PUT /v1/user/{id}`、`DELETE /v1/user` |
 | `/appearance` | 主题与明暗模式 | 本地偏好 |
