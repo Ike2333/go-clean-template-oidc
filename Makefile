@@ -7,7 +7,7 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
-CONSOLE_STACK = $(BASE_STACK) -f docker-compose-console.yml --profile console
+CONSOLE_STACK = $(BASE_STACK) -f docker-compose-console.yml $(if $(filter true,$(TRAEFIK_ENABLED)),-f docker-compose-traefik.yml) --profile console
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
 .PHONY: help dev-tls compose-up compose-up-all restart-rustfs compose-up-integration-test compose-down \

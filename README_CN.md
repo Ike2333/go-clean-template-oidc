@@ -168,9 +168,11 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 `make compose-up-all` 自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
 
+如果启用了 Traefik，请将下面的 RustFS 控制台、登录回调和退出回调中的 `https://127.0.0.1.nip.io:9001` 都换成 `https://rustfs.docker.localhost`。发现地址继续使用 Web 子域。
+
 1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` ，退出回调地址填 `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login`并复制生成的密钥。
 2. 在 [RustFS 控制台](https://127.0.0.1.nip.io:9001) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
-3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 将接入方信息保存在独立的 PostgreSQL 数据卷中。退出平台不会结束已有的 RustFS 会话。
+3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
 
 ## 快速开始
 
@@ -192,6 +194,8 @@ make compose-up-integration-test
 
 ### 包含反向代理的完整 Docker 环境
 
+**升级旧数据库前**，先停止 Hydra 服务，保留旧 `hydra-db` 实例及其数据卷，备份两个数据库。新数据卷会自动执行 `scripts/init-hydra.sql`。已有业务卷需先用管理员账号通过 `psql` 执行同一脚本，环境变量 `HYDRA_DB_PASSWORD` 需与 Hydra 配置一致。将旧库的 `pg_dump -Fc` 备份通过 `pg_restore --no-owner --role=hydra` 恢复到新的空 `hydra` 库中。核对数据和签名密钥后再停旧实例。升级时请注意，`make compose-up-all` 会清理不在配置中的容器。
+
 ```sh
 make compose-up-all
 ```
@@ -212,6 +216,19 @@ make compose-up-all
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (链路追踪 UI):
   - http://127.0.0.1:16686
+
+**可选的 Traefik 代理**。在 `.env` 中设置 `TRAEFIK_ENABLED=true` 并运行 `make compose-up-all`，即可使用 [Jaeger](https://jaeger.docker.localhost/) 和 [RustFS](https://rustfs.docker.localhost/)。该模式不再发布宿主机的 `16686` 和 `9001` 端口。Web、API、S3 和 OTLP 地址保持不变。
+
+`docker-compose-traefik.yml` 使用现有 `proxy` 网络、Docker 提供程序和 `websecure` 入口。给 Traefik 配置覆盖两个域名的 HTTPS 证书，将项目的 `dev-ca.crt` 挂载或复制到 Traefik 的 `/certs/gct-upstream-ca.crt`。将下面的配置合并到 Traefik 文件提供程序的动态配置中，更新项目开发 CA 后同步刷新该文件。仅在 `TRAEFIK_LOCAL_CIDRS` 中加入 Traefik 实际看到的本机来源地址，例如 Docker 网关的 `/32` 地址。
+
+```yaml
+http:
+  serversTransports:
+    gct-rustfs:
+      serverName: rustfs
+      rootCAs:
+        - /certs/gct-upstream-ca.crt
+```
 
 ## 可观测性
 
@@ -255,6 +272,8 @@ make compose-up-all
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
+| `TRAEFIK_ENABLED` | `false` | 使用外部 Traefik 代理 Jaeger 和 RustFS 控制台。 |
+| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可以访问这两个控制台的来源地址。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | 构建 Docker 前端镜像时使用的 API 源地址。 |

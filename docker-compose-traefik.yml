@@ -1,0 +1,42 @@
+# Optional local WebUI routes on the existing Traefik "proxy" network.
+# gct-rustfs@file verifies the upstream against this project's development CA.
+services:
+  jaeger:
+    networks: [app_network, proxy]
+    ports: !override
+      - "4317:4317"
+      - "4318:4318"
+      - "6831:6831/udp"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.gct-jaeger.rule: Host(`jaeger.docker.localhost`)
+      traefik.http.routers.gct-jaeger.entrypoints: websecure
+      traefik.http.routers.gct-jaeger.tls: "true"
+      traefik.http.routers.gct-jaeger.middlewares: gct-jaeger-local
+      traefik.http.middlewares.gct-jaeger-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
+      traefik.http.services.gct-jaeger.loadbalancer.server.port: "16686"
+
+  rustfs:
+    networks: [app_network, proxy]
+    ports: !reset []
+    environment:
+      RUSTFS_BROWSER_REDIRECT_URL: https://rustfs.docker.localhost
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.gct-rustfs.rule: Host(`rustfs.docker.localhost`)
+      traefik.http.routers.gct-rustfs.entrypoints: websecure
+      traefik.http.routers.gct-rustfs.tls: "true"
+      traefik.http.routers.gct-rustfs.middlewares: gct-rustfs-local,gct-rustfs-console
+      traefik.http.middlewares.gct-rustfs-console.redirectregex.regex: '^https://rustfs[.]docker[.]localhost(:443)?/$$'
+      traefik.http.middlewares.gct-rustfs-console.redirectregex.replacement: https://rustfs.docker.localhost/rustfs/console/
+      traefik.http.middlewares.gct-rustfs-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
+      traefik.http.services.gct-rustfs.loadbalancer.server.port: "9001"
+      traefik.http.services.gct-rustfs.loadbalancer.server.scheme: https
+      traefik.http.services.gct-rustfs.loadbalancer.serverstransport: gct-rustfs@file
+
+networks:
+  proxy:
+    external: true
+    name: proxy

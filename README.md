@@ -168,9 +168,11 @@ The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hos
 
 `make compose-up-all` runs `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
 
+With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rustfs.docker.localhost` for the RustFS console, login callback and logout callback below. Keep the discovery URL on the Web host.
+
 1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
 2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
-3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in a separate PostgreSQL volume. A platform logout does not end an existing RustFS session.
+3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
 
 ## Quick start
 
@@ -192,6 +194,8 @@ make compose-up-integration-test
 
 ### Full docker stack with reverse proxy
 
+**Before upgrading an existing database**, stop Hydra, keep the old `hydra-db` instance and volume, and back up both databases. New volumes run `scripts/init-hydra.sql` automatically. For an existing application volume, first run the same script as a database administrator with `psql` and set `HYDRA_DB_PASSWORD` to match Hydra. Restore the old `pg_dump -Fc` backup into the empty `hydra` database with `pg_restore --no-owner --role=hydra`. Verify the data and signing keys before stopping the old instance. The `make compose-up-all` target removes orphaned containers.
+
 ```sh
 make compose-up-all
 ```
@@ -212,6 +216,19 @@ make compose-up-all
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (traces UI):
   - http://127.0.0.1:16686
+
+**Optional Traefik proxy**. Set `TRAEFIK_ENABLED=true` in `.env` and run `make compose-up-all` to use [Jaeger](https://jaeger.docker.localhost/) and [RustFS](https://rustfs.docker.localhost/). This mode closes the host mappings for `16686` and `9001`. Web, API, S3 and OTLP addresses stay unchanged.
+
+`docker-compose-traefik.yml` uses an existing `proxy` network, Docker provider and `websecure` entry point. Configure Traefik with an HTTPS certificate covering both names and mount or copy the project's `dev-ca.crt` to `/certs/gct-upstream-ca.crt` inside Traefik. Merge the following into the file provider's dynamic configuration and refresh the CA file when rotating local certificates. Include only the local client addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway's `/32` address.
+
+```yaml
+http:
+  serversTransports:
+    gct-rustfs:
+      serverName: rustfs
+      rootCAs:
+        - /certs/gct-upstream-ca.crt
+```
 
 ## Observability
 
@@ -259,6 +276,8 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
+| `TRAEFIK_ENABLED` | `false` | Route the Jaeger and RustFS consoles through an external Traefik instance. |
+| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access both consoles. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | API origin used when building the Docker web image. |

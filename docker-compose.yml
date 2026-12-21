@@ -59,31 +59,15 @@ x-backend-app-environment: &x-backend-app-environment
 
 
 services:
-  hydra-db:
-    image: postgres:18.7-alpine
-    profiles: [console]
-    environment:
-      POSTGRES_USER: hydra
-      POSTGRES_DB: hydra
-      POSTGRES_PASSWORD: "${HYDRA_DB_PASSWORD:-hydra-dev-only}"
-    volumes:
-      - hydra_data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "hydra"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-    networks: [app_network]
-
   hydra-migrate:
     profiles: [console]
     image: oryd/hydra:v26.2.0
     command: migrate sql up -e --yes
     depends_on:
-      hydra-db:
+      db:
         condition: service_healthy
     environment:
-      DSN: &hydra-dsn "postgres://hydra:${HYDRA_DB_PASSWORD:-hydra-dev-only}@hydra-db:5432/hydra?sslmode=disable"
+      DSN: &hydra-dsn "postgres://hydra:${HYDRA_DB_PASSWORD:-hydra-dev-only}@db:5432/hydra?sslmode=disable"
     networks: [app_network]
 
   hydra:
@@ -151,8 +135,15 @@ services:
     image: postgres:18.7-alpine
     environment:
       <<: *x-db-environment
+      HYDRA_DB_PASSWORD: "${HYDRA_DB_PASSWORD:-hydra-dev-only}"
     volumes:
       - db_data:/var/lib/postgresql
+      - ./scripts/init-hydra.sql:/docker-entrypoint-initdb.d/init-hydra.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     ports:
       - "5432:5432"
     networks: [app_network]
@@ -180,7 +171,7 @@ services:
       - "8081:8081"
     depends_on:
       db:
-        condition: service_started
+        condition: service_healthy
       redis:
         condition: service_started
       jaeger:
@@ -231,7 +222,6 @@ networks:
 
 
 volumes:
-  hydra_data:
   rustfs_data:
   db_data:
   redis_data:
