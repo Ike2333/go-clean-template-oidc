@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/gin-gonic/gin"
 )
@@ -20,6 +21,11 @@ func buildRequestMessage(ctx *gin.Context) string {
 	result.WriteString(strconv.Itoa(ctx.Writer.Status()))
 	result.WriteString(" ")
 	result.WriteString(strconv.Itoa(max(ctx.Writer.Size(), 0)))
+
+	if instance := problem.Instance(ctx); instance != "" {
+		result.WriteString(" ")
+		result.WriteString(instance)
+	}
 
 	return result.String()
 }

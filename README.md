@@ -64,6 +64,8 @@ The service exposes the following domains.
 
 User, task and translation operations share use cases across REST and gRPC. The administration console uses REST.
 
+REST errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) and `Content-Type: application/problem+json`. The body contains `type`, `title`, `status`, `detail` and `instance`. For matched routes, `type` combines the route template and HTTP status (e.g. `/v1/auth/login#401`). Unmatched requests use `about:blank`. The console uses its own messages. Use `detail` for debugging and the unique `instance` URI to find the request log. gRPC retains its native status codes.
+
 ### User Authentication
 
 Registration, login, and JWT-based authorization.

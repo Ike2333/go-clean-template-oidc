@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/gin-gonic/gin"
 )
 
@@ -32,7 +33,7 @@ func ConsoleOrigin(console string) gin.HandlerFunc {
 		}
 
 		if !localRequest(ctx, origin) {
-			ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "cross-origin request"})
+			problem.Abort(ctx, http.StatusForbidden, "cross-origin request")
 		}
 	}
 }

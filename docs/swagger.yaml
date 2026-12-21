@@ -1,5 +1,23 @@
 basePath: /v1
 definitions:
+  ProblemDetail:
+    properties:
+      detail:
+        example: invalid credentials
+        type: string
+      instance:
+        example: urn:uuid:73d54397-1ab0-4c2b-bbcc-aa35477ec8df
+        type: string
+      status:
+        example: 401
+        type: integer
+      title:
+        example: Unauthorized
+        type: string
+      type:
+        example: /v1/auth/login#401
+        type: string
+    type: object
   entity.Task:
     properties:
       created_at:
@@ -744,12 +762,6 @@ definitions:
     required:
     - title
     type: object
-  v1.Error:
-    properties:
-      error:
-        example: message
-        type: string
-    type: object
   v1.Login:
     properties:
       email:
@@ -870,6 +882,7 @@ paths:
           $ref: '#/definitions/v1.Login'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -878,15 +891,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Login
       tags:
       - auth
@@ -898,7 +915,7 @@ paths:
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Revoke session
       tags:
       - auth
@@ -921,23 +938,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Inspect an anonymous OIDC challenge
       tags:
       - oidc
@@ -960,23 +977,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Handle anonymous OIDC logout
       tags:
       - oidc
@@ -990,15 +1007,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Rotate refresh cookie
       tags:
       - auth
@@ -1017,6 +1034,7 @@ paths:
           $ref: '#/definitions/v1.Register'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "201":
           description: Created
@@ -1025,15 +1043,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       summary: Register
       tags:
       - auth
@@ -1050,6 +1068,14 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Username'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       summary: Check username availability
       tags:
       - auth
@@ -1072,23 +1098,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 删除登录日志 (deleteLoginLogs)
@@ -1155,23 +1181,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询登录日志 (listLoginLogs)
@@ -1184,6 +1210,22 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Me'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Get my profile and permissions
@@ -1200,6 +1242,26 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Change password and revoke all sessions
@@ -1218,6 +1280,26 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Me'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Update personal profile
@@ -1228,6 +1310,26 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Remove the current avatar or organization logo
@@ -1245,6 +1347,26 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Publish the uploaded JPEG
@@ -1264,6 +1386,26 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Upload'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Reserve an avatar or organization logo upload
@@ -1288,23 +1430,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Inspect or decide an OIDC consent request
@@ -1329,23 +1471,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Authenticate an OIDC request
@@ -1370,23 +1512,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Handle OIDC logout
@@ -1406,6 +1548,22 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Me'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Select current organization
@@ -1421,11 +1579,24 @@ paths:
         type: string
       produces:
       - image/jpeg
+      - application/problem+json
       responses:
         "200":
           description: OK
           schema:
             type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       summary: Read a legacy PostgreSQL image
       tags:
       - media
@@ -1446,23 +1617,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查看仪表盘 (apiFrequency)
@@ -1490,23 +1661,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查看仪表盘 (hotspots)
@@ -1532,23 +1703,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查看访客趋势 (visitorHistory)
@@ -1569,23 +1740,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查看仪表盘 (overview)
@@ -1606,23 +1777,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查看仪表盘 (runtime)
@@ -1643,19 +1814,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: List OIDC clients
@@ -1679,23 +1850,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Register an OIDC client
@@ -1715,23 +1886,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Delete an OIDC client
@@ -1752,23 +1923,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Get an OIDC client
@@ -1797,23 +1968,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Update callbacks or rotate an OIDC client secret
@@ -1838,23 +2009,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 删除组织 (deleteOrganizations)
@@ -1923,23 +2094,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询组织 (listOrganizations)
@@ -1965,23 +2136,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 新增组织 (createOrganization)
@@ -2007,23 +2178,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询组织 (getOrganization)
@@ -2054,23 +2225,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 修改组织 (updateOrganization)
@@ -2087,6 +2258,26 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Remove the current avatar or organization logo
@@ -2110,6 +2301,26 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Upload'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Reserve an avatar or organization logo upload
@@ -2132,6 +2343,26 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Publish the uploaded JPEG
@@ -2163,23 +2394,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 修改组织 (organizationStatus)
@@ -2202,23 +2433,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询组织 (organizationTree)
@@ -2288,23 +2519,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询API权限 (listPermissions)
@@ -2330,23 +2561,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询API权限 (getPermission)
@@ -2371,23 +2602,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 删除系统角色 (deleteRoles)
@@ -2454,23 +2685,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询系统角色 (listRoles)
@@ -2496,23 +2727,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 新增系统角色 (createRole)
@@ -2538,23 +2769,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询系统角色 (getRole)
@@ -2585,23 +2816,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 修改系统角色 (updateRole)
@@ -2624,23 +2855,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询系统角色 (permissionOptions)
@@ -2672,6 +2903,7 @@ paths:
         type: integer
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2680,19 +2912,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: List tasks
@@ -2712,6 +2944,7 @@ paths:
           $ref: '#/definitions/v1.CreateTask'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "201":
           description: Created
@@ -2720,19 +2953,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Create task
@@ -2754,19 +2987,19 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Delete task
@@ -2783,6 +3016,7 @@ paths:
         type: string
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2791,19 +3025,19 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Get task
@@ -2828,6 +3062,7 @@ paths:
           $ref: '#/definitions/v1.UpdateTask'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2836,23 +3071,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Update task
@@ -2879,6 +3114,7 @@ paths:
           $ref: '#/definitions/v1.TransitionTask'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2887,23 +3123,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Transition task status
@@ -2924,6 +3160,7 @@ paths:
           $ref: '#/definitions/v1.Translate'
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2932,19 +3169,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Translate
@@ -2968,6 +3205,7 @@ paths:
         type: integer
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -2976,15 +3214,15 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Show history
@@ -3009,23 +3247,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 删除系统用户 (deleteUsers)
@@ -3092,23 +3330,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询系统用户 (listUsers)
@@ -3134,23 +3372,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 新增系统用户 (createUser)
@@ -3176,23 +3414,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 查询系统用户 (getUser)
@@ -3223,23 +3461,23 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "403":
           description: Forbidden
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: 修改系统用户 (updateUser)
@@ -3251,6 +3489,7 @@ paths:
       operationId: profile
       produces:
       - application/json
+      - application/problem+json
       responses:
         "200":
           description: OK
@@ -3259,20 +3498,23 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/v1.Error'
+            $ref: '#/definitions/ProblemDetail'
       security:
       - BearerAuth: []
       summary: Get profile
       tags:
       - user
+produces:
+- application/json
+- application/problem+json
 securityDefinitions:
   BearerAuth:
     in: header

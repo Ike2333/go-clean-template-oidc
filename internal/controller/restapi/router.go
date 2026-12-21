@@ -6,6 +6,7 @@ import (
 	"github.com/evrone/go-clean-template/config"
 	_ "github.com/evrone/go-clean-template/docs" // Swagger docs.
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	v1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/pkg/logger"
@@ -19,6 +20,7 @@ import (
 //	@title       Go Clean Template API
 //	@description Multi-domain clean architecture template with translation, user, and task management
 //	@version     1.0
+//	@produce json,application/problem+json
 //	@BasePath    /v1
 //	@securityDefinitions.apikey BearerAuth
 //	@in header
@@ -28,6 +30,14 @@ func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u use
 	app.Use(middleware.Logger(l))
 	app.Use(middleware.Recovery(l))
 	app.Use(middleware.ConsoleOrigin(cfg.OIDC.Issuer))
+
+	app.HandleMethodNotAllowed = true
+	app.NoRoute(func(ctx *gin.Context) {
+		problem.Abort(ctx, http.StatusNotFound, "route not found")
+	})
+	app.NoMethod(func(ctx *gin.Context) {
+		problem.Abort(ctx, http.StatusMethodNotAllowed, "method not allowed for this route")
+	})
 
 	// Prometheus metrics
 	if cfg.Metrics.Enabled {

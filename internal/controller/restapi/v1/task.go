@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -15,36 +16,26 @@ import (
 // @ID          create-task
 // @Tags        tasks
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       request body     request.CreateTask true "Task data"
 // @Success     201     {object} entity.Task
-// @Failure     400     {object} response.Error
-// @Failure     401     {object} response.Error
-// @Failure     403     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     401     {object} problem.Detail
+// @Failure     403     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/ [post]
 func (r *V1) createTask(ctx *gin.Context, m *managementRequest) {
 	var body request.CreateTask
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - createTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - createTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
 	task, err := r.tk.Create(ctx.Request.Context(), m.Actor.ID, body.Title, body.Description)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - createTask")
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -56,15 +47,15 @@ func (r *V1) createTask(ctx *gin.Context, m *managementRequest) {
 // @Description List tasks by creation time descending, then ID descending. Total includes all tasks matching the user and status filter.
 // @ID          list-tasks
 // @Tags        tasks
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       status query    string false "Filter by status" Enums(todo, in_progress, done)
 // @Param       limit  query    int    false "Limit"  default(10)
 // @Param       offset query    int    false "Offset" default(0)
 // @Success     200    {object} response.TaskList
-// @Failure     400    {object} response.Error
-// @Failure     401    {object} response.Error
-// @Failure     403    {object} response.Error
-// @Failure     500    {object} response.Error
+// @Failure     400    {object} problem.Detail
+// @Failure     401    {object} problem.Detail
+// @Failure     403    {object} problem.Detail
+// @Failure     500    {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/ [get]
 func (r *V1) listTasks(ctx *gin.Context, m *managementRequest) {
@@ -73,7 +64,7 @@ func (r *V1) listTasks(ctx *gin.Context, m *managementRequest) {
 	if s := ctx.Query("status"); s != "" {
 		ts := entity.TaskStatus(s)
 		if !ts.Valid() {
-			errorResponse(ctx, http.StatusBadRequest, "invalid task status")
+			problem.Abort(ctx, http.StatusBadRequest, "invalid task status")
 
 			return
 		}
@@ -86,7 +77,7 @@ func (r *V1) listTasks(ctx *gin.Context, m *managementRequest) {
 	tasks, total, err := r.tk.List(ctx.Request.Context(), m.Actor.ID, status, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - listTasks")
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -101,13 +92,13 @@ func (r *V1) listTasks(ctx *gin.Context, m *managementRequest) {
 // @Description Get a task by ID
 // @ID          get-task
 // @Tags        tasks
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       id  path     string true "Task ID"
 // @Success     200 {object} entity.Task
-// @Failure     401 {object} response.Error
-// @Failure     403 {object} response.Error
-// @Failure     404 {object} response.Error
-// @Failure     500 {object} response.Error
+// @Failure     401 {object} problem.Detail
+// @Failure     403 {object} problem.Detail
+// @Failure     404 {object} problem.Detail
+// @Failure     500 {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/{id} [get]
 func (r *V1) getTask(ctx *gin.Context, m *managementRequest) {
@@ -119,11 +110,11 @@ func (r *V1) getTask(ctx *gin.Context, m *managementRequest) {
 
 		switch {
 		case errors.Is(err, entity.ErrTaskNotFound):
-			errorResponse(ctx, http.StatusNotFound, "task not found")
+			problem.Abort(ctx, http.StatusNotFound, "task not found")
 		case errors.Is(err, entity.ErrTaskForbidden):
-			errorResponse(ctx, http.StatusForbidden, "forbidden")
+			problem.Abort(ctx, http.StatusForbidden, "forbidden")
 		default:
-			errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+			problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 		}
 
 		return
@@ -137,15 +128,15 @@ func (r *V1) getTask(ctx *gin.Context, m *managementRequest) {
 // @ID          update-task
 // @Tags        tasks
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       id      path     string            true "Task ID"
 // @Param       request body     request.UpdateTask  true "Updated task data"
 // @Success     200     {object} entity.Task
-// @Failure     400     {object} response.Error
-// @Failure     401     {object} response.Error
-// @Failure     403     {object} response.Error
-// @Failure     404     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     401     {object} problem.Detail
+// @Failure     403     {object} problem.Detail
+// @Failure     404     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/{id} [put]
 func (r *V1) updateTask(ctx *gin.Context, m *managementRequest) {
@@ -153,17 +144,7 @@ func (r *V1) updateTask(ctx *gin.Context, m *managementRequest) {
 
 	var body request.UpdateTask
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - updateTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - updateTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
@@ -173,11 +154,11 @@ func (r *V1) updateTask(ctx *gin.Context, m *managementRequest) {
 
 		switch {
 		case errors.Is(err, entity.ErrTaskNotFound):
-			errorResponse(ctx, http.StatusNotFound, "task not found")
+			problem.Abort(ctx, http.StatusNotFound, "task not found")
 		case errors.Is(err, entity.ErrTaskForbidden):
-			errorResponse(ctx, http.StatusForbidden, "forbidden")
+			problem.Abort(ctx, http.StatusForbidden, "forbidden")
 		default:
-			errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+			problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 		}
 
 		return
@@ -191,15 +172,15 @@ func (r *V1) updateTask(ctx *gin.Context, m *managementRequest) {
 // @ID          transition-task
 // @Tags        tasks
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       id      path     string                true "Task ID"
 // @Param       request body     request.TransitionTask  true "New status"
 // @Success     200     {object} entity.Task
-// @Failure     400     {object} response.Error
-// @Failure     401     {object} response.Error
-// @Failure     403     {object} response.Error
-// @Failure     404     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     401     {object} problem.Detail
+// @Failure     403     {object} problem.Detail
+// @Failure     404     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/{id}/status [patch]
 func (r *V1) transitionTask(ctx *gin.Context, m *managementRequest) {
@@ -207,17 +188,7 @@ func (r *V1) transitionTask(ctx *gin.Context, m *managementRequest) {
 
 	var body request.TransitionTask
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - transitionTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - transitionTask")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
@@ -227,13 +198,13 @@ func (r *V1) transitionTask(ctx *gin.Context, m *managementRequest) {
 
 		switch {
 		case errors.Is(err, entity.ErrTaskNotFound):
-			errorResponse(ctx, http.StatusNotFound, "task not found")
+			problem.Abort(ctx, http.StatusNotFound, "task not found")
 		case errors.Is(err, entity.ErrTaskForbidden):
-			errorResponse(ctx, http.StatusForbidden, "forbidden")
+			problem.Abort(ctx, http.StatusForbidden, "forbidden")
 		case errors.Is(err, entity.ErrInvalidTransition):
-			errorResponse(ctx, http.StatusBadRequest, "invalid status transition")
+			problem.Abort(ctx, http.StatusBadRequest, "invalid status transition")
 		default:
-			errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+			problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 		}
 
 		return
@@ -248,10 +219,10 @@ func (r *V1) transitionTask(ctx *gin.Context, m *managementRequest) {
 // @Tags        tasks
 // @Param       id  path     string true "Task ID"
 // @Success     204 "No Content"
-// @Failure     401 {object} response.Error
-// @Failure     403 {object} response.Error
-// @Failure     404 {object} response.Error
-// @Failure     500 {object} response.Error
+// @Failure     401 {object} problem.Detail
+// @Failure     403 {object} problem.Detail
+// @Failure     404 {object} problem.Detail
+// @Failure     500 {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /tasks/{id} [delete]
 func (r *V1) deleteTask(ctx *gin.Context, m *managementRequest) {
@@ -262,12 +233,12 @@ func (r *V1) deleteTask(ctx *gin.Context, m *managementRequest) {
 		r.l.Error(err, "restapi - v1 - deleteTask")
 
 		if errors.Is(err, entity.ErrTaskNotFound) {
-			errorResponse(ctx, http.StatusNotFound, "task not found")
+			problem.Abort(ctx, http.StatusNotFound, "task not found")
 
 			return
 		}
 
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}

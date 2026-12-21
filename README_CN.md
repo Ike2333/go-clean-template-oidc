@@ -64,6 +64,8 @@ golang服务的整洁架构模板
 
 用户、任务和翻译的 REST 与 gRPC 接口共用同一套业务逻辑。管理控制台使用 REST。
 
+REST 错误响应遵循 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)，使用 `Content-Type: application/problem+json`。响应包含 `type`、`title`、`status`、`detail` 和 `instance`。匹配路由时，`type` 由路由模板和 HTTP 状态码组成（例如 `/v1/auth/login#401`）。未匹配路由时使用 `about:blank`。控制台沿用本地文案，`detail` 仅供调试，可用唯一的 `instance` URI 查找对应请求日志。gRPC 保留原生状态码。
+
 ### 用户认证
 
 注册、登录和基于 JWT 的授权。

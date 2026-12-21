@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -17,33 +18,23 @@ import (
 // @ID          register
 // @Tags        auth
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       request body     request.Register true "Registration data"
 // @Success     201     {object} entity.User
-// @Failure     400     {object} response.Error
-// @Failure     409     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     409     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Router      /auth/register [post]
 func (r *V1) register(ctx *gin.Context) {
 	var body request.Register
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - register")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - register")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
 	// Legacy registrations with an email retain the original username minimum.
 	if body.Email != "" && r.v.Var(body.Username, "min=3") != nil {
-		errorResponse(ctx, http.StatusBadRequest, "invalid username")
+		problem.Abort(ctx, http.StatusBadRequest, "invalid username")
 
 		return
 	}
@@ -53,18 +44,18 @@ func (r *V1) register(ctx *gin.Context) {
 		r.l.Error(err, "restapi - v1 - register")
 
 		if errors.Is(err, entity.ErrInvalidInput) {
-			errorResponse(ctx, http.StatusBadRequest, "invalid registration")
+			problem.Abort(ctx, http.StatusBadRequest, "invalid registration")
 
 			return
 		}
 
 		if errors.Is(err, entity.ErrUserAlreadyExists) {
-			errorResponse(ctx, http.StatusConflict, "user already exists")
+			problem.Abort(ctx, http.StatusConflict, "user already exists")
 
 			return
 		}
 
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -77,27 +68,18 @@ func (r *V1) register(ctx *gin.Context) {
 // @ID          login
 // @Tags        auth
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       request body     request.Login true "Login credentials"
 // @Success     200     {object} response.Token
-// @Failure     400     {object} response.Error
-// @Failure     401     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     401     {object} problem.Detail
+// @Failure     403     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Router      /auth/login [post]
 func (r *V1) login(ctx *gin.Context) {
 	var body request.Login
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - login")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - login")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
@@ -106,18 +88,18 @@ func (r *V1) login(ctx *gin.Context) {
 		r.l.Error(err, "restapi - v1 - login")
 
 		if errors.Is(err, entity.ErrDisabled) {
-			errorResponse(ctx, http.StatusForbidden, "account disabled")
+			problem.Abort(ctx, http.StatusForbidden, "account disabled")
 
 			return
 		}
 
 		if errors.Is(err, entity.ErrInvalidCredentials) {
-			errorResponse(ctx, http.StatusUnauthorized, "invalid credentials")
+			problem.Abort(ctx, http.StatusUnauthorized, "invalid credentials")
 
 			return
 		}
 
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -129,17 +111,17 @@ func (r *V1) login(ctx *gin.Context) {
 // @Description Get current user profile
 // @ID          profile
 // @Tags        user
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Success     200 {object} entity.User
-// @Failure     401 {object} response.Error
-// @Failure     404 {object} response.Error
-// @Failure     500 {object} response.Error
+// @Failure     401 {object} problem.Detail
+// @Failure     404 {object} problem.Detail
+// @Failure     500 {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /user/profile [get]
 func (r *V1) profile(ctx *gin.Context) {
 	userID, ok := middleware.UserIDFromContext(ctx)
 	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		problem.Abort(ctx, http.StatusUnauthorized, "unauthorized")
 
 		return
 	}
@@ -149,12 +131,12 @@ func (r *V1) profile(ctx *gin.Context) {
 		r.l.Error(err, "restapi - v1 - profile")
 
 		if errors.Is(err, entity.ErrUserNotFound) {
-			errorResponse(ctx, http.StatusNotFound, "user not found")
+			problem.Abort(ctx, http.StatusNotFound, "user not found")
 
 			return
 		}
 
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -178,12 +160,12 @@ func sendTokens(ctx *gin.Context, t entity.Tokens) {
 // @Summary Rotate refresh cookie
 // @Tags auth
 // @Success 200 {object} response.Token
-// @Failure 400,401,403 {object} response.Error
+// @Failure 400,401,403 {object} problem.Detail
 // @Router /auth/refresh [post]
 func (r *V1) refresh(ctx *gin.Context) {
 	raw, err := ctx.Cookie(_refreshCookie)
 	if err != nil || raw == "" {
-		errorResponse(ctx, http.StatusBadRequest, "missing refresh token")
+		problem.Abort(ctx, http.StatusBadRequest, "missing refresh token")
 
 		return
 	}
@@ -194,12 +176,12 @@ func (r *V1) refresh(ctx *gin.Context) {
 
 		if errors.Is(err, entity.ErrInvalidCredentials) {
 			setRefresh(ctx, "", -1)
-			errorResponse(ctx, http.StatusUnauthorized, "invalid refresh token")
+			problem.Abort(ctx, http.StatusUnauthorized, "invalid refresh token")
 
 			return
 		}
 
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -210,7 +192,7 @@ func (r *V1) refresh(ctx *gin.Context) {
 // @Summary Revoke session
 // @Tags auth
 // @Success 204
-// @Failure 403 {object} response.Error
+// @Failure 403 {object} problem.Detail
 // @Router /auth/logout [post]
 func (r *V1) logout(ctx *gin.Context) {
 	raw, err := ctx.Cookie(_refreshCookie)
@@ -221,7 +203,7 @@ func (r *V1) logout(ctx *gin.Context) {
 	access := strings.TrimPrefix(ctx.GetHeader("Authorization"), "Bearer ")
 	if err := r.u.Logout(ctx.Request.Context(), raw, access); err != nil {
 		r.l.Error(err, "restapi - logout")
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -239,19 +221,18 @@ func clientInfo(ctx *gin.Context) entity.Client {
 // @Tags auth
 // @Param username query string true "Username"
 // @Success 200 {object} response.Username
+// @Failure 400,500 {object} problem.Detail
 // @Router /auth/username-available [get]
 func (r *V1) usernameAvailable(ctx *gin.Context) {
 	req := request.Username{Name: strings.TrimSpace(ctx.Query("username"))}
-	if err := r.v.Struct(req); err != nil {
-		errorResponse(ctx, http.StatusBadRequest, "invalid username")
-
+	if !r.validate(ctx, req) {
 		return
 	}
 
 	ok, err := r.u.UsernameAvailable(ctx.Request.Context(), req.Name)
 	if err != nil {
 		r.l.Error(err)
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 
 		return
 	}
@@ -264,19 +245,18 @@ func (r *V1) usernameAvailable(ctx *gin.Context) {
 // @Security BearerAuth
 // @Param request body request.Password true "Password"
 // @Success 204
+// @Failure 400,401,403,409,500 {object} problem.Detail
 // @Router /me [post]
 func (r *V1) changePassword(ctx *gin.Context) {
 	id, ok := middleware.UserIDFromContext(ctx)
 	if !ok {
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		problem.Abort(ctx, http.StatusUnauthorized, "unauthorized")
 
 		return
 	}
 
 	var req request.Password
-	if ctx.ShouldBindJSON(&req) != nil || r.v.Struct(req) != nil {
-		errorResponse(ctx, http.StatusBadRequest, "invalid request")
-
+	if !r.bind(ctx, &req) {
 		return
 	}
 
@@ -285,11 +265,11 @@ func (r *V1) changePassword(ctx *gin.Context) {
 
 		switch {
 		case errors.Is(err, entity.ErrInvalidInput):
-			errorResponse(ctx, http.StatusBadRequest, "invalid password")
+			problem.Abort(ctx, http.StatusBadRequest, "invalid password")
 		case errors.Is(err, entity.ErrConflict):
-			errorResponse(ctx, http.StatusConflict, "account changed")
+			problem.Abort(ctx, http.StatusConflict, "account changed")
 		default:
-			errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+			problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 		}
 
 		return

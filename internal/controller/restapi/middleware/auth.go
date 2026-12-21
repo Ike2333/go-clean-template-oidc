@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/gin-gonic/gin"
 )
 
@@ -12,10 +13,6 @@ const (
 	_bearerParts = 2
 	_userIDKey   = "userID"
 )
-
-type errorResponse struct {
-	Error string `json:"error"`
-}
 
 // UserIDFromContext extracts the authenticated user ID from the Gin context.
 func UserIDFromContext(ctx *gin.Context) (int64, bool) {
@@ -34,21 +31,21 @@ func Auth(authenticate func(context.Context, string) (int64, error)) gin.Handler
 	return func(ctx *gin.Context) {
 		header := ctx.GetHeader("Authorization")
 		if header == "" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse{Error: "missing authorization header"})
+			problem.Abort(ctx, http.StatusUnauthorized, "missing authorization header")
 
 			return
 		}
 
 		parts := strings.SplitN(header, " ", _bearerParts)
 		if len(parts) != _bearerParts || parts[0] != "Bearer" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse{Error: "invalid authorization header format"})
+			problem.Abort(ctx, http.StatusUnauthorized, "invalid authorization header format")
 
 			return
 		}
 
 		userID, err := authenticate(ctx.Request.Context(), parts[1])
 		if err != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, errorResponse{Error: "invalid or expired token"})
+			problem.Abort(ctx, http.StatusUnauthorized, "invalid or expired token")
 
 			return
 		}

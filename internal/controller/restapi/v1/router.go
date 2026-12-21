@@ -5,12 +5,11 @@ import (
 	"github.com/evrone/go-clean-template/internal/usecase"
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 )
 
 // NewRoutes -.
 func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, lifetime int, mediaBase string, l logger.Interface) *V1 {
-	r := &V1{oidc: oidc, oidcLifetime: lifetime, mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: validator.New(validator.WithRequiredStructEnabled())}
+	r := &V1{oidc: oidc, oidcLifetime: lifetime, mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: newValidator()}
 
 	// Public routes
 	apiV1Group.GET("/media/:key", r.image)

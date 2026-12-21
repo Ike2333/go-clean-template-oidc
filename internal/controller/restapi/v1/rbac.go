@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -175,37 +176,25 @@ func (r *V1) failure(ctx *gin.Context, err error) {
 
 	switch {
 	case errors.Is(err, entity.ErrInvalidCredentials):
-		errorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		problem.Abort(ctx, http.StatusUnauthorized, "unauthorized")
 	case errors.Is(err, entity.ErrInvalidInput):
-		errorResponse(ctx, http.StatusBadRequest, "invalid request")
+		problem.Abort(ctx, http.StatusBadRequest, "invalid request")
 	case errors.Is(err, entity.ErrForbidden):
-		errorResponse(ctx, http.StatusForbidden, "forbidden")
+		problem.Abort(ctx, http.StatusForbidden, "forbidden")
 	case errors.Is(err, entity.ErrNotFound):
-		errorResponse(ctx, http.StatusNotFound, "not found")
+		problem.Abort(ctx, http.StatusNotFound, "not found")
 	case errors.Is(err, entity.ErrOIDCUnavailable):
-		errorResponse(ctx, http.StatusServiceUnavailable, "identity provider unavailable")
+		problem.Abort(ctx, http.StatusServiceUnavailable, "identity provider unavailable")
 	case errors.Is(err, entity.ErrConflict):
-		errorResponse(ctx, http.StatusConflict, "conflict")
+		problem.Abort(ctx, http.StatusConflict, "conflict")
 	default:
-		errorResponse(ctx, http.StatusInternalServerError, "internal server error")
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 	}
-}
-
-func (r *V1) bind(ctx *gin.Context, dst any) bool {
-	if ctx.ShouldBindJSON(dst) != nil || r.v.Struct(dst) != nil {
-		r.failure(ctx, entity.ErrInvalidInput)
-
-		return false
-	}
-
-	return true
 }
 
 func (r *V1) filters(ctx *gin.Context) *entity.Query {
 	var q request.Query
-	if ctx.ShouldBindQuery(&q) != nil || r.v.Struct(q) != nil {
-		r.failure(ctx, entity.ErrInvalidInput)
-
+	if !r.bindQuery(ctx, &q) {
 		return nil
 	}
 
@@ -232,6 +221,7 @@ func (r *V1) result(ctx *gin.Context, value any, err error) {
 // @Tags user
 // @Security BearerAuth
 // @Success 200 {object} response.Me
+// @Failure 400,401,403,500 {object} problem.Detail
 // @Router /me [get]
 func (r *V1) me(ctx *gin.Context) {
 	if a, ok := r.access(ctx, "", 0); ok {
@@ -244,6 +234,7 @@ func (r *V1) me(ctx *gin.Context) {
 // @Security BearerAuth
 // @Param request body request.Switch true "Organization"
 // @Success 200 {object} response.Me
+// @Failure 400,401,403,500 {object} problem.Detail
 // @Router /me/organization [post]
 func (r *V1) switchOrganization(ctx *gin.Context) {
 	var req request.Switch
@@ -278,6 +269,7 @@ func accountFields(p *request.Profile) entity.Account {
 // @Security BearerAuth
 // @Param request body request.Profile true "Profile"
 // @Success 200 {object} response.Me
+// @Failure 400,401,403,409,500 {object} problem.Detail
 // @Router /me [put]
 func (r *V1) updateMe(ctx *gin.Context) {
 	a, ok := r.access(ctx, "", 0)
@@ -396,7 +388,7 @@ func (r *V1) saveUser(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param filters query request.Query false "Filters"
 // @Success 200 {array} entity.Organization
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization [get]
 func (r *V1) listOrganizations(ctx *gin.Context, m *managementRequest) {
 	if q := r.filters(ctx); q != nil {
@@ -409,7 +401,7 @@ func (r *V1) listOrganizations(ctx *gin.Context, m *managementRequest) {
 // @Security BearerAuth
 // @Param X-Organization-Id header int false "Current organization"
 // @Success 200 {array} response.TreeNode
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization/tree [get]
 func (r *V1) organizationTree(ctx *gin.Context, m *managementRequest) {
 	ctx.JSON(http.StatusOK, response.Tree(m.VisibleOrganizations(&entity.Query{})))
@@ -421,7 +413,7 @@ func (r *V1) organizationTree(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param id path int true "ID"
 // @Success 200 {object} entity.Organization
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization/{id} [get]
 func (r *V1) getOrganization(ctx *gin.Context, m *managementRequest) {
 	for _, org := range m.VisibleOrganizations(&entity.Query{}) {
@@ -441,7 +433,7 @@ func (r *V1) getOrganization(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.Organization true "Request"
 // @Success 201 {object} entity.Organization
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization [post]
 func (r *V1) createOrganization(ctx *gin.Context, m *managementRequest) {
 	r.saveOrganization(ctx, m)
@@ -454,7 +446,7 @@ func (r *V1) createOrganization(ctx *gin.Context, m *managementRequest) {
 // @Param id path int true "ID"
 // @Param request body request.Organization true "Request"
 // @Success 200 {object} entity.Organization
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization/{id} [put]
 func (r *V1) updateOrganization(ctx *gin.Context, m *managementRequest) {
 	r.saveOrganization(ctx, m)
@@ -467,7 +459,7 @@ func (r *V1) updateOrganization(ctx *gin.Context, m *managementRequest) {
 // @Param id path int true "ID"
 // @Param request body request.Status true "Request"
 // @Success 200 {object} entity.Organization
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization/{id}/status [patch]
 func (r *V1) organizationStatus(ctx *gin.Context, m *managementRequest) {
 	var req request.Status
@@ -486,7 +478,7 @@ func (r *V1) organizationStatus(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.IDs true "Request"
 // @Success 204
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /organization [delete]
 func (r *V1) deleteOrganizations(ctx *gin.Context, m *managementRequest) {
 	r.remove(ctx, m)
@@ -498,7 +490,7 @@ func (r *V1) deleteOrganizations(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param filters query request.Query false "Filters"
 // @Success 200 {array} entity.Permission
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /permission [get]
 func (r *V1) listPermissions(ctx *gin.Context, m *managementRequest) {
 	if q := r.filters(ctx); q != nil {
@@ -512,7 +504,7 @@ func (r *V1) listPermissions(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param id path int true "ID"
 // @Success 200 {object} entity.Permission
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /permission/{id} [get]
 func (r *V1) getPermission(ctx *gin.Context, m *managementRequest) {
 	for _, p := range m.PermissionOptions(&entity.Query{}, false) {
@@ -531,7 +523,7 @@ func (r *V1) getPermission(ctx *gin.Context, m *managementRequest) {
 // @Security BearerAuth
 // @Param X-Organization-Id header int false "Current organization"
 // @Success 200 {array} entity.Permission
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role/permission-options [get]
 func (r *V1) permissionOptions(ctx *gin.Context, m *managementRequest) {
 	ctx.JSON(http.StatusOK, m.PermissionOptions(&entity.Query{}, true))
@@ -543,7 +535,7 @@ func (r *V1) permissionOptions(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param filters query request.Query false "Filters"
 // @Success 200 {object} entity.Page[response.Role]
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role [get]
 func (r *V1) listRoles(ctx *gin.Context, m *managementRequest) {
 	if q := r.filters(ctx); q != nil {
@@ -557,7 +549,7 @@ func (r *V1) listRoles(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param id path int true "ID"
 // @Success 200 {object} entity.Role
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role/{id} [get]
 func (r *V1) getRole(ctx *gin.Context, m *managementRequest) {
 	role := m.Directory.Roles[m.id]
@@ -576,7 +568,7 @@ func (r *V1) getRole(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.Role true "Request"
 // @Success 201 {object} entity.Role
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role [post]
 func (r *V1) createRole(ctx *gin.Context, m *managementRequest) {
 	r.saveRole(ctx, m)
@@ -589,7 +581,7 @@ func (r *V1) createRole(ctx *gin.Context, m *managementRequest) {
 // @Param id path int true "ID"
 // @Param request body request.Role true "Request"
 // @Success 200 {object} entity.Role
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role/{id} [put]
 func (r *V1) updateRole(ctx *gin.Context, m *managementRequest) {
 	r.saveRole(ctx, m)
@@ -601,7 +593,7 @@ func (r *V1) updateRole(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.IDs true "Request"
 // @Success 204
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /role [delete]
 func (r *V1) deleteRoles(ctx *gin.Context, m *managementRequest) {
 	r.remove(ctx, m)
@@ -613,7 +605,7 @@ func (r *V1) deleteRoles(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param filters query request.Query false "Filters"
 // @Success 200 {object} entity.Page[response.Account]
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /user [get]
 func (r *V1) listUsers(ctx *gin.Context, m *managementRequest) {
 	q := r.filters(ctx)
@@ -643,7 +635,7 @@ func (r *V1) listUsers(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param id path int true "ID"
 // @Success 200 {object} response.Account
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /user/{id} [get]
 func (r *V1) getUser(ctx *gin.Context, m *managementRequest) {
 	user, err := r.rb.User(ctx.Request.Context(), m.Access, m.id)
@@ -663,7 +655,7 @@ func (r *V1) getUser(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.Account true "Request"
 // @Success 201 {object} response.Account
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /user [post]
 func (r *V1) createUser(ctx *gin.Context, m *managementRequest) {
 	r.saveUser(ctx, m)
@@ -676,7 +668,7 @@ func (r *V1) createUser(ctx *gin.Context, m *managementRequest) {
 // @Param id path int true "ID"
 // @Param request body request.Account true "Request"
 // @Success 200 {object} response.Account
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /user/{id} [put]
 func (r *V1) updateUser(ctx *gin.Context, m *managementRequest) {
 	r.saveUser(ctx, m)
@@ -688,7 +680,7 @@ func (r *V1) updateUser(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.IDs true "Request"
 // @Success 204
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /user [delete]
 func (r *V1) deleteUsers(ctx *gin.Context, m *managementRequest) {
 	r.remove(ctx, m)
@@ -700,7 +692,7 @@ func (r *V1) deleteUsers(ctx *gin.Context, m *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param filters query request.Query false "Filters"
 // @Success 200 {object} entity.Page[entity.LoginLog]
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /login-log [get]
 func (r *V1) listLoginLogs(ctx *gin.Context, _ *managementRequest) {
 	if q := r.filters(ctx); q != nil {
@@ -715,7 +707,7 @@ func (r *V1) listLoginLogs(ctx *gin.Context, _ *managementRequest) {
 // @Param X-Organization-Id header int false "Current organization"
 // @Param request body request.IDs true "Request"
 // @Success 204
-// @Failure 400,401,403,404,409 {object} response.Error
+// @Failure 400,401,403,404,409 {object} problem.Detail
 // @Router /login-log [delete]
 func (r *V1) deleteLoginLogs(ctx *gin.Context, m *managementRequest) {
 	r.remove(ctx, m)

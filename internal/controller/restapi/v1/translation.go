@@ -3,8 +3,8 @@ package v1
 import (
 	"net/http"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
-	_ "github.com/evrone/go-clean-template/internal/controller/restapi/v1/response" // for swaggo
 	"github.com/evrone/go-clean-template/internal/entity"
 	"github.com/gin-gonic/gin"
 )
@@ -13,13 +13,13 @@ import (
 // @Description List translations by creation time descending, then ID descending. Total includes all translations for the current user.
 // @ID          history
 // @Tags        translation
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       limit  query int false "Limit"  default(10)
 // @Param       offset query int false "Offset" default(0)
 // @Success     200 {object} entity.TranslationHistory
-// @Failure     401 {object} response.Error
-// @Failure     403 {object} response.Error
-// @Failure     500 {object} response.Error
+// @Failure     401 {object} problem.Detail
+// @Failure     403 {object} problem.Detail
+// @Failure     500 {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /translation/history [get]
 func (r *V1) history(ctx *gin.Context, m *managementRequest) {
@@ -28,7 +28,7 @@ func (r *V1) history(ctx *gin.Context, m *managementRequest) {
 	translationHistory, err := r.t.History(ctx.Request.Context(), m.Actor.ID, req.Limit, req.Offset)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - history")
-		errorResponse(ctx, http.StatusInternalServerError, "database problems")
+		problem.Abort(ctx, http.StatusInternalServerError, "database problems")
 
 		return
 	}
@@ -41,29 +41,19 @@ func (r *V1) history(ctx *gin.Context, m *managementRequest) {
 // @ID          do-translate
 // @Tags        translation
 // @Accept      json
-// @Produce     json
+// @Produce     json,application/problem+json
 // @Param       request body     request.Translate true "Set up translation"
 // @Success     200     {object} entity.Translation
-// @Failure     400     {object} response.Error
-// @Failure     401     {object} response.Error
-// @Failure     403     {object} response.Error
-// @Failure     500     {object} response.Error
+// @Failure     400     {object} problem.Detail
+// @Failure     401     {object} problem.Detail
+// @Failure     403     {object} problem.Detail
+// @Failure     500     {object} problem.Detail
 // @Security    BearerAuth
 // @Router      /translation/do-translate [post]
 func (r *V1) doTranslate(ctx *gin.Context, m *managementRequest) {
 	var body request.Translate
 
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		r.l.Error(err, "restapi - v1 - doTranslate")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
-		return
-	}
-
-	if err := r.v.Struct(body); err != nil {
-		r.l.Error(err, "restapi - v1 - doTranslate")
-		errorResponse(ctx, http.StatusBadRequest, "invalid request body")
-
+	if !r.bind(ctx, &body) {
 		return
 	}
 
@@ -78,7 +68,7 @@ func (r *V1) doTranslate(ctx *gin.Context, m *managementRequest) {
 	)
 	if err != nil {
 		r.l.Error(err, "restapi - v1 - doTranslate")
-		errorResponse(ctx, http.StatusInternalServerError, "translation service problems")
+		problem.Abort(ctx, http.StatusInternalServerError, "translation service problems")
 
 		return
 	}

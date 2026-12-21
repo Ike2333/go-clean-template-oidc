@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	_ "github.com/evrone/go-clean-template/internal/controller/restapi/problem" // Swagger problem schema.
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -26,6 +27,7 @@ func (r *V1) personalImage(handle func(*gin.Context, *managementRequest)) gin.Ha
 // @Param request body request.ReserveImage true "JPEG metadata"
 // @Param id path int true "Organization ID"
 // @Success 200 {object} response.Upload
+// @Failure 400,401,403,409,500 {object} problem.Detail
 // @Router /me/avatar/presign [post]
 // @Router /organization/{id}/logo [post]
 func (r *V1) reserve(ctx *gin.Context, m *managementRequest) {
@@ -54,6 +56,7 @@ func (r *V1) reserve(ctx *gin.Context, m *managementRequest) {
 // @Param request body request.ConfirmImage true "Object key"
 // @Param id path int true "Organization ID"
 // @Success 204
+// @Failure 400,401,403,409,500 {object} problem.Detail
 // @Router /me/avatar/confirm [post]
 // @Router /organization/{id}/logo/confirm [post]
 func (r *V1) confirm(ctx *gin.Context, m *managementRequest) {
@@ -70,6 +73,7 @@ func (r *V1) confirm(ctx *gin.Context, m *managementRequest) {
 // @Security BearerAuth
 // @Param id path int true "Organization ID"
 // @Success 204
+// @Failure 400,401,403,409,500 {object} problem.Detail
 // @Router /me/avatar [delete]
 // @Router /organization/{id}/logo [delete]
 func (r *V1) removeImage(ctx *gin.Context, m *managementRequest) {
@@ -89,8 +93,9 @@ func (r *V1) attach(ctx *gin.Context, m *managementRequest, key string) {
 // @Summary Read a legacy PostgreSQL image
 // @Tags media
 // @Param key path string true "Object key"
-// @Produce jpeg
+// @Produce jpeg,application/problem+json
 // @Success 200 {file} file
+// @Failure 400,404,500 {object} problem.Detail
 // @Router /media/{key} [get]
 func (r *V1) image(ctx *gin.Context) {
 	key := ctx.Param("key")

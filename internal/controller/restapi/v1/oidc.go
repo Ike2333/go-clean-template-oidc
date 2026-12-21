@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	_ "github.com/evrone/go-clean-template/internal/controller/restapi/problem" // Swagger problem schema.
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/response"
 	"github.com/evrone/go-clean-template/internal/entity"
@@ -17,7 +18,7 @@ const _oidcCookie = "__Secure-oidc-session"
 // @Security BearerAuth
 // @Param pageToken query string false "Page token"
 // @Success 200 {object} entity.OIDCPage
-// @Failure 400,401,403,503 {object} response.Error
+// @Failure 400,401,403,503 {object} problem.Detail
 // @Router /oidc-client [get]
 func (r *V1) oidcClients(ctx *gin.Context, _ *managementRequest) {
 	page, err := r.oidc.Clients(ctx.Request.Context(), ctx.Query("pageToken"))
@@ -35,7 +36,7 @@ func (r *V1) oidcClients(ctx *gin.Context, _ *managementRequest) {
 // @Security BearerAuth
 // @Param clientId path string true "Client ID"
 // @Success 200 {object} entity.OIDCClient
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /oidc-client/{clientId} [get]
 func (r *V1) oidcClient(ctx *gin.Context, _ *managementRequest) {
 	client, err := r.oidc.Client(ctx.Request.Context(), ctx.Param("clientId"))
@@ -54,7 +55,7 @@ func (r *V1) oidcClient(ctx *gin.Context, _ *managementRequest) {
 // @Accept json
 // @Param request body request.OIDCClient true "Registration"
 // @Success 201 {object} response.SavedClient
-// @Failure 400,401,403,409,503 {object} response.Error
+// @Failure 400,401,403,409,503 {object} problem.Detail
 // @Router /oidc-client [post]
 func (r *V1) createClient(ctx *gin.Context, _ *managementRequest) {
 	r.saveClient(ctx, true)
@@ -67,7 +68,7 @@ func (r *V1) createClient(ctx *gin.Context, _ *managementRequest) {
 // @Param clientId path string true "Client ID"
 // @Param request body request.OIDCClient true "Registration"
 // @Success 200 {object} response.SavedClient
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /oidc-client/{clientId} [put]
 func (r *V1) updateClient(ctx *gin.Context, _ *managementRequest) {
 	r.saveClient(ctx, false)
@@ -106,7 +107,7 @@ func (r *V1) saveClient(ctx *gin.Context, create bool) {
 // @Security BearerAuth
 // @Param clientId path string true "Client ID"
 // @Success 204
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /oidc-client/{clientId} [delete]
 func (r *V1) deleteClient(ctx *gin.Context, _ *managementRequest) {
 	if err := r.oidc.DeleteClient(ctx.Request.Context(), ctx.Param("clientId")); err != nil {
@@ -123,7 +124,7 @@ func (r *V1) deleteClient(ctx *gin.Context, _ *managementRequest) {
 // @Accept json
 // @Param request body request.OIDCInteraction true "Challenge and optional decision"
 // @Success 200 {object} entity.InteractionResult
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /auth/oidc/anonymous [post]
 func (r *V1) oidcAnonymous(ctx *gin.Context) {
 	r.interaction(ctx, "", false)
@@ -134,7 +135,7 @@ func (r *V1) oidcAnonymous(ctx *gin.Context) {
 // @Accept json
 // @Param request body request.OIDCInteraction true "Challenge and optional decision"
 // @Success 200 {object} entity.InteractionResult
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /auth/oidc/logout [post]
 func (r *V1) oidcPublicLogout(ctx *gin.Context) {
 	r.interaction(ctx, entity.OIDCLogout, false)
@@ -146,7 +147,7 @@ func (r *V1) oidcPublicLogout(ctx *gin.Context) {
 // @Accept json
 // @Param request body request.OIDCInteraction true "Challenge and optional decision"
 // @Success 200 {object} entity.InteractionResult
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /me/oidc/login [post]
 func (r *V1) oidcLogin(ctx *gin.Context) {
 	r.interaction(ctx, entity.OIDCLogin, true)
@@ -158,7 +159,7 @@ func (r *V1) oidcLogin(ctx *gin.Context) {
 // @Accept json
 // @Param request body request.OIDCInteraction true "Challenge and optional decision"
 // @Success 200 {object} entity.InteractionResult
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /me/oidc/consent [post]
 func (r *V1) oidcConsent(ctx *gin.Context) {
 	r.interaction(ctx, entity.OIDCConsent, true)
@@ -170,7 +171,7 @@ func (r *V1) oidcConsent(ctx *gin.Context) {
 // @Accept json
 // @Param request body request.OIDCInteraction true "Challenge and optional decision"
 // @Success 200 {object} entity.InteractionResult
-// @Failure 400,401,403,404,503 {object} response.Error
+// @Failure 400,401,403,404,503 {object} problem.Detail
 // @Router /me/oidc/logout [post]
 func (r *V1) oidcLogout(ctx *gin.Context) {
 	r.interaction(ctx, entity.OIDCLogout, true)

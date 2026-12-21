@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	protov1 "github.com/evrone/go-clean-template/docs/proto/v1"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -92,9 +93,7 @@ func TestHTTPRegisterV1(t *testing.T) {
 			resp := registerUser(t, tt.username, tt.email, tt.password)
 			defer resp.Body.Close()
 
-			if resp.StatusCode != tt.expected {
-				t.Errorf("Expected status %d, got %d", tt.expected, resp.StatusCode)
-			}
+			checkAuthResponse(t, resp, tt.expected)
 		})
 	}
 }
@@ -149,9 +148,7 @@ func TestHTTPLoginV1(t *testing.T) {
 
 			defer resp.Body.Close()
 
-			if resp.StatusCode != tt.expected {
-				t.Errorf("Expected status %d, got %d", tt.expected, resp.StatusCode)
-			}
+			checkAuthResponse(t, resp, tt.expected)
 
 			if tt.checkToken {
 				result := parseJSON[struct {
@@ -294,4 +291,29 @@ func TestGRPCAuthProfileV1(t *testing.T) {
 	if profileResp.GetEmail() == "" {
 		t.Error("Expected non-empty email")
 	}
+}
+
+func checkAuthResponse(t *testing.T, resp *http.Response, expected int) {
+	t.Helper()
+	require.Equal(t, expected, resp.StatusCode)
+
+	if expected < http.StatusBadRequest {
+		return
+	}
+
+	require.Equal(t, "application/problem+json", resp.Header.Get("Content-Type"))
+	body := parseJSON[struct {
+		Type     string
+		Title    string
+		Status   int
+		Detail   string
+		Instance string
+	}](t, resp)
+
+	require.Equal(t, resp.StatusCode, body.Status)
+	require.Equal(t, http.StatusText(resp.StatusCode), body.Title)
+	require.Equal(t, fmt.Sprintf("%s#%d", resp.Request.URL.Path, body.Status), body.Type)
+	require.NotEmpty(t, body.Instance)
+	require.NotEmpty(t, body.Detail)
+	require.NotContains(t, body.Detail, testPassword)
 }

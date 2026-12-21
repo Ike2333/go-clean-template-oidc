@@ -3,7 +3,9 @@ package restapi
 import (
 	"io/fs"
 	"net/http"
+	"strings"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files/v2"
 	"github.com/swaggo/swag"
@@ -40,7 +42,7 @@ func newSwaggerHandler() gin.HandlerFunc {
 		case "/index.html":
 			data, err := fs.ReadFile(swaggerFiles.FS, "index.html")
 			if err != nil {
-				ctx.AbortWithStatus(http.StatusInternalServerError)
+				problem.Abort(ctx, http.StatusInternalServerError, "API documentation unavailable")
 
 				return
 			}
@@ -49,7 +51,7 @@ func newSwaggerHandler() gin.HandlerFunc {
 		case "/doc.json":
 			doc, err := swag.ReadDoc(swag.Name)
 			if err != nil {
-				ctx.AbortWithStatus(http.StatusInternalServerError)
+				problem.Abort(ctx, http.StatusInternalServerError, "API documentation unavailable")
 
 				return
 			}
@@ -58,6 +60,12 @@ func newSwaggerHandler() gin.HandlerFunc {
 		case "/swagger-initializer.js":
 			ctx.Data(http.StatusOK, "application/javascript; charset=utf-8", []byte(_swaggerInitializerJS))
 		default:
+			if _, err := fs.Stat(swaggerFiles.FS, strings.TrimPrefix(ctx.Param("any"), "/")); err != nil {
+				problem.Abort(ctx, http.StatusNotFound, "documentation asset not found")
+
+				return
+			}
+
 			fileServer.ServeHTTP(ctx.Writer, ctx.Request)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"runtime/debug"
 	"strings"
 
+	"github.com/evrone/go-clean-template/internal/controller/restapi/problem"
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/gin-gonic/gin"
 )
@@ -27,7 +28,7 @@ func buildPanicMessage(ctx *gin.Context, err any) string {
 func logPanic(l logger.Interface) gin.RecoveryFunc {
 	return func(ctx *gin.Context, err any) {
 		l.Error(buildPanicMessage(ctx, err))
-		ctx.AbortWithStatus(http.StatusInternalServerError)
+		problem.Abort(ctx, http.StatusInternalServerError, "internal server error")
 	}
 }
 
