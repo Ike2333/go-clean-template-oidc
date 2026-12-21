@@ -164,7 +164,7 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 `/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
 
-The full stack serves Web, API and S3 on separate hosts over one HTTPS port. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
+The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
 
 `make compose-up-all` runs `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
 
@@ -198,11 +198,11 @@ make compose-up-all
 
 - [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the temporary password from the app logs and change it.
 - REST API:
-  - http://app.lvh.me/healthz | https://api.127.0.0.1.nip.io:5173/healthz
-  - http://app.lvh.me/metrics | https://api.127.0.0.1.nip.io:5173/metrics
-  - http://app.lvh.me/swagger | https://api.127.0.0.1.nip.io:5173/swagger/index.html
+  - https://api.127.0.0.1.nip.io:5173/healthz
+  - https://api.127.0.0.1.nip.io:5173/metrics
+  - https://api.127.0.0.1.nip.io:5173/swagger/index.html
 - gRPC:
-  - URL: `tcp://grpc.lvh.me:8081` | `tcp://127.0.0.1:8081`
+  - URL: `tcp://127.0.0.1:8081`
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
@@ -211,7 +211,7 @@ make compose-up-all
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (traces UI):
-  - http://jaeger.lvh.me | http://127.0.0.1:16686
+  - http://127.0.0.1:16686
 
 ## Observability
 

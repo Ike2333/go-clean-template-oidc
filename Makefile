@@ -25,8 +25,8 @@ DEV_TLS_DIR ?= ./.local-tls
 dev-tls: ## Prepare local HTTPS certificates for the console and upload hosts
 	sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
 
-compose-up-all: dev-tls ## Run docker compose (with backend, reverse proxy and web console)
-	$(CONSOLE_STACK) up --build -d
+compose-up-all: dev-tls ## Start the full stack with the web console as the HTTPS proxy
+	$(CONSOLE_STACK) up --build -d --remove-orphans
 
 restart-rustfs: ## Restart RustFS after changing its console settings
 	$(CONSOLE_STACK) restart rustfs

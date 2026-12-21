@@ -164,7 +164,7 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 未登录用户在 `/oidc/login` 的独立表单中填写用户名和密码，已登录用户直接进入 `/oidc/consent`。取消登录或拒绝授权时，平台通过 Hydra 返回 `access_denied`。
 
-完整环境将 Web、API 和 S3 分别放在同一 HTTPS 端口的三个子域。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
+Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
 
 `make compose-up-all` 自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
 
@@ -198,11 +198,11 @@ make compose-up-all
 
 - [管理控制台](https://web.127.0.0.1.nip.io:5173)。使用 `admin` 和应用日志中的临时密码登录后修改密码。
 - REST API:
-  - http://app.lvh.me/healthz | https://api.127.0.0.1.nip.io:5173/healthz
-  - http://app.lvh.me/metrics | https://api.127.0.0.1.nip.io:5173/metrics
-  - http://app.lvh.me/swagger | https://api.127.0.0.1.nip.io:5173/swagger/index.html
+  - https://api.127.0.0.1.nip.io:5173/healthz
+  - https://api.127.0.0.1.nip.io:5173/metrics
+  - https://api.127.0.0.1.nip.io:5173/swagger/index.html
 - gRPC:
-  - URL: `tcp://grpc.lvh.me:8081` | `tcp://127.0.0.1:8081`
+  - URL: `tcp://127.0.0.1:8081`
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
@@ -211,7 +211,7 @@ make compose-up-all
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - Jaeger (链路追踪 UI):
-  - http://jaeger.lvh.me | http://127.0.0.1:16686
+  - http://127.0.0.1:16686
 
 ## 可观测性
 

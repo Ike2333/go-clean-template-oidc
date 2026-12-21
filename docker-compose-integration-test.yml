@@ -13,10 +13,7 @@ services:
       REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
     depends_on:
       - app
-    networks:
-      app_network:
-        aliases:
-          - test.lvh.me
+    networks: [app_network]
 
 
 networks:
