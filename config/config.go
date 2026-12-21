@@ -113,6 +113,16 @@ type (
 	}
 )
 
+// MigrationURL reads only the database connection settings for the standalone migrator.
+func MigrationURL() (string, error) {
+	settings, err := env.ParseAs[pg]()
+	if err != nil {
+		return "", fmt.Errorf("database configuration: %w", err)
+	}
+
+	return settings.URL, nil
+}
+
 // NewConfig returns app config.
 func NewConfig() (*Config, error) {
 	cfg := &Config{}

@@ -42,7 +42,7 @@ x-backend-app-environment: &x-backend-app-environment
   OIDC_DEFAULT_GROUPS: "${OIDC_DEFAULT_GROUPS-}"
   # PG
   PG_POOL_MAX: "2"
-  PG_URL: "postgres://user:myAwEsOm3pa55%40w0rd@db:5432/db"
+  PG_URL: &app-pg-url "postgres://user:myAwEsOm3pa55%40w0rd@db:5432/db"
   # gRPC
   GRPC_PORT: "8081"
   # Metrics
@@ -167,6 +167,18 @@ services:
       - "6831:6831/udp" # Jaeger agent UDP
     networks: [app_network]
 
+  migration:
+    platform: linux/amd64
+    build:
+      context: .
+      target: migration
+    environment:
+      PG_URL: *app-pg-url
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app_network]
+
   app:
     container_name: app
     platform: linux/amd64
@@ -181,8 +193,8 @@ services:
       - "8080:8080"
       - "8081:8081"
     depends_on:
-      db:
-        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
       redis:
         condition: service_started
       jaeger:

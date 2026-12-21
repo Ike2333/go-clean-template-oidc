@@ -14,7 +14,7 @@ golang服务的整洁架构模板
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
-[![ORM](https://img.shields.io/badge/GORM-ORM%20%26%20AutoMigrate-blue)](https://gorm.io/)
+[![ORM](https://img.shields.io/badge/GORM-ORM-blue)](https://gorm.io/)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
@@ -184,6 +184,7 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 # WSL2
 make compose-up-dev
 # Windows, terminal 1
+make migrate
 make run
 # Windows, terminal 2
 cd web
@@ -276,6 +277,16 @@ http:
 
 配置和日志能力初始化。主要的功能在 `internal/app/app.go`
 
+### `cmd/migration/main.go`
+
+独立的 [Goose](https://github.com/pressly/goose) 程序将 `internal/repo/persistent/migration/` 中内嵌的 SQL 应用到 `PG_URL` 指向的数据库。完整 Compose 环境会等待一次性 `migration` 服务成功退出后再启动 `app`。本地开发时，在首次启动及新增迁移后执行 `make migrate`。使用以下命令可单独构建可执行文件到 `bin/`。
+
+```sh
+make build-migration
+```
+
+升级前请备份现有数据库。版本 1 会创建缺失的表和索引，保留原有 GORM 表中的数据。每次执行使用 PostgreSQL 咨询锁，并将已应用的版本记录到 `goose_db_version`。变更表结构时新增带版本号的 SQL 文件，并同步更新 GORM 模型。已执行的迁移文件保持不变。Hydra 仍独立迁移。
+
 ### `config`
 
 `REDIS_ADDR` 默认为 `127.0.0.1:6379`。启用认证时设置 `REDIS_PASSWORD`。`REDIS_CACHE_TTL` 默认为 `5m`，必须为正值。
@@ -355,13 +366,7 @@ Protobuf 文件。它们用于为 gRPC 服务生成 Go 代码。
 
 对于大量的依赖，可以使用[wire](https://github.com/google/wire)
 
-`migrate.go` 文件用于基于 [GORM](https://gorm.io/) `AutoMigrate` 执行 Model-First 数据库自动迁移（模型定义位于
-`internal/repo/persistent/model/`）。
-只有在构建时显式指定 _migrate_ 标签才会被编译（否则使用空实现 `migrate_noop.go`），例如：
-
-```sh
-go run -tags migrate ./cmd/app
-```
+数据库结构就绪后，应用负责初始化权限目录和管理员账号。只有独立迁移程序负责修改表结构。
 
 ### `internal/controller`
 

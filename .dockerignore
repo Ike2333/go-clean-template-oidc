@@ -9,6 +9,7 @@
 .gitignore
 
 coverage.txt
+bin/
 
 docker-compose.yml
 

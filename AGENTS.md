@@ -24,7 +24,9 @@ different settings than CI. Use the target, not the tool.
 | Start PostgreSQL | `make compose-up` | `docker compose up` |
 | Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
 | Tear down | `make compose-down` | `docker compose down` |
-| Run the app locally | `make run` | `go run ./cmd/app` — the target builds with `-tags migrate` |
+| Build the standalone Goose migrator | `make build-migration` | `go build ./cmd/migration` |
+| Apply pending SQL migrations locally | `make migrate` | `go run ./cmd/migration` |
+| Run the app locally | `make run` | `go run ./cmd/app` — the target prepares development TLS |
 | Full check before pushing | `make pre-commit` | running the steps by hand |
 
 `make help` lists every target.
@@ -228,14 +230,15 @@ the examples in `README.md`.
 
 ## Database
 
-Persistence uses **GORM** in a model-first setup on top of `*pgxpool.Pool` (bridged via
+Persistence uses **GORM** on top of `*pgxpool.Pool` (bridged via
 `pgx/v5/stdlib.OpenDBFromPool` so `otelpgx` tracing and `pgxpool` sizing remain active) with
 `TranslateError: true` in `pkg/postgres/postgres.go`. GORM persistence models live in
 `internal/repo/persistent/model/` and are registered in `model.All()`. Keep `internal/entity` free
-of GORM imports and tags, and convert between `model.*` and `entity.*` inside each repository. The
-app runs `model.AutoMigrate` at startup only when built with the `migrate` build tag
-(`internal/app/migrate.go`, with `internal/app/migrate_noop.go` as the `!migrate` stub) — that is
-what `make run` and the Dockerfile do. Prefer the GORM generics API (`gorm.G[T](r.DB)`) via the
+of GORM imports and tags, and convert between `model.*` and `entity.*` inside each repository.
+For schema changes add a numbered Goose SQL migration in `internal/repo/persistent/migration/`.
+The standalone `cmd/migration` binary records applied versions in `goose_db_version`. Run
+`make migrate` before local startup when migrations are pending. Compose runs the `migration`
+service before starting the app. Prefer the GORM generics API (`gorm.G[T](r.DB)`) via the
 embedded `*postgres.Postgres`, use explicit `Select(...)` when updating nullable/zero-value fields,
 and never use raw string concatenation in queries.
 

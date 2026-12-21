@@ -15,14 +15,23 @@ COPY . /app
 
 WORKDIR /app
 
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -tags migrate -o /bin/app ./cmd/app
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 
-# Step 3: Final
-FROM scratch
+FROM builder AS migration-builder
+RUN go build -o /bin/migration ./cmd/migration
+
+FROM scratch AS migration
+COPY --from=migration-builder /bin/migration /migration
+COPY --from=migration-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+ENTRYPOINT ["/migration"]
+
+FROM builder AS app-builder
+RUN go build -o /bin/app ./cmd/app
+
+FROM scratch AS app
 
 COPY --from=builder /app/config /config
-COPY --from=builder /bin/app /app
+COPY --from=app-builder /bin/app /app
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 
 CMD ["/app"]

@@ -12,7 +12,7 @@ DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
 .PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
-	swag-v1 proto-v1 deps format run linter-golangci test mock \
+	swag-v1 proto-v1 deps format run migrate build-migration linter-golangci test mock \
 	bin-deps pre-commit
 
 help: ## Display this help screen
@@ -41,7 +41,8 @@ restart-rustfs: ## Restart RustFS after changing its console settings
 	$(CONSOLE_STACK) restart rustfs
 
 compose-up-integration-test: dev-tls ## Run the integration suite and its dependencies
-	$(INTEGRATION_TEST_STACK) up --build --abort-on-container-exit --exit-code-from integration-test integration-test; exit_code=$$?; \
+	$(INTEGRATION_TEST_STACK) up --build -d app && \
+	$(INTEGRATION_TEST_STACK) run --rm --no-deps --build integration-test; exit_code=$$?; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 
 compose-down: ## Down docker compose
@@ -66,8 +67,16 @@ format: ## Run code formatter
 
 run: export S3_PRESIGN_ENDPOINT := $(or $(S3_PRESIGN_ENDPOINT),https://s3.127.0.0.1.nip.io:5173)
 run: export SSL_CERT_DIR := $(DEV_TLS_DIR):/etc/ssl/certs
-run: dev-tls ## Run app locally with auto-migrations
-	go run -tags migrate ./cmd/app
+run: dev-tls ## Run the application locally after make migrate
+	go run ./cmd/app
+
+MIGRATION_BIN := ./bin/migration$(if $(filter Windows_NT,$(OS)),.exe)
+
+build-migration: ## Build the standalone database migration executable
+	go build -o $(MIGRATION_BIN) ./cmd/migration
+
+migrate: build-migration ## Apply pending Goose migrations to PG_URL
+	$(MIGRATION_BIN)
 
 linter-golangci: ## Run golangci-lint
 	go tool golangci-lint run

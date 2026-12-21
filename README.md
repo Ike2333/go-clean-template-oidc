@@ -14,7 +14,7 @@ Clean Architecture template for Golang services
 [![API Documentation](https://img.shields.io/badge/Swagger-API%20Documentation-blue)](https://github.com/swaggo/swag)
 [![Validation](https://img.shields.io/badge/Validator-Data%20Integrity-blue)](https://github.com/go-playground/validator)
 [![JSON Handling](https://img.shields.io/badge/Go--JSON-Fast%20Serialization-blue)](https://github.com/goccy/go-json)
-[![ORM](https://img.shields.io/badge/GORM-ORM%20%26%20AutoMigrate-blue)](https://gorm.io/)
+[![ORM](https://img.shields.io/badge/GORM-ORM-blue)](https://gorm.io/)
 [![Logging](https://img.shields.io/badge/ZeroLog-Structured%20Logging-blue)](https://github.com/rs/zerolog)
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/prometheus/client_golang)
 [![Tracing](https://img.shields.io/badge/OpenTelemetry-Distributed%20Tracing-blue)](https://opentelemetry.io/)
@@ -184,6 +184,7 @@ Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `m
 # WSL2
 make compose-up-dev
 # Windows, terminal 1
+make migrate
 make run
 # Windows, terminal 2
 cd web
@@ -280,6 +281,16 @@ Configuration (see [.env.example](.env.example)):
 Configuration and logger initialization. Then the main function "continues" in
 `internal/app/app.go`.
 
+### `cmd/migration/main.go`
+
+The standalone [Goose](https://github.com/pressly/goose) executable applies the SQL embedded from `internal/repo/persistent/migration/` to `PG_URL`. The full Compose stack waits for the one-shot `migration` service to succeed before starting `app`. For local development run `make migrate` before the first startup and after adding migrations. Use the following target to build the executable separately in `bin/`.
+
+```sh
+make build-migration
+```
+
+Back up existing databases before upgrading. Version 1 creates missing tables and indexes and preserves data in the existing GORM schema. Each run uses a PostgreSQL advisory lock and records applied versions in `goose_db_version`. Add a new numbered SQL file for every schema change and update the GORM models to match. Keep previously applied files unchanged. Hydra migrations remain independent.
+
 ### `config`
 
 `REDIS_ADDR` defaults to `127.0.0.1:6379`. Set `REDIS_PASSWORD` when authentication is required. `REDIS_CACHE_TTL` defaults to `5m` and must be positive.
@@ -361,14 +372,7 @@ If `app.go` starts to grow, you can split it into multiple files.
 
 For a large number of injections, [wire](https://github.com/google/wire) can be used.
 
-The `migrate.go` file runs model-first database auto-migrations via [GORM](https://gorm.io/) `AutoMigrate` for the
-models defined in `internal/repo/persistent/model/`.
-It is included only when built with the _migrate_ tag (otherwise `migrate_noop.go` is compiled as a no-op).
-For example:
-
-```sh
-go run -tags migrate ./cmd/app
-```
+The application initializes the permission catalog and administrator account after the schema is ready. Only the migration executable changes the database schema.
 
 ### `internal/controller`
 
