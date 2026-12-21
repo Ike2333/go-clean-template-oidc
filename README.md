@@ -193,7 +193,7 @@ Dynamic redirects use `HYDRA_ISSUER` and `/oidc/callback/{providerId}`. A fixed 
 | Anonymous | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
 | Initiating browser | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
 
-The browser completes the authorization code flow with PKCE. A secure HttpOnly cookie binds the browser to a single-use Redis record for up to ten minutes. A verified `iss` and `sub` identify an existing local account. On first login the callback returns `202` and prompts for a username. A conflict returns `409` and allows another attempt until expiry. Only a successful submission creates both the account and the binding. These users start without a local password, roles or organizations. Third-party groups confer no local permissions. Successful logins use the regular session and record `OIDC` in the login log.
+The browser completes the authorization code flow with PKCE. A secure HttpOnly cookie binds the browser to a single-use Redis record for up to ten minutes. A verified `iss` and `sub` identify an existing local account. On first login the callback returns `202` with the remaining lifetime in seconds (`expiresIn`). The username form closes when that deadline passes. A conflict returns `409` and allows another attempt until expiry. Only a successful submission creates both the account and the binding. These users start without a local password, roles or organizations. Third-party groups confer no local permissions. Successful logins use the regular session and record `OIDC` in the login log.
 
 ## Quick start
 

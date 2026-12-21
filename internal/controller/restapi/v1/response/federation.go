@@ -1,5 +1,6 @@
 package response
 
 type Enrollment struct {
-	UsernameRequired bool `json:"usernameRequired"`
+	ExpiresIn        int64 `json:"expiresIn"` // Seconds left until the original sign-in deadline.
+	UsernameRequired bool  `json:"usernameRequired"`
 }

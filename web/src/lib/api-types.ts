@@ -393,6 +393,11 @@ export interface OidcProvider extends ProviderSettings {
   revision: string;
 }
 
+export interface ProviderEnrollment {
+  usernameRequired: true;
+  expiresIn: number;
+}
+
 export type ProviderLogin = { providerId: string; state: string } & ({ code: string } | { username: string });
 
 export interface OidcClient {

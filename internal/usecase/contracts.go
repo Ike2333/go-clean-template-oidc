@@ -17,8 +17,8 @@ type (
 		Save(ctx context.Context, p *entity.Provider, create bool) error
 		Delete(ctx context.Context, id string) error
 		Start(ctx context.Context, id string) (*entity.AuthorizationURL, error)
-		Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error)
-		Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error)
+		Callback(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error)
+		Complete(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error)
 	}
 
 	Monitor interface {

@@ -65,7 +65,7 @@ func (t *traced) Start(ctx context.Context, id string) (*entity.AuthorizationURL
 	return result, err
 }
 
-func (t *traced) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (t *traced) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "Federation.Callback")
 	result, err := t.next.Callback(ctx, req)
 	endSpan(span, err)
@@ -73,7 +73,7 @@ func (t *traced) Callback(ctx context.Context, req *entity.LoginRequest) (*entit
 	return result, err
 }
 
-func (t *traced) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (t *traced) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	ctx, span := otel.Tracer(_tracerName).Start(ctx, "Federation.Complete")
 	result, err := t.next.Complete(ctx, req)
 	endSpan(span, err)

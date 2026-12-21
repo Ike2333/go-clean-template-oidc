@@ -45,6 +45,12 @@ type LoginRequest struct {
 	Client                                     Client
 }
 
+// LoginResult carries a session or the original deadline for choosing a local username.
+type LoginResult struct {
+	Tokens             *Tokens
+	EnrollmentDeadline time.Time
+}
+
 type AuthorizationURL struct {
 	URL     string `json:"url"`
 	State   string `json:"state"`

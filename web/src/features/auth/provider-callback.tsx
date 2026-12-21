@@ -7,6 +7,8 @@ import { Logo } from '../../components/logo';
 import { ApiError } from '../../lib/api';
 import { canCheckUsername, usernameAvailabilityMessage, useUsernameAvailability } from '../../hooks/use-username-availability';
 
+const expiredMessage = '设置用户名的时间已过，请返回登录页重新授权。';
+
 function failure(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return '本地账号已停用，请联系管理员。';
   return '第三方登录未完成，授权可能已失效。请返回登录页重试。';
@@ -22,7 +24,7 @@ export default function ProviderCallback() {
   const code = query.get('code');
   const started = useRef(false);
   const destination = useRef('/');
-  const [enroll, setEnroll] = useState(false);
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [fieldError, setFieldError] = useState('');
@@ -46,8 +48,13 @@ export default function ProviderCallback() {
       }
       try {
         const step = await login({ providerId, state, code });
-        if (step === 'usernameRequired') setEnroll(true);
-        else void navigate(destination.current, { replace: true });
+        if (!step) {
+          void navigate(destination.current, { replace: true });
+        } else if (step.expiresIn > 0) {
+          setDeadline(Date.now() + step.expiresIn * 1000);
+        } else {
+          setError(expiredMessage);
+        }
       } catch (err) {
         setError(failure(err));
       }
@@ -55,9 +62,26 @@ export default function ProviderCallback() {
     void exchange();
   }, [code, location.pathname, login, navigate, providerId, query, state, status]);
 
+  useEffect(() => {
+    if (deadline === null) return;
+    const expire = () => setError(expiredMessage);
+    const checkDeadline = () => {
+      if (Date.now() >= deadline) expire();
+    };
+    const timer = window.setTimeout(expire, Math.max(0, deadline - Date.now()));
+    document.addEventListener('visibilitychange', checkDeadline);
+    window.addEventListener('pageshow', checkDeadline);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', checkDeadline);
+      window.removeEventListener('pageshow', checkDeadline);
+    };
+  }, [deadline]);
+
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || deadline === null) return;
+    if (Date.now() >= deadline) return setError(expiredMessage);
     if (!canCheckUsername(username) || /\s/.test(username)) {
       setFieldError('请输入 1 至 64 个字符，不能包含空白字符。');
       return;
@@ -65,6 +89,7 @@ export default function ProviderCallback() {
     setPending(true);
     try {
       if ((await check.check(username))?.available === false) return;
+      if (Date.now() >= deadline) return setError(expiredMessage);
       await login({ providerId, state, username });
       void navigate(destination.current, { replace: true });
     } catch (err) {
@@ -80,7 +105,7 @@ export default function ProviderCallback() {
       <Card sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 5 } }}>
         <Stack sx={{ gap: 3 }}>
           <Logo />
-          {error ? <Alert severity='error'>{error}</Alert> : enroll ? (
+          {error ? <Alert severity='error'>{error}</Alert> : deadline !== null ? (
             <Stack component='form' onSubmit={submit} noValidate sx={{ gap: 2.5 }}>
               <Typography variant='h2'>设置用户名</Typography>
               <Typography variant='body2' color='text.secondary'>
@@ -99,7 +124,7 @@ export default function ProviderCallback() {
               <LinearProgress />
             </Stack>
           )}
-          {(enroll || error) && <Button component={Link} to='/login' replace disabled={pending}>返回登录页</Button>}
+          {(deadline !== null || error) && <Button component={Link} to='/login' replace disabled={pending}>返回登录页</Button>}
         </Stack>
       </Card>
     </Box>

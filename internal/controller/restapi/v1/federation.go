@@ -2,6 +2,7 @@ package v1
 
 import (
 	"net/http"
+	"time"
 
 	_ "github.com/evrone/go-clean-template/internal/controller/restapi/problem" // Swagger problem schema.
 	"github.com/evrone/go-clean-template/internal/controller/restapi/v1/request"
@@ -200,19 +201,20 @@ func (r *V1) externalLogin(ctx *gin.Context, req *entity.LoginRequest) {
 		action = r.federation.Complete
 	}
 
-	tokens, err := action(ctx.Request.Context(), req)
+	result, err := action(ctx.Request.Context(), req)
 	if err != nil {
 		r.failure(ctx, err)
 
 		return
 	}
 
-	if tokens == nil {
-		ctx.JSON(http.StatusAccepted, response.Enrollment{UsernameRequired: true})
+	if result.Tokens == nil {
+		remaining := max(0, int64(time.Until(result.EnrollmentDeadline)/time.Second))
+		ctx.JSON(http.StatusAccepted, response.Enrollment{UsernameRequired: true, ExpiresIn: remaining})
 
 		return
 	}
 
 	ctx.SetCookie(cookie, "", -1, "/", "", true, true)
-	sendTokens(ctx, *tokens)
+	sendTokens(ctx, *result.Tokens)
 }

@@ -5156,6 +5156,10 @@ const docTemplate = `{
         "github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Enrollment": {
             "type": "object",
             "properties": {
+                "expiresIn": {
+                    "description": "Seconds left until the original sign-in deadline.",
+                    "type": "integer"
+                },
                 "usernameRequired": {
                     "type": "boolean"
                 }

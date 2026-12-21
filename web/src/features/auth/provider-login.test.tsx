@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { act, StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -43,7 +43,7 @@ function callback(login: AuthContextValue['login']) {
 
 it('exchanges one code and waits for a unique name before continuing', async () => {
   const user = userEvent.setup();
-  const login = vi.fn().mockResolvedValueOnce('usernameRequired').mockRejectedValueOnce(new api.ApiError('taken', 409)).mockResolvedValue(undefined);
+  const login = vi.fn().mockResolvedValueOnce({ usernameRequired: true, expiresIn: 120 }).mockRejectedValueOnce(new api.ApiError('taken', 409)).mockResolvedValue(undefined);
   vi.mocked(api.checkUsernameAvailability).mockImplementation(async (username) => ({ username, available: username !== 'admin' }));
   callback(login);
   const input = await screen.findByRole('textbox', { name: '用户名' });
@@ -69,4 +69,21 @@ it('returns a known identity to its original page without asking for a name', as
   expect(await screen.findByText('Profile')).toBeVisible();
   expect(login).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('textbox')).toBeNull();
+});
+
+it('expires the enrollment prompt on the remaining server lifetime', async () => {
+  vi.useFakeTimers();
+  try {
+    const login = vi.fn().mockResolvedValueOnce({ usernameRequired: true, expiresIn: 3 });
+    await act(async () => callback(login));
+    expect(screen.getByRole('button', { name: '创建账号并登录' })).toBeEnabled();
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: '创建账号并登录' })).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('请返回登录页重新授权');
+    expect(screen.getByRole('link', { name: '返回登录页' })).toHaveAttribute('href', '/login');
+    expect(login).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

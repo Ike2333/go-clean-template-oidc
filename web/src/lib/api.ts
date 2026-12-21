@@ -6,7 +6,7 @@ import type {
   LoginLogResp,
   LoginReq,
   MeResp,
-  OidcProvider, ProviderLink, ProviderLogin, ProviderSettings,
+  OidcProvider, ProviderEnrollment, ProviderLink, ProviderLogin, ProviderSettings,
   OidcClient,
   OidcClientPage,
   OidcClientReq,
@@ -278,7 +278,7 @@ export async function providerLogin({ providerId, ...body }: ProviderLogin) {
   const path = `/auth/providers/${encodeURIComponent(providerId)}/${step}`;
   const response = await request(path, { method: 'POST', body }, false);
   if (!response.ok) throw await toApiError(response);
-  if (response.status === 202) return 'usernameRequired' as const;
+  if (response.status === 202) return parseJson<ProviderEnrollment>(response);
   organizationStore.clear();
   acceptToken(await parseJson<TokenResp>(response));
 }

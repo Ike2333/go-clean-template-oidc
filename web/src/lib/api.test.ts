@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {ApiError, apiFetch, getMe, refreshAccessToken, switchOrganization, uploadAvatar, uploadOrganizationLogo} from './api';
+import {ApiError, apiFetch, getMe, providerLogin, refreshAccessToken, switchOrganization, uploadAvatar, uploadOrganizationLogo} from './api';
 import type {MeResp, PresignedUpload} from './api-types';
 import {organizationStore} from './organization';
 import {sessionStore} from './session';
@@ -20,6 +20,20 @@ describe('API session handling', () => {
   afterEach(() => {
     closeSessionSyncChannel();
     vi.unstubAllGlobals();
+  });
+
+  it('passes the remaining enrollment lifetime to the form without starting a session', async () => {
+    const enrollment = { usernameRequired: true, expiresIn: 43 };
+    const fetchMock = vi.fn().mockResolvedValueOnce(json(enrollment, 202));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await providerLogin({ providerId: 'test', state: 'attempt', code: 'authorization-code' });
+    expect(result).toEqual(enrollment);
+    expect(sessionStore.get()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith('/v1/auth/providers/test/callback', expect.objectContaining({
+      method: 'POST',
+      credentials: 'include',
+    }));
   });
 
   it('deduplicates concurrent refresh calls into one request', async () => {

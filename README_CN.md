@@ -193,7 +193,7 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 | 匿名用户 | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
 | 发起登录的浏览器 | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
 
-浏览器使用带 PKCE 的授权码流程。安全的 HttpOnly Cookie 将浏览器与 Redis 中的一次性记录绑定，有效期最长十分钟。系统通过验证后的 `iss` 和 `sub` 识别本地账号。首次登录时回调返回 `202`，提示设置用户名。重名返回 `409`，用户可在到期前重试。提交成功后，系统才会在同一事务中创建账号和绑定关系。新账号没有本地密码、角色或组织，第三方分组不会授予本地权限。登录成功后沿用现有会话机制，登录日志记录为 `OIDC`。
+浏览器使用带 PKCE 的授权码流程。安全的 HttpOnly Cookie 将浏览器与 Redis 中的一次性记录绑定，有效期最长十分钟。系统通过验证后的 `iss` 和 `sub` 识别本地账号。首次登录时回调返回 `202` 和剩余有效秒数（`expiresIn`），到期后自动关闭用户名表单。重名返回 `409`，用户可在到期前重试。提交成功后，系统才会在同一事务中创建账号和绑定关系。新账号没有本地密码、角色或组织，第三方分组不会授予本地权限。登录成功后沿用现有会话机制，登录日志记录为 `OIDC`。
 
 ## 快速开始
 

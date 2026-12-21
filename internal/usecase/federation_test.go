@@ -49,9 +49,10 @@ func TestFederationEnrollment(t *testing.T) {
 	remote.EXPECT().Exchange(gomock.Any(), p, req.Code, attempt).Return(identity, nil)
 	users.EXPECT().LoginIdentity(gomock.Any(), identity, "", req.Client).Return(entity.Tokens{}, entity.ErrUserNotFound)
 
-	tokens, err := uc.Callback(ctx, req)
+	result, err := uc.Callback(ctx, req)
 	require.NoError(t, err)
-	require.Nil(t, tokens)
+	require.Nil(t, result.Tokens)
+	require.Equal(t, attempt.ExpiresAt, result.EnrollmentDeadline)
 	require.Equal(t, identity, attempt.Identity)
 	require.NotEqual(t, firstKey, key)
 
@@ -67,9 +68,9 @@ func TestFederationEnrollment(t *testing.T) {
 
 	req.Username = "available"
 	users.EXPECT().LoginIdentity(gomock.Any(), identity, req.Username, req.Client).Return(entity.Tokens{Access: "issued"}, nil)
-	tokens, err = uc.Complete(ctx, req)
+	result, err = uc.Complete(ctx, req)
 	require.NoError(t, err)
-	require.Equal(t, "issued", tokens.Access)
+	require.Equal(t, "issued", result.Tokens.Access)
 }
 
 func TestFederationRejectsStaleLogin(t *testing.T) {

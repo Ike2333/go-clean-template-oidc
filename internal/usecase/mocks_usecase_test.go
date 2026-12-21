@@ -43,10 +43,10 @@ func (m *MockFederation) EXPECT() *MockFederationMockRecorder {
 }
 
 // Callback mocks base method.
-func (m *MockFederation) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (m *MockFederation) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Callback", ctx, req)
-	ret0, _ := ret[0].(*entity.Tokens)
+	ret0, _ := ret[0].(*entity.LoginResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -58,10 +58,10 @@ func (mr *MockFederationMockRecorder) Callback(ctx, req any) *gomock.Call {
 }
 
 // Complete mocks base method.
-func (m *MockFederation) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (m *MockFederation) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Complete", ctx, req)
-	ret0, _ := ret[0].(*entity.Tokens)
+	ret0, _ := ret[0].(*entity.LoginResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

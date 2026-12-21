@@ -164,7 +164,7 @@ func (uc *UseCase) take(ctx context.Context, req *entity.LoginRequest, enroll bo
 	return attempt, p, nil
 }
 
-func (uc *UseCase) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (uc *UseCase) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	attempt, p, err := uc.take(ctx, req, false)
 	if err != nil {
 		return nil, err
@@ -192,17 +192,17 @@ func (uc *UseCase) Callback(ctx context.Context, req *entity.LoginRequest) (*ent
 			return nil, fmt.Errorf("federation - pending: %w", err)
 		}
 
-		return nil, nil
+		return &entity.LoginResult{EnrollmentDeadline: pending.ExpiresAt}, nil
 	}
 
 	if err != nil {
 		return nil, fmt.Errorf("federation - Callback: %w", err)
 	}
 
-	return &tokens, nil
+	return &entity.LoginResult{Tokens: &tokens}, nil
 }
 
-func (uc *UseCase) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+func (uc *UseCase) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.LoginResult, error) {
 	if req.Username == "" {
 		return nil, entity.ErrInvalidInput
 	}
@@ -224,5 +224,5 @@ func (uc *UseCase) Complete(ctx context.Context, req *entity.LoginRequest) (*ent
 		return nil, fmt.Errorf("federation - Complete: %w", err)
 	}
 
-	return &tokens, nil
+	return &entity.LoginResult{Tokens: &tokens}, nil
 }
