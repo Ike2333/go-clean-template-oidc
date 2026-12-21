@@ -1,8 +1,9 @@
-// Command migration applies the embedded PostgreSQL schema migrations and exits.
+// Command migration applies or previews the embedded PostgreSQL migrations.
 package main
 
 import (
 	"context"
+	"flag"
 	"log"
 	"os"
 	"os/signal"
@@ -12,19 +13,41 @@ import (
 )
 
 func main() {
+	dryRun := flag.Bool("dry-run", false, "print pending migration SQL without modifying the database")
+
+	flag.Parse()
+
+	if flag.NArg() != 0 {
+		const usageError = 2
+
+		flag.Usage()
+		os.Exit(usageError)
+	}
+
+	if err := run(*dryRun); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(dryRun bool) error {
 	url, err := config.MigrationURL()
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	if dryRun {
+		return migration.DryRun(ctx, url, os.Stdout)
+	}
+
 	version, err := migration.Up(ctx, url)
-
-	stop()
-
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	log.Printf("Database schema is at version %d", version)
+
+	return nil
 }

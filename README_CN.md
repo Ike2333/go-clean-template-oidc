@@ -184,6 +184,7 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 # WSL2
 make compose-up-dev
 # Windows, terminal 1
+make migrate-dry-run  # Optional preview
 make migrate
 make run
 # Windows, terminal 2
@@ -283,6 +284,14 @@ http:
 
 ```sh
 make build-migration
+```
+
+执行 `make migrate-dry-run` 可预览 `PG_URL` 对应数据库的待执行迁移。独立程序支持 `--dry-run`。程序通过只读事务查询版本历史，将待执行的 SQL、事务边界和 Goose 版本更新语句输出到标准输出。空库不会创建任何表，已是最新版本时输出 `-- No pending migrations.`。预览基于查询时的版本，PostgreSQL 不会执行或校验迁移 SQL。
+
+```sh
+make migrate-dry-run
+# With PG_URL set and the executable already built
+./bin/migration --dry-run
 ```
 
 升级前请备份现有数据库。版本 1 会创建缺失的表和索引，保留原有 GORM 表中的数据。每次执行使用 PostgreSQL 咨询锁，并将已应用的版本记录到 `goose_db_version`。变更表结构时新增带版本号的 SQL 文件，并同步更新 GORM 模型。已执行的迁移文件保持不变。Hydra 仍独立迁移。

@@ -12,7 +12,7 @@ DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
 .PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
-	swag-v1 proto-v1 deps format run migrate build-migration linter-golangci test mock \
+	swag-v1 proto-v1 deps format run migrate migrate-dry-run build-migration linter-golangci test mock \
 	bin-deps pre-commit
 
 help: ## Display this help screen
@@ -73,7 +73,10 @@ run: dev-tls ## Run the application locally after make migrate
 MIGRATION_BIN := ./bin/migration$(if $(filter Windows_NT,$(OS)),.exe)
 
 build-migration: ## Build the standalone database migration executable
-	go build -o $(MIGRATION_BIN) ./cmd/migration
+	@go build -o $(MIGRATION_BIN) ./cmd/migration
+
+migrate-dry-run: build-migration ## Print pending Goose SQL without applying it
+	@$(MIGRATION_BIN) --dry-run
 
 migrate: build-migration ## Apply pending Goose migrations to PG_URL
 	$(MIGRATION_BIN)

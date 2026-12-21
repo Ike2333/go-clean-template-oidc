@@ -184,6 +184,7 @@ Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `m
 # WSL2
 make compose-up-dev
 # Windows, terminal 1
+make migrate-dry-run  # Optional preview
 make migrate
 make run
 # Windows, terminal 2
@@ -287,6 +288,14 @@ The standalone [Goose](https://github.com/pressly/goose) executable applies the 
 
 ```sh
 make build-migration
+```
+
+Run `make migrate-dry-run` to preview pending migrations against `PG_URL`. The standalone executable accepts `--dry-run`. It reads the version history in a read-only transaction and prints the pending SQL, transaction boundaries and Goose version updates to standard output. A fresh database stays empty. If all versions are applied, the only output is `-- No pending migrations.` The preview reflects the versions at the time of the check. PostgreSQL does not execute or validate the migration SQL during preview.
+
+```sh
+make migrate-dry-run
+# With PG_URL set and the executable already built
+./bin/migration --dry-run
 ```
 
 Back up existing databases before upgrading. Version 1 creates missing tables and indexes and preserves data in the existing GORM schema. Each run uses a PostgreSQL advisory lock and records applied versions in `goose_db_version`. Add a new numbered SQL file for every schema change and update the GORM models to match. Keep previously applied files unchanged. Hydra migrations remain independent.

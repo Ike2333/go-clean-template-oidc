@@ -3,6 +3,7 @@ package migration
 
 import (
 	"context"
+	"database/sql"
 	"embed"
 	"fmt"
 	"os"
@@ -16,15 +17,23 @@ import (
 //go:embed *.sql
 var migrations embed.FS
 
-// Up serializes concurrent deployments and applies each pending version in a transaction.
-func Up(ctx context.Context, url string) (int64, error) {
+func openDatabase(url string) (*sql.DB, error) {
 	cfg, err := pgx.ParseConfig(url)
 	if err != nil {
 		// The parser's error can include credentials from the connection string.
-		return 0, fmt.Errorf("migration - PG_URL: %w", os.ErrInvalid)
+		return nil, fmt.Errorf("migration - PG_URL: %w", os.ErrInvalid)
 	}
 
-	db := stdlib.OpenDB(*cfg)
+	return stdlib.OpenDB(*cfg), nil
+}
+
+// Up serializes concurrent deployments and applies pending versions.
+func Up(ctx context.Context, url string) (int64, error) {
+	db, err := openDatabase(url)
+	if err != nil {
+		return 0, err
+	}
+
 	defer db.Close()
 
 	locker, err := lock.NewPostgresSessionLocker()

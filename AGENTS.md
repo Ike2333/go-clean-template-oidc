@@ -25,6 +25,7 @@ different settings than CI. Use the target, not the tool.
 | Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
 | Tear down | `make compose-down` | `docker compose down` |
 | Build the standalone Goose migrator | `make build-migration` | `go build ./cmd/migration` |
+| Preview pending SQL without writing | `make migrate-dry-run` | `go run ./cmd/migration --dry-run` |
 | Apply pending SQL migrations locally | `make migrate` | `go run ./cmd/migration` |
 | Run the app locally | `make run` | `go run ./cmd/app` — the target prepares development TLS |
 | Full check before pushing | `make pre-commit` | running the steps by hand |
