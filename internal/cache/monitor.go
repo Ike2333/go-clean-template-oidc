@@ -15,9 +15,6 @@ import (
 )
 
 const (
-	_monitor   = "bms:monitor:"
-	_total     = _monitor + "requests:total"
-	_visits    = _monitor + "visits:total"
 	_dailyTTL  = 7 * 24 * time.Hour
 	_top       = 10
 	_quantiles = 3
@@ -26,22 +23,30 @@ const (
 
 type monitor struct {
 	repo.VisitorRepo
+	prefix string
 	db     redis.Cmdable
 	record *redis.Script
 }
 
 func (s *Store) Monitor(next repo.VisitorRepo) repo.MonitorRepo {
-	return &monitor{VisitorRepo: next, db: s.db, record: redis.NewScript(_record)}
+	return &monitor{VisitorRepo: next, db: s.db, prefix: s.namespace + "monitor:", record: redis.NewScript(_record)}
 }
 
-func bucket(t time.Time) string {
-	return _monitor + "api:15m:" + strconv.FormatInt(t.Unix(), 10) + ":"
+func (m *monitor) bucket(t time.Time) string {
+	return m.prefix + "api:15m:" + strconv.FormatInt(t.Unix(), 10) + ":"
 }
-func daily(t time.Time) string { return _monitor + "requests:daily:" + t.UTC().Format("20060102") }
-func closing(t time.Time) string {
-	return _monitor + "visits:closing-total:" + strconv.FormatInt(t.Unix(), 10)
+
+func (m *monitor) daily(t time.Time) string {
+	return m.prefix + "requests:daily:" + t.UTC().Format("20060102")
 }
-func hour(t time.Time) string { return _monitor + "visits:hour:" + strconv.FormatInt(t.Unix(), 10) }
+
+func (m *monitor) closing(t time.Time) string {
+	return m.prefix + "visits:closing-total:" + strconv.FormatInt(t.Unix(), 10)
+}
+
+func (m *monitor) hour(t time.Time) string {
+	return m.prefix + "visits:hour:" + strconv.FormatInt(t.Unix(), 10)
+}
 
 func appendFailureKeys(keys []string, prefix string) []string {
 	return append(keys, prefix+"errors:top", prefix+"errors:counts", prefix+"errors:routes")
@@ -92,10 +97,10 @@ return 1`
 func (m *monitor) Record(ctx context.Context, event entity.Sample) error {
 	now := event.At.UTC()
 	start := now.Truncate(entity.FrequencyInterval)
-	prefix := bucket(start)
+	prefix := m.bucket(start)
 	h := now.Truncate(time.Hour)
 
-	keys := []string{prefix + "volume", prefix + "ranking", _total, daily(now), prefix + "latency:" + event.Endpoint, _visits, hour(h), closing(h)}
+	keys := []string{prefix + "volume", prefix + "ranking", m.prefix + "requests:total", m.daily(now), prefix + "latency:" + event.Endpoint, m.prefix + "visits:total", m.hour(h), m.closing(h)}
 	if event.Failed {
 		keys = appendFailureKeys(keys, prefix)
 	}
@@ -124,9 +129,9 @@ func number(value any) int64 {
 func (m *monitor) Window(ctx context.Context, to time.Time) (*entity.Window, error) {
 	from := to.Add(-entity.RetainedHours * time.Hour)
 
-	keys := []string{_visits}
+	keys := []string{m.prefix + "visits:total"}
 	for t := from; t.Before(to); t = t.Add(time.Hour) {
-		keys = append(keys, hour(t), closing(t))
+		keys = append(keys, m.hour(t), m.closing(t))
 	}
 
 	counts, err := m.db.MGet(ctx, keys...).Result()
@@ -143,7 +148,7 @@ func (m *monitor) Window(ctx context.Context, to time.Time) (*entity.Window, err
 }
 
 func (m *monitor) Counters(ctx context.Context, now time.Time) (*entity.Overview, error) {
-	data, err := m.db.MGet(ctx, _total, daily(now)).Result()
+	data, err := m.db.MGet(ctx, m.prefix+"requests:total", m.daily(now)).Result()
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +210,7 @@ func (m *monitor) Frequency(ctx context.Context, now time.Time) ([]entity.Freque
 	keys := make([]string, 0, len(result)*keysPerBucket)
 	for i := range result {
 		result[i].Start = first.Add(time.Duration(i) * entity.FrequencyInterval)
-		prefix := bucket(result[i].Start)
+		prefix := m.bucket(result[i].Start)
 		keys = appendFailureKeys(append(keys, prefix+"volume"), prefix)
 	}
 
@@ -233,7 +238,7 @@ func (m *monitor) Frequency(ctx context.Context, now time.Time) ([]entity.Freque
 }
 
 func (m *monitor) Hotspots(ctx context.Context, start time.Time) ([]entity.Hotspot, error) {
-	prefix := bucket(start)
+	prefix := m.bucket(start)
 
 	ranked, err := m.db.ZRevRangeWithScores(ctx, prefix+"ranking", 0, _top-1).Result()
 	if err != nil {

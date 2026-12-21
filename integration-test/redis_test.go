@@ -60,12 +60,12 @@ func redisTestClient(t *testing.T) *redis.Client {
 }
 
 func TestRedisUsernameBloom(t *testing.T) {
-	const prefix = "bms:username-bloom:v2:1:0.001:2"
+	const prefix = "integration:username-bloom:v2:1:0.001:2"
 
 	ctx := t.Context()
 	c := redisTestClient(t)
 
-	store := cache.New(c, time.Minute, logger.New("error"))
+	store := cache.New(c, "integration", time.Minute, logger.New("error"))
 	require.NoError(t, store.ConfigureBloom(1, 0.001, 2))
 
 	keys := []string{prefix + ":ready", prefix + ":active", prefix + ":gen:0", prefix + ":gen:1"}
@@ -122,7 +122,7 @@ func TestRedisUsernameBloom(t *testing.T) {
 func TestRedisMonitor(t *testing.T) {
 	ctx := t.Context()
 	c := redisTestClient(t)
-	m := cache.New(c, time.Minute, logger.New("error")).Monitor(nil)
+	m := cache.New(c, "integration", time.Minute, logger.New("error")).Monitor(nil)
 	start := time.Now().UTC().Truncate(entity.FrequencyInterval)
 
 	before, err := m.Window(ctx, start.Truncate(time.Hour).Add(time.Hour))
@@ -138,6 +138,11 @@ func TestRedisMonitor(t *testing.T) {
 	after, err := m.Window(ctx, start.Truncate(time.Hour).Add(time.Hour))
 	require.NoError(t, err)
 	require.Equal(t, before.Total+12, after.Total)
+
+	other := cache.New(c, "other-app", time.Minute, logger.New("error")).Monitor(nil)
+	isolated, err := other.Window(ctx, start.Truncate(time.Hour).Add(time.Hour))
+	require.NoError(t, err)
+	require.Zero(t, isolated.Total)
 	require.Equal(t, after.Total, after.Hours[len(after.Hours)-1].Total)
 
 	ranking, err := m.Hotspots(ctx, start)
@@ -155,9 +160,9 @@ func TestRedisMonitor(t *testing.T) {
 func TestRedisFailureEstimates(t *testing.T) {
 	ctx := t.Context()
 	c := redisTestClient(t)
-	m := cache.New(c, time.Minute, logger.New("error")).Monitor(nil)
+	m := cache.New(c, "integration", time.Minute, logger.New("error")).Monitor(nil)
 	start := time.Now().UTC().Truncate(entity.FrequencyInterval).Add(-time.Hour)
-	prefix := fmt.Sprintf("bms:monitor:api:15m:%d:", start.Unix())
+	prefix := fmt.Sprintf("integration:monitor:api:15m:%d:", start.Unix())
 	keys := []string{prefix + "errors:top", prefix + "errors:counts", prefix + "errors:routes"}
 	require.NoError(t, c.Del(ctx, keys...).Err())
 	require.NoError(t, c.Del(ctx, prefix+"volume", prefix+"ranking").Err())
@@ -211,7 +216,7 @@ func TestRedisFailureEstimates(t *testing.T) {
 func TestMediaQueueLease(t *testing.T) {
 	c := redisTestClient(t)
 	ctx := t.Context()
-	q := cache.New(c, time.Minute, logger.New("error")).MediaQueue()
+	q := cache.New(c, "integration", time.Minute, logger.New("error")).MediaQueue()
 	obj := entity.MediaObject{Scene: entity.Avatar, TargetID: 17, Size: 123}
 	obj.Key = obj.NewKey(obj.TargetID)
 	deadline := time.Now().Add(time.Minute)
@@ -228,10 +233,10 @@ func TestMediaQueueLease(t *testing.T) {
 	require.NoError(t, q.Confirmed(ctx, &next))
 	require.NoError(t, q.Schedule(ctx, &next))
 	member := "AVATAR:17:" + next.Key
-	score, err := c.ZScore(ctx, "media:cleanup", member).Result()
+	score, err := c.ZScore(ctx, "integration:media:cleanup", member).Result()
 	require.NoError(t, err)
 	require.Equal(t, float64(deadline.UnixMilli()), score)
-	require.NoError(t, c.ZAdd(ctx, "media:cleanup", redis.Z{Member: member, Score: 0}).Err())
+	require.NoError(t, c.ZAdd(ctx, "integration:media:cleanup", redis.Z{Member: member, Score: 0}).Err())
 	batch, err := q.Claim(ctx, 100)
 	require.NoError(t, err)
 

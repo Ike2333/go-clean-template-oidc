@@ -16,26 +16,30 @@ import (
 )
 
 const (
-	_prefix  = "bms:cache:"
 	_access  = "access"
 	_logs    = "logs"
 	_pending = "writing:"
 )
 
 type Store struct {
-	bloom *usernameBloom
-	db    redis.Cmdable
-	ttl   time.Duration
-	log   logger.Interface
+	namespace string
+	bloom     *usernameBloom
+	db        redis.Cmdable
+	ttl       time.Duration
+	log       logger.Interface
 }
 
-func New(client *redis.Client, ttl time.Duration, log logger.Interface) *Store {
-	return &Store{db: client, ttl: ttl, log: log}
+func New(client *redis.Client, appName string, ttl time.Duration, log logger.Interface) *Store {
+	return &Store{namespace: appName + ":", db: client, ttl: ttl, log: log}
+}
+
+func (s *Store) scopeKey(scope string) string {
+	return s.namespace + "cache:" + scope
 }
 
 // A unique generation keeps late fills from resurrecting invalidated values.
 func (s *Store) generation(ctx context.Context, scope string) (string, error) {
-	key := _prefix + scope
+	key := s.scopeKey(scope)
 
 	version, err := s.db.Get(ctx, key).Result()
 	if !errors.Is(err, redis.Nil) {
@@ -58,7 +62,7 @@ func load[T any](ctx context.Context, s *Store, scope, key string, fetch func() 
 		return fetch()
 	}
 
-	full := _prefix + scope + ":" + version + ":" + key
+	full := s.scopeKey(scope) + ":" + version + ":" + key
 
 	data, err := s.db.Get(ctx, full).Bytes()
 	if err == nil {
@@ -100,7 +104,7 @@ func (s *Store) invalidate(ctx context.Context, scope string, err error) error {
 	}
 
 	const drop = "local value=redis.call('GET',KEYS[1]) if value and string.sub(value,1,string.len(ARGV[1]))~=ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0"
-	if e := s.db.Eval(context.WithoutCancel(ctx), drop, []string{_prefix + scope}, _pending).Err(); e != nil {
+	if e := s.db.Eval(context.WithoutCancel(ctx), drop, []string{s.scopeKey(scope)}, _pending).Err(); e != nil {
 		s.log.Warn("Cache invalidation failed for %s: %v", scope, e)
 	}
 

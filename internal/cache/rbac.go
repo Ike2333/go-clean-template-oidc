@@ -43,7 +43,7 @@ func (c *access) Initialize(ctx context.Context, hash string, codes []string) (b
 // commit, then allow fills again only if a later writer has not taken over.
 func (c *access) Mutate(ctx context.Context, fn func(repo.RBACRepo) error) error {
 	marker := _pending + uuid.NewString()
-	key := _prefix + _access
+	key := c.store.scopeKey(_access)
 
 	err := c.RBACRepo.Mutate(ctx, func(tx repo.RBACRepo) error {
 		if err := fn(&accessTx{RBACRepo: tx, store: c.store}); err != nil {

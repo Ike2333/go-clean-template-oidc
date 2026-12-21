@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	_cleanup  = "media:cleanup"
 	_register = `
 redis.call('SET',KEYS[1],ARGV[1],'PXAT',ARGV[3])
 redis.call('SET',KEYS[2],'1','PXAT',ARGV[3])
@@ -41,9 +40,14 @@ for _,item in ipairs(batch) do redis.call('ZADD',KEYS[1],now+60000,item) end
 return batch`
 )
 
-type pending struct{ db redis.Cmdable }
+type pending struct {
+	db     redis.Cmdable
+	prefix string
+}
 
-func (s *Store) MediaQueue() repo.MediaQueue { return &pending{db: s.db} }
+func (s *Store) MediaQueue() repo.MediaQueue {
+	return &pending{db: s.db, prefix: s.namespace + "media:"}
+}
 
 func target(obj *entity.MediaObject) string {
 	return string(obj.Scene) + ":" + strconv.FormatInt(obj.TargetID, 10)
@@ -85,8 +89,8 @@ func candidate(value string) (entity.MediaObject, error) {
 	return obj, nil
 }
 
-func mediaKeys(obj *entity.MediaObject) []string {
-	return []string{"media:pending:" + target(obj), "media:upload:" + member(obj), _cleanup, "media:hold:" + target(obj)}
+func (q *pending) keys(obj *entity.MediaObject) []string {
+	return []string{q.prefix + "pending:" + target(obj), q.prefix + "upload:" + member(obj), q.prefix + "cleanup", q.prefix + "hold:" + target(obj)}
 }
 
 func metadata(obj *entity.MediaObject) string {
@@ -94,11 +98,11 @@ func metadata(obj *entity.MediaObject) string {
 }
 
 func (q *pending) Register(ctx context.Context, obj *entity.MediaObject, deadline time.Time) error {
-	return q.db.Eval(ctx, _register, mediaKeys(obj), metadata(obj), member(obj), deadline.UnixMilli()).Err()
+	return q.db.Eval(ctx, _register, q.keys(obj), metadata(obj), member(obj), deadline.UnixMilli()).Err()
 }
 
 func (q *pending) Pending(ctx context.Context, obj *entity.MediaObject) (int64, error) {
-	raw, err := q.db.Get(ctx, "media:pending:"+target(obj)).Result()
+	raw, err := q.db.Get(ctx, q.prefix+"pending:"+target(obj)).Result()
 	if errors.Is(err, redis.Nil) {
 		return 0, entity.ErrConflict
 	}
@@ -121,19 +125,19 @@ func (q *pending) Pending(ctx context.Context, obj *entity.MediaObject) (int64, 
 }
 
 func (q *pending) Confirmed(ctx context.Context, obj *entity.MediaObject) error {
-	return q.db.Eval(ctx, _confirmed, mediaKeys(obj), metadata(obj), member(obj)).Err()
+	return q.db.Eval(ctx, _confirmed, q.keys(obj), metadata(obj), member(obj)).Err()
 }
 
 func (q *pending) Invalidate(ctx context.Context, obj *entity.MediaObject) error {
-	return q.db.Del(ctx, "media:pending:"+target(obj)).Err()
+	return q.db.Del(ctx, q.prefix+"pending:"+target(obj)).Err()
 }
 
 func (q *pending) Schedule(ctx context.Context, obj *entity.MediaObject) error {
-	return q.db.Eval(ctx, _schedule, []string{_cleanup, "media:hold:" + target(obj)}, member(obj)).Err()
+	return q.db.Eval(ctx, _schedule, []string{q.prefix + "cleanup", q.prefix + "hold:" + target(obj)}, member(obj)).Err()
 }
 
 func (q *pending) Claim(ctx context.Context, limit int) ([]entity.MediaObject, error) {
-	values, err := q.db.Eval(ctx, _claim, []string{_cleanup}, limit).StringSlice()
+	values, err := q.db.Eval(ctx, _claim, []string{q.prefix + "cleanup"}, limit).StringSlice()
 	if err != nil {
 		return nil, fmt.Errorf("media - claim: %w", err)
 	}
@@ -159,5 +163,5 @@ func (q *pending) Acknowledge(ctx context.Context, items []entity.MediaObject) e
 		values[i] = member(&items[i])
 	}
 
-	return q.db.ZRem(ctx, _cleanup, values...).Err()
+	return q.db.ZRem(ctx, q.prefix+"cleanup", values...).Err()
 }

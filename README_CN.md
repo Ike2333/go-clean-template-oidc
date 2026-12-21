@@ -282,7 +282,7 @@ http:
 
 用例调用 `internal/cache` 中的 Redis 装饰器。缓存未命中时从 PostgreSQL 加载，写入后切换缓存版本。任务和翻译按用户分页缓存。权限、成员关系和用户列表共用一个版本。授权变更在事务锁内查库校验，并在提交前写入 Redis 失效标记。密码和会话有效性始终直接查询 PostgreSQL。
 
-启动时若索引不完整，服务会从 PostgreSQL 流式读取用户名，预热 Redis 原生布隆过滤器（`BF.RESERVE`、`BF.ADD`、`BF.EXISTS`）。首次升级时会创建 `bms:username-bloom:v2:` 键，保留旧位图。请同步升级所有写入实例，确保它们使用同一份索引。
+Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-template`。切换名称前先停掉旧的写入实例，将仍有效的监控键和待处理的媒体队列键复制到新前缀，并保留原过期时间。普通缓存按需重新加载。Redis 布隆索引不完整时，服务从 PostgreSQL 流式读取用户名并写入 `<APP_NAME>:username-bloom:v2:`（`BF.RESERVE`、`BF.ADD`、`BF.EXISTS`）。
 
 注册和管理员创建用户都会更新当前代过滤器。只有索引就绪且明确未命中时才跳过 SQL。可能命中、过滤器缺失或为空、Redis 异常时，服务会通过数据库索引确认。删除用户时保留过滤器，并发注册由数据库唯一索引保证一致性。
 

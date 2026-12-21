@@ -286,7 +286,7 @@ Configuration and logger initialization. Then the main function "continues" in
 
 Use cases call Redis decorators in `internal/cache`. They load missing data from PostgreSQL and replace the cache generation after writes. Task and translation pages are scoped by user. Permissions, memberships and user lists share an access generation. Authorization changes check the database under a transaction lock and require a Redis invalidation marker before committing. Passwords and session validity always use PostgreSQL.
 
-On startup the service streams usernames from PostgreSQL into native Redis Bloom filters (`BF.RESERVE`, `BF.ADD`, `BF.EXISTS`) when the index is incomplete. The first upgrade builds new `bms:username-bloom:v2:` keys and leaves old bitmaps untouched. Upgrade all writers together so they populate the same index.
+Redis keys use the exact `APP_NAME` value (default `go-clean-template`) as their prefix. Stop old writers before switching names. Copy live monitor keys and any outstanding media queue entries to the new prefix with their original expiry times. The service reloads ordinary cache entries on demand and streams usernames from PostgreSQL into `<APP_NAME>:username-bloom:v2:` when the Redis Bloom index is incomplete (`BF.RESERVE`, `BF.ADD`, `BF.EXISTS`).
 
 Signup and administrator-created users populate the current generation. Only definite misses in a ready index skip SQL. Possible matches, missing or empty filters and Redis failures fall back to an indexed database lookup. Deletion leaves the filter intact. The database unique index resolves concurrent registrations.
 

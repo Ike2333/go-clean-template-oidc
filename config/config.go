@@ -120,6 +120,10 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("config error: %w", err)
 	}
 
+	if strings.TrimSpace(cfg.App.Name) == "" {
+		return nil, fmt.Errorf("APP_NAME: %w", os.ErrInvalid)
+	}
+
 	if !cfg.OIDC.valid() {
 		return nil, fmt.Errorf("OIDC configuration: %w", os.ErrInvalid)
 	}

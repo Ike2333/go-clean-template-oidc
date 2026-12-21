@@ -35,8 +35,10 @@ func (f *redisFixture) Set(_ context.Context, key string, value any, _ time.Dura
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
-	fake := &redisFixture{values: map[string]string{_prefix + _access: "initial"}}
-	store := &Store{db: fake, ttl: time.Minute}
+	const key = "test:cache:access"
+
+	fake := &redisFixture{values: map[string]string{key: "initial"}}
+	store := &Store{namespace: "test:", db: fake, ttl: time.Minute}
 	calls := 0
 	read := func() int {
 		value, err := load(t.Context(), store, _access, "item", func() (int, error) {
@@ -62,7 +64,7 @@ func TestLoad(t *testing.T) {
 		{version: "committed", want: 4},
 		{version: "committed", want: 4},
 	} {
-		fake.values[_prefix+_access] = tc.version
+		fake.values[key] = tc.version
 		if got := read(); got != tc.want {
 			t.Errorf("load(%s) = %d, want %d", tc.version, got, tc.want)
 		}

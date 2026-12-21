@@ -184,7 +184,7 @@ func Run(cfg *config.Config) {
 		}
 	}()
 
-	store := cache.New(client, cfg.Redis.TTL, l)
+	store := cache.New(client, cfg.App.Name, cfg.Redis.TTL, l)
 	if err := store.ConfigureBloom(cfg.Bloom.Capacity, cfg.Bloom.Probability, cfg.Bloom.Generations); err != nil {
 		l.Fatal(err)
 	}

@@ -26,7 +26,7 @@ func (s *Store) ConfigureBloom(capacity int64, probability float64, generations 
 
 	// Native Redis filters cannot read the old bitmap representation.
 	s.bloom = &usernameBloom{
-		prefix:   fmt.Sprintf("bms:username-bloom:v2:%d:%g:%d", capacity, probability, generations),
+		prefix:   fmt.Sprintf("%susername-bloom:v2:%d:%g:%d", s.namespace, capacity, probability, generations),
 		capacity: capacity, probability: probability, generations: generations,
 	}
 
