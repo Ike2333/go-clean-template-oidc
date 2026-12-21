@@ -268,7 +268,7 @@ export interface SysUserQuery {
 }
 
 /** Matches com.example.jwt_bms.constants.LoginMethod. */
-export type LoginMethod = 'LOGIN' | 'REFRESH_TOKEN';
+export type LoginMethod = 'LOGIN' | 'OIDC' | 'REFRESH_TOKEN';
 
 export interface LoginLogResp {
   id: number;
@@ -371,6 +371,29 @@ export interface MonitorHistoryResp {
   from: string;
   to: string;
 }
+
+export interface ProviderLink {
+  providerId: string;
+  displayName: string;
+}
+
+export interface ProviderSettings extends ProviderLink {
+  enabled: boolean;
+  configurationUrl: string;
+  clientId: string;
+  scopes: string[];
+  otherAudiences: string[];
+  dynamicRedirect: boolean;
+  redirectUri: string;
+  revision?: string;
+}
+
+export interface OidcProvider extends ProviderSettings {
+  secretConfigured: boolean;
+  revision: string;
+}
+
+export type ProviderLogin = { providerId: string; state: string } & ({ code: string } | { username: string });
 
 export interface OidcClient {
   clientId: string;

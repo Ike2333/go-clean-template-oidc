@@ -127,6 +127,28 @@ definitions:
         maxLength: 64
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Callback:
+    properties:
+      code:
+        maxLength: 16384
+        type: string
+      state:
+        type: string
+    required:
+    - code
+    - state
+    type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.CompleteSignIn:
+    properties:
+      state:
+        type: string
+      username:
+        maxLength: 64
+        type: string
+    required:
+    - state
+    - username
+    type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ConfirmImage:
     properties:
       objectKey:
@@ -239,6 +261,51 @@ definitions:
         maxLength: 512
         type: string
     type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Provider:
+    properties:
+      clientId:
+        maxLength: 255
+        type: string
+      clientSecret:
+        maxLength: 4096
+        type: string
+      configurationUrl:
+        maxLength: 1024
+        type: string
+      displayName:
+        maxLength: 128
+        type: string
+      dynamicRedirect:
+        type: boolean
+      enabled:
+        type: boolean
+      otherAudiences:
+        items:
+          type: string
+        maxItems: 64
+        type: array
+      providerId:
+        maxLength: 64
+        type: string
+      redirectUri:
+        maxLength: 2048
+        type: string
+      revision:
+        type: string
+      scopes:
+        items:
+          type: string
+        maxItems: 64
+        minItems: 1
+        type: array
+    required:
+    - clientId
+    - configurationUrl
+    - displayName
+    - otherAudiences
+    - providerId
+    - scopes
+    type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.ReserveImage:
     properties:
       contentType:
@@ -325,6 +392,11 @@ definitions:
         type: string
       username:
         type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Enrollment:
+    properties:
+      usernameRequired:
+        type: boolean
     type: object
   github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Me:
     properties:
@@ -454,6 +526,13 @@ definitions:
       available:
         type: boolean
       username:
+        type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.AuthorizationURL:
+    properties:
+      state:
+        type: string
+      url:
         type: string
     type: object
   github_com_evrone_go-clean-template_internal_entity.Endpoint:
@@ -665,6 +744,42 @@ definitions:
       name:
         type: string
       scopeType:
+        type: string
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.Provider:
+    properties:
+      clientId:
+        type: string
+      configurationUrl:
+        type: string
+      displayName:
+        type: string
+      dynamicRedirect:
+        type: boolean
+      enabled:
+        type: boolean
+      otherAudiences:
+        items:
+          type: string
+        type: array
+      providerId:
+        type: string
+      redirectUri:
+        type: string
+      revision:
+        type: string
+      scopes:
+        items:
+          type: string
+        type: array
+      secretConfigured:
+        type: boolean
+    type: object
+  github_com_evrone_go-clean-template_internal_entity.ProviderLink:
+    properties:
+      displayName:
+        type: string
+      providerId:
         type: string
     type: object
   github_com_evrone_go-clean-template_internal_entity.RedisRuntime:
@@ -997,6 +1112,154 @@ paths:
       summary: Handle anonymous OIDC logout
       tags:
       - oidc
+  /auth/providers:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.ProviderLink'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      summary: List enabled sign-in options
+      tags:
+      - federation
+  /auth/providers/{providerId}/callback:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Provider ID
+        in: path
+        name: providerId
+        required: true
+        type: string
+      - description: Authorization response
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Callback'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.Token'
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_response.Enrollment'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      summary: Exchange the authorization code for a session or a username prompt
+      tags:
+      - federation
+  /auth/providers/{providerId}/complete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Provider ID
+        in: path
+        name: providerId
+        required: true
+        type: string
+      - description: Username and sign-in state
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.CompleteSignIn'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.Token'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      summary: Finish first sign-in with a unique local username
+      tags:
+      - federation
+  /auth/providers/{providerId}/start:
+    post:
+      parameters:
+      - description: Provider ID
+        in: path
+        name: providerId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.AuthorizationURL'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      summary: Begin browser sign-in with an external identity provider
+      tags:
+      - federation
   /auth/refresh:
     post:
       responses:
@@ -1144,6 +1407,7 @@ paths:
         type: string
       - enum:
         - LOGIN
+        - OIDC
         - REFRESH_TOKEN
         in: query
         name: method
@@ -1990,6 +2254,149 @@ paths:
       summary: Update callbacks or rotate an OIDC client secret
       tags:
       - oidc
+  /oidc-provider:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.Provider'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      security:
+      - BearerAuth: []
+      summary: List external identity providers without secrets
+      tags:
+      - federation
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Provider settings
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Provider'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      security:
+      - BearerAuth: []
+      summary: Add an external identity provider
+      tags:
+      - federation
+  /oidc-provider/{providerId}:
+    delete:
+      parameters:
+      - description: Provider ID
+        in: path
+        name: providerId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      security:
+      - BearerAuth: []
+      summary: Remove an identity provider without deleting local users
+      tags:
+      - federation
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Provider ID
+        in: path
+        name: providerId
+        required: true
+        type: string
+      - description: Settings and current revision
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_evrone_go-clean-template_internal_controller_restapi_v1_request.Provider'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ProblemDetail'
+      security:
+      - BearerAuth: []
+      summary: Update an identity provider, leaving the secret empty to preserve it
+      tags:
+      - federation
   /organization:
     delete:
       parameters:
@@ -2055,6 +2462,7 @@ paths:
         type: string
       - enum:
         - LOGIN
+        - OIDC
         - REFRESH_TOKEN
         in: query
         name: method
@@ -2480,6 +2888,7 @@ paths:
         type: string
       - enum:
         - LOGIN
+        - OIDC
         - REFRESH_TOKEN
         in: query
         name: method
@@ -2648,6 +3057,7 @@ paths:
         type: string
       - enum:
         - LOGIN
+        - OIDC
         - REFRESH_TOKEN
         in: query
         name: method
@@ -3293,6 +3703,7 @@ paths:
         type: string
       - enum:
         - LOGIN
+        - OIDC
         - REFRESH_TOKEN
         in: query
         name: method

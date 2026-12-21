@@ -8,14 +8,18 @@ import (
 )
 
 // NewRoutes -.
-func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, lifetime int, mediaBase string, l logger.Interface) *V1 {
-	r := &V1{oidc: oidc, oidcLifetime: lifetime, mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: newValidator()}
+func NewRoutes(apiV1Group *gin.RouterGroup, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, federation usecase.Federation, lifetime int, mediaBase string, l logger.Interface) *V1 {
+	r := &V1{federation: federation, oidc: oidc, oidcLifetime: lifetime, mediaBase: mediaBase, monitor: mon, rb: rb, t: t, u: u, tk: tk, l: l, v: newValidator()}
 
 	// Public routes
 	apiV1Group.GET("/media/:key", r.image)
 
 	authGroup := apiV1Group.Group("/auth")
 	{
+		authGroup.GET("/providers", r.providerLinks)
+		authGroup.POST("/providers/:providerId/start", r.startSignIn)
+		authGroup.POST("/providers/:providerId/callback", r.signInCallback)
+		authGroup.POST("/providers/:providerId/complete", r.completeSignIn)
 		authGroup.POST("/oidc/anonymous", r.oidcAnonymous)
 		authGroup.POST("/oidc/logout", r.oidcPublicLogout)
 		authGroup.POST("/register", r.register)

@@ -8,6 +8,7 @@ func All() []any {
 		&SysOrganization{},
 		&SysRole{},
 		&SysUser{},
+		&Provider{}, &Identity{},
 		&Media{},
 		&Session{},
 		&LoginLog{},

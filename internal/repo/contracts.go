@@ -11,6 +11,22 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=../usecase/mocks_repo_test.go -package=usecase_test
 
 type (
+	ProviderRepo interface {
+		List(ctx context.Context) ([]entity.Provider, error)
+		Find(ctx context.Context, id string) (*entity.Provider, error)
+		Save(ctx context.Context, p *entity.Provider, create bool) error
+		Delete(ctx context.Context, id string) error
+	}
+
+	LoginStore interface {
+		SaveSignIn(ctx context.Context, key string, attempt *entity.SignIn) error
+		TakeSignIn(ctx context.Context, key string) (*entity.SignIn, error)
+	}
+
+	IdentityProvider interface {
+		Start(ctx context.Context, p *entity.Provider, state string, attempt *entity.SignIn) (string, error)
+		Exchange(ctx context.Context, p *entity.Provider, code string, attempt *entity.SignIn) (*entity.Identity, error)
+	}
 	MediaStorage interface {
 		Initialize(ctx context.Context) error
 		Presign(ctx context.Context, obj *entity.MediaObject, ttl time.Duration) (*entity.Upload, error)
@@ -75,6 +91,7 @@ type (
 
 	// UserRepo -.
 	UserRepo interface {
+		GetByIdentity(ctx context.Context, identity *entity.Identity) (entity.User, error)
 		UsernameExists(ctx context.Context, name string) (bool, error)
 		WalkUsernames(ctx context.Context, visit func(string) error) error
 		GetByUsername(ctx context.Context, name string) (entity.User, error)

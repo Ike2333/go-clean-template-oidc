@@ -47,6 +47,7 @@ The service exposes the following domains.
 - **Access management** — RBAC, REST
 - **Monitoring** — authentication activity, request rates, latency and runtime statistics
 - **OpenID Connect** — Ory Hydra client management and browser sign-in
+- **External identity providers** — configurable OIDC login and first-time enrollment
 
 ## Content
 
@@ -54,6 +55,7 @@ The service exposes the following domains.
   - [Access management](#access-management)
   - [Monitoring](#monitoring)
   - [OpenID Connect](#openid-connect)
+  - [External identity providers](#external-identity-providers)
 - [Quick start](#quick-start)
 - [Observability](#observability)
 - [Project structure](#project-structure)
@@ -175,6 +177,23 @@ With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rust
 1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
 2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
+
+### External identity providers
+
+In the global organization, open [OIDC identity providers](https://web.127.0.0.1.nip.io:5173/oidc-providers). Register an application with the external provider using the HTTPS callback shown in the form. Enter an immutable provider ID, display name, HTTPS discovery URL ending in `/.well-known/openid-configuration`, client ID and secret. Use comma-separated scopes including `openid`. Other audiences allow additional ID token audiences alongside this client ID.
+
+Dynamic redirects use `HYDRA_ISSUER` and `/oidc/callback/{providerId}`. A fixed URI must match that same trusted console route. Leave the secret empty on edits to keep it. Changing the discovery URL or client ID requires a new secret. Save to update the login page immediately. Updating or removing a provider invalidates pending logins and preserves existing accounts and bindings.
+
+| Caller or permission | REST |
+| --- | --- |
+| `oidc-provider:query` | `GET /v1/oidc-provider` |
+| `oidc-provider:add` | `POST /v1/oidc-provider` |
+| `oidc-provider:modify` | `PUT /v1/oidc-provider/{providerId}` |
+| `oidc-provider:remove` | `DELETE /v1/oidc-provider/{providerId}` |
+| Anonymous | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
+| Initiating browser | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
+
+The browser completes the authorization code flow with PKCE. A secure HttpOnly cookie binds the browser to a single-use Redis record for up to ten minutes. A verified `iss` and `sub` identify an existing local account. On first login the callback returns `202` and prompts for a username. A conflict returns `409` and allows another attempt until expiry. Only a successful submission creates both the account and the binding. These users start without a local password, roles or organizations. Third-party groups confer no local permissions. Successful logins use the regular session and record `OIDC` in the login log.
 
 ## Quick start
 
@@ -326,6 +345,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `HYDRA_DB_PASSWORD` | `hydra-dev-only` | Development PostgreSQL password. Use a random URL-safe value. |
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | Replace with a stable random secret before deployment. |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |
+| `OIDC_PROVIDER_KEY` | empty | Encrypts provider secrets. Set a dedicated, stable random key before first use in production. Defaults to a key derived from `JWT_SECRET`. Re-enter client secrets after a key change. |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
 | `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
 | `S3_ENDPOINT` | `https://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `https://rustfs:9000`. |
@@ -470,6 +490,8 @@ For example, it could be another microservice that business logic accesses via t
 The package name changes depending on the purpose.
 
 `internal/repo/webapi/hydra` adapts the private Hydra API. `internal/usecase/oidc` checks challenges and builds identity claims.
+
+`internal/usecase/federation` coordinates external login. `internal/repo/webapi/federation` discovers providers and verifies tokens. `internal/repo/persistent/federation` stores settings and `internal/cache` stores short-lived login state.
 
 ### `pkg/tracing`
 

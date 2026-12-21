@@ -103,3 +103,11 @@ func (u *tracedUseCase) ChangePassword(ctx context.Context, id int64, oldPasswor
 
 	return err
 }
+
+func (u *tracedUseCase) LoginIdentity(ctx context.Context, identity *entity.Identity, username string, client entity.Client) (entity.Tokens, error) {
+	ctx, span := startSpan(ctx, "UserUseCase.LoginIdentity")
+	result, err := u.next.LoginIdentity(ctx, identity, username, client)
+	endSpan(span, err)
+
+	return result, err
+}

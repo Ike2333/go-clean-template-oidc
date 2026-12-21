@@ -6,6 +6,7 @@ import type {
   LoginLogResp,
   LoginReq,
   MeResp,
+  OidcProvider, ProviderLink, ProviderLogin, ProviderSettings,
   OidcClient,
   OidcClientPage,
   OidcClientReq,
@@ -236,10 +237,50 @@ export async function login(values: LoginReq): Promise<TokenResp> {
   const response = await request('/auth/login', { method: 'POST', body: values }, false);
   if (!response.ok) throw await toApiError(response);
   const token = await parseJson<TokenResp>(response);
+  acceptToken(token);
+  return token;
+}
+
+function acceptToken(token: TokenResp) {
   sessionStore.set(token.accessToken, token.expiresIn);
   const updated = sessionStore.get();
   if (updated) broadcastSession(updated);
-  return token;
+}
+
+export function listProviders() {
+  return apiFetch<OidcProvider[]>('/oidc-provider');
+}
+
+export function saveProvider(settings: ProviderSettings, clientSecret: string) {
+  const update = Boolean(settings.revision);
+  const path = update ? `/oidc-provider/${encodeURIComponent(settings.providerId)}` : '/oidc-provider';
+  return apiFetch<void>(path, { method: update ? 'PUT' : 'POST', body: { ...settings, clientSecret } });
+}
+
+export function deleteProvider(id: string) {
+  return apiFetch<void>(`/oidc-provider/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function providerLinks(signal: AbortSignal) {
+  const response = await request('/auth/providers', { signal }, false);
+  if (!response.ok) throw await toApiError(response);
+  return parseJson<ProviderLink[]>(response);
+}
+
+export async function startProviderLogin(id: string) {
+  const response = await request(`/auth/providers/${encodeURIComponent(id)}/start`, { method: 'POST' }, false);
+  if (!response.ok) throw await toApiError(response);
+  return parseJson<{ url: string; state: string }>(response);
+}
+
+export async function providerLogin({ providerId, ...body }: ProviderLogin) {
+  const step = 'code' in body ? 'callback' : 'complete';
+  const path = `/auth/providers/${encodeURIComponent(providerId)}/${step}`;
+  const response = await request(path, { method: 'POST', body }, false);
+  if (!response.ok) throw await toApiError(response);
+  if (response.status === 202) return 'usernameRequired' as const;
+  organizationStore.clear();
+  acceptToken(await parseJson<TokenResp>(response));
 }
 
 export async function register(values: RegisterReq): Promise<void> {

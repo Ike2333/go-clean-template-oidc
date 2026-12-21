@@ -12,7 +12,7 @@ type Query struct {
 	Status  string     `form:"status" validate:"omitempty,oneof=ENABLED DISABLED"`
 	Scope   string     `form:"scopeType" validate:"omitempty,oneof=PRIVILEGED ROLE"`
 	Action  string     `form:"action" validate:"omitempty,oneof=HTTP_GET HTTP_PUT HTTP_POST HTTP_DELETE HTTP_PATCH"`
-	Method  string     `form:"method" validate:"omitempty,oneof=LOGIN REFRESH_TOKEN"`
+	Method  string     `form:"method" validate:"omitempty,oneof=LOGIN OIDC REFRESH_TOKEN"`
 	From    *time.Time `form:"from"`
 	To      *time.Time `form:"to"`
 }

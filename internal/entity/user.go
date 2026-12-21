@@ -4,6 +4,7 @@ import "time"
 
 // User -.
 type User struct {
+	Identity     *Identity `json:"-"`
 	Disabled     bool      `json:"-"`
 	ID           int64     `json:"id,string" swaggertype:"string" example:"123"`
 	Username     string    `json:"username"    example:"johndoe"`

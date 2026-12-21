@@ -18,6 +18,133 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockFederation is a mock of Federation interface.
+type MockFederation struct {
+	ctrl     *gomock.Controller
+	recorder *MockFederationMockRecorder
+	isgomock struct{}
+}
+
+// MockFederationMockRecorder is the mock recorder for MockFederation.
+type MockFederationMockRecorder struct {
+	mock *MockFederation
+}
+
+// NewMockFederation creates a new mock instance.
+func NewMockFederation(ctrl *gomock.Controller) *MockFederation {
+	mock := &MockFederation{ctrl: ctrl}
+	mock.recorder = &MockFederationMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockFederation) EXPECT() *MockFederationMockRecorder {
+	return m.recorder
+}
+
+// Callback mocks base method.
+func (m *MockFederation) Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Callback", ctx, req)
+	ret0, _ := ret[0].(*entity.Tokens)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Callback indicates an expected call of Callback.
+func (mr *MockFederationMockRecorder) Callback(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Callback", reflect.TypeOf((*MockFederation)(nil).Callback), ctx, req)
+}
+
+// Complete mocks base method.
+func (m *MockFederation) Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Complete", ctx, req)
+	ret0, _ := ret[0].(*entity.Tokens)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Complete indicates an expected call of Complete.
+func (mr *MockFederationMockRecorder) Complete(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Complete", reflect.TypeOf((*MockFederation)(nil).Complete), ctx, req)
+}
+
+// Delete mocks base method.
+func (m *MockFederation) Delete(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockFederationMockRecorder) Delete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockFederation)(nil).Delete), ctx, id)
+}
+
+// Links mocks base method.
+func (m *MockFederation) Links(ctx context.Context) ([]entity.ProviderLink, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Links", ctx)
+	ret0, _ := ret[0].([]entity.ProviderLink)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Links indicates an expected call of Links.
+func (mr *MockFederationMockRecorder) Links(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Links", reflect.TypeOf((*MockFederation)(nil).Links), ctx)
+}
+
+// Providers mocks base method.
+func (m *MockFederation) Providers(ctx context.Context) ([]entity.Provider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Providers", ctx)
+	ret0, _ := ret[0].([]entity.Provider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Providers indicates an expected call of Providers.
+func (mr *MockFederationMockRecorder) Providers(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Providers", reflect.TypeOf((*MockFederation)(nil).Providers), ctx)
+}
+
+// Save mocks base method.
+func (m *MockFederation) Save(ctx context.Context, p *entity.Provider, create bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Save", ctx, p, create)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Save indicates an expected call of Save.
+func (mr *MockFederationMockRecorder) Save(ctx, p, create any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockFederation)(nil).Save), ctx, p, create)
+}
+
+// Start mocks base method.
+func (m *MockFederation) Start(ctx context.Context, id string) (*entity.AuthorizationURL, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Start", ctx, id)
+	ret0, _ := ret[0].(*entity.AuthorizationURL)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Start indicates an expected call of Start.
+func (mr *MockFederationMockRecorder) Start(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockFederation)(nil).Start), ctx, id)
+}
+
 // MockMonitor is a mock of Monitor interface.
 type MockMonitor struct {
 	ctrl     *gomock.Controller
@@ -496,6 +623,21 @@ func (m *MockUser) Login(ctx context.Context, login *entity.Login) (entity.Token
 func (mr *MockUserMockRecorder) Login(ctx, login any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Login", reflect.TypeOf((*MockUser)(nil).Login), ctx, login)
+}
+
+// LoginIdentity mocks base method.
+func (m *MockUser) LoginIdentity(ctx context.Context, identity *entity.Identity, username string, client entity.Client) (entity.Tokens, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LoginIdentity", ctx, identity, username, client)
+	ret0, _ := ret[0].(entity.Tokens)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LoginIdentity indicates an expected call of LoginIdentity.
+func (mr *MockUserMockRecorder) LoginIdentity(ctx, identity, username, client any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginIdentity", reflect.TypeOf((*MockUser)(nil).LoginIdentity), ctx, identity, username, client)
 }
 
 // Logout mocks base method.

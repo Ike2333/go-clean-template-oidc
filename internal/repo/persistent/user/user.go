@@ -28,8 +28,7 @@ func New(pg *postgres.Postgres) repo.UserRepo {
 // Store -.
 func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 	record := model.SysUser{
-		Username: user.Username,
-
+		Username:     user.Username,
 		PasswordHash: user.PasswordHash,
 		CreatedAt:    user.CreatedAt,
 		UpdatedAt:    user.UpdatedAt,
@@ -39,18 +38,47 @@ func (r *Repo) Store(ctx context.Context, user *entity.User) error {
 		record.Email = &user.Email
 	}
 
-	err := gorm.G[model.SysUser](r.DB).Create(ctx, &record)
-	if err != nil {
+	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := gorm.G[model.SysUser](tx).Create(ctx, &record)
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return entity.ErrUserAlreadyExists
 		}
 
-		return fmt.Errorf("UserRepo - Store - gorm.Create: %w", err)
+		if err != nil || user.Identity == nil {
+			return err
+		}
+
+		link := model.Identity{Issuer: user.Identity.Issuer, Subject: user.Identity.Subject, UserID: record.ID}
+
+		err = gorm.G[model.Identity](tx).Create(ctx, &link)
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return entity.ErrInvalidCredentials
+		}
+
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("UserRepo - Store: %w", err)
 	}
 
 	user.ID = record.ID
 
 	return nil
+}
+
+func (r *Repo) GetByIdentity(ctx context.Context, identity *entity.Identity) (entity.User, error) {
+	owner := r.DB.Model(&model.Identity{}).Select("user_id").Where("issuer = ? AND subject = ?", identity.Issuer, identity.Subject)
+
+	row, err := gorm.G[model.SysUser](r.DB).Where("id = (?)", owner).First(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.User{}, entity.ErrUserNotFound
+	}
+
+	if err != nil {
+		return entity.User{}, fmt.Errorf("UserRepo - GetByIdentity: %w", err)
+	}
+
+	return toEntity(&row), nil
 }
 
 // GetByID -.
@@ -112,7 +140,12 @@ func (r *Repo) StartSession(ctx context.Context, user *entity.User, grant *entit
 			return err
 		}
 
-		return saveGrant(tx, grant, grant.ID, current.Username, "LOGIN")
+		method := "LOGIN"
+		if user.Identity != nil {
+			method = "OIDC"
+		}
+
+		return saveGrant(tx, grant, grant.ID, current.Username, method)
 	})
 }
 

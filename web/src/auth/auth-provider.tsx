@@ -4,12 +4,13 @@ import {
   changePassword as changePasswordRequest,
   getMe,
   login as loginRequest,
+  providerLogin,
   logout as logoutRequest,
   refreshAccessToken,
   switchOrganization as switchOrganizationRequest,
   updateMe,
 } from '../lib/api';
-import type { ChangeMeReq, LoginReq, MeResp, PasswordChangeReq } from '../lib/api-types';
+import type { ChangeMeReq, LoginReq, ProviderLogin, MeResp, PasswordChangeReq } from '../lib/api-types';
 import { organizationStore } from '../lib/organization';
 import { sessionStore } from '../lib/session';
 import { broadcastLogout, initSessionSync, REFRESH_LEEWAY_MS } from '../lib/session-sync';
@@ -87,8 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  const login = useCallback(async (values: LoginReq) => {
-    await loginRequest(values);
+  const login = useCallback(async (values: LoginReq | ProviderLogin) => {
+    if ('providerId' in values) {
+      const step = await providerLogin(values);
+      if (step) return step;
+    } else {
+      await loginRequest(values);
+    }
     try {
       const me = await getMe();
       organizationStore.set(me.currentOrganization?.id ?? null);

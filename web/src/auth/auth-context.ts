@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react';
-import type { ChangeMeReq, LoginReq, MeResp, PasswordChangeReq } from '../lib/api-types';
+import type { ChangeMeReq, LoginReq, ProviderLogin, MeResp, PasswordChangeReq } from '../lib/api-types';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
 export interface AuthContextValue {
   status: AuthStatus;
   user: MeResp | null;
-  login: (values: LoginReq) => Promise<void>;
+  login: (values: LoginReq | ProviderLogin) => Promise<void | 'usernameRequired'>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
   reloadUser: () => Promise<MeResp>;

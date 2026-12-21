@@ -2,6 +2,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -17,15 +18,18 @@ import (
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
 	restv1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
 	"github.com/evrone/go-clean-template/internal/entity"
+	federationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/federation"
 	monitorRepo "github.com/evrone/go-clean-template/internal/repo/persistent/monitor"
 	rbacRepo "github.com/evrone/go-clean-template/internal/repo/persistent/rbac"
 	persistTaskRepo "github.com/evrone/go-clean-template/internal/repo/persistent/task"
 	persistTranslationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/translation"
 	persistUserRepo "github.com/evrone/go-clean-template/internal/repo/persistent/user"
 	"github.com/evrone/go-clean-template/internal/repo/webapi"
+	external "github.com/evrone/go-clean-template/internal/repo/webapi/federation"
 	"github.com/evrone/go-clean-template/internal/repo/webapi/hydra"
 	"github.com/evrone/go-clean-template/internal/repo/webapi/media"
 	"github.com/evrone/go-clean-template/internal/usecase"
+	"github.com/evrone/go-clean-template/internal/usecase/federation"
 	"github.com/evrone/go-clean-template/internal/usecase/monitor"
 	"github.com/evrone/go-clean-template/internal/usecase/oidc"
 	"github.com/evrone/go-clean-template/internal/usecase/rbac"
@@ -44,6 +48,7 @@ import (
 )
 
 type useCases struct {
+	federation  usecase.Federation
 	oidc        usecase.OIDC
 	monitor     usecase.Monitor
 	rbac        usecase.RBAC
@@ -90,11 +95,19 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 		l.Warn("Username filter unavailable, using PostgreSQL: %v", err)
 	}
 
+	users := user.New(userRepo, jwtManager, revoke)
+
+	providers, err := federationRepo.New(pg, cmp.Or(cfg.OIDC.ProviderKey, cfg.JWT.Secret))
+	if err != nil {
+		l.Fatal(fmt.Errorf("app - providers: %w", err))
+	}
+
 	return useCases{
+		federation:  federation.New(providers, store, external.New(), users, cfg.OIDC.Issuer),
 		oidc:        oidc.New(provider, userRepo, jwtManager, &oidc.Options{Issuer: cfg.OIDC.Issuer, CookieKey: cfg.JWT.Secret, Remember: cfg.OIDC.Remember, Mappings: cfg.OIDC.Mappings, Defaults: cfg.OIDC.Defaults}),
 		monitor:     monitor.New(store.Monitor(monitorRepo.New(pg))),
 		rbac:        rb,
-		user:        user.New(userRepo, jwtManager, revoke),
+		user:        users,
 		task:        task.New(taskRepo),
 		translation: translation.New(translationRepo, webapi.New(cfg.TranslationProxy)),
 	}
@@ -114,7 +127,7 @@ func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, uc.oidc, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, uc.oidc, uc.federation, l)
 
 	return servers{
 		grpc: grpcServer,

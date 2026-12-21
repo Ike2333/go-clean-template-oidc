@@ -43,11 +43,12 @@ type MethodFilter = 'ALL' | LoginMethod;
 const FILTERS: { value: MethodFilter; label: string }[] = [
   { value: 'ALL', label: '全部方式' },
   { value: 'LOGIN', label: '密码登录' },
+  { value: 'OIDC', label: 'OIDC 登录' },
   { value: 'REFRESH_TOKEN', label: '令牌刷新' },
 ];
 
 function methodLabel(method: LoginMethod) {
-  return method === 'LOGIN' ? '密码登录' : '令牌刷新';
+  return FILTERS.find((item) => item.value === method)?.label ?? method;
 }
 
 export default function LoginLogPage() {

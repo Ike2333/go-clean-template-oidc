@@ -30,11 +30,12 @@ type (
 	}
 
 	OIDC struct {
-		Admin    string            `env:"HYDRA_ADMIN_URL" envDefault:"http://127.0.0.1:4445"`
-		Issuer   string            `env:"HYDRA_ISSUER" envDefault:"https://web.127.0.0.1.nip.io:5173"`
-		Remember time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
-		Mappings map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
-		Defaults []string          `env:"OIDC_DEFAULT_GROUPS"`
+		ProviderKey string            `env:"OIDC_PROVIDER_KEY"`
+		Admin       string            `env:"HYDRA_ADMIN_URL" envDefault:"http://127.0.0.1:4445"`
+		Issuer      string            `env:"HYDRA_ISSUER" envDefault:"https://web.127.0.0.1.nip.io:5173"`
+		Remember    time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
+		Mappings    map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
+		Defaults    []string          `env:"OIDC_DEFAULT_GROUPS"`
 	}
 
 	// App -.

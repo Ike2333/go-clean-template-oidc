@@ -28,10 +28,10 @@ func Monitor(mon usecase.Monitor, l logger.Interface) gin.HandlerFunc {
 
 		status := ctx.Writer.Status()
 		event := entity.Sample{
-			Endpoint: ctx.Request.Method + " " + strings.ReplaceAll(path, ":id", "{id}"),
+			Endpoint: ctx.Request.Method + " " + strings.ReplaceAll(strings.ReplaceAll(path, ":id", "{id}"), ":providerId", "{providerId}"),
 			Elapsed:  time.Since(start),
 			At:       time.Now().UTC(),
-			Visit:    status == http.StatusOK && (path == "/v1/auth/login" || path == "/v1/auth/refresh"),
+			Visit:    status == http.StatusOK && sessionRoute(path),
 			Failed:   status >= http.StatusBadRequest,
 		}
 
@@ -41,5 +41,14 @@ func Monitor(mon usecase.Monitor, l logger.Interface) gin.HandlerFunc {
 		if err := mon.Record(recordCtx, event); err != nil {
 			l.Debug("record monitor sample: %v", err)
 		}
+	}
+}
+
+func sessionRoute(path string) bool {
+	switch path {
+	case "/v1/auth/login", "/v1/auth/refresh", "/v1/auth/providers/:providerId/callback", "/v1/auth/providers/:providerId/complete":
+		return true
+	default:
+		return false
 	}
 }

@@ -1,3 +1,4 @@
+import { ProviderButtons } from './provider-buttons';
 import { passwordError } from '../../lib/password';
 import type {SyntheticEvent} from 'react';
 import {useState} from 'react';
@@ -340,6 +341,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
             </>
           )}
 
+          {!isRegister && <ProviderButtons from={safeRedirect(state?.from)} />}
           {!registered && (
             <>
               <Divider sx={{ my: 3 }} />

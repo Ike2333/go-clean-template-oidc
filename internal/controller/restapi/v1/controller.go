@@ -8,6 +8,7 @@ import (
 
 // V1 -.
 type V1 struct {
+	federation   usecase.Federation
 	oidc         usecase.OIDC
 	oidcLifetime int
 	mediaBase    string

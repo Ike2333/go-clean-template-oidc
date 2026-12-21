@@ -47,6 +47,7 @@ golang服务的整洁架构模板
 - **访问管理** — RBAC, REST
 - **监控** — 登录与续期次数、请求频率、延迟和运行时指标
 - **OpenID Connect 单点登录** — Ory Hydra 接入方管理和浏览器登录
+- **第三方身份提供方** — 配置第三方 OIDC 登录和首次账号绑定
 
 ## 内容
 
@@ -54,6 +55,7 @@ golang服务的整洁架构模板
   - [访问管理](#访问管理)
   - [监控](#监控)
   - [OpenID Connect 单点登录](#openid-connect-单点登录)
+  - [第三方身份提供方](#第三方身份提供方)
 - [快速开始](#快速开始)
 - [可观测性](#可观测性)
 - [工程架构](#工程架构)
@@ -175,6 +177,23 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` ，退出回调地址填 `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login`并复制生成的密钥。
 2. 在 [RustFS 控制台](https://127.0.0.1.nip.io:9001) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
 3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
+
+### 第三方身份提供方
+
+在全局组织中打开 [OIDC 身份提供方](https://web.127.0.0.1.nip.io:5173/oidc-providers)。使用页面显示的 HTTPS 回调地址在第三方注册应用。填写保存后不可更改的提供方 ID、显示名称、以 `/.well-known/openid-configuration` 结尾的 HTTPS 配置地址、客户端 ID 和密钥。授权范围用英文逗号分隔，必须包含 `openid`。其他受众用于允许 ID 令牌在当前客户端 ID 之外携带指定的附加受众。
+
+动态回调使用 `HYDRA_ISSUER` 加上 `/oidc/callback/{providerId}` 生成地址。固定地址必须与同一受信任的控制台回调地址一致。编辑时密钥留空可保留原值，变更配置地址或客户端 ID 时需要重新填写密钥。保存后登录入口立即更新。修改或删除提供方会使未完成的登录失效，已有账号及绑定关系会保留。
+
+| 调用方或权限 | REST |
+| --- | --- |
+| `oidc-provider:query` | `GET /v1/oidc-provider` |
+| `oidc-provider:add` | `POST /v1/oidc-provider` |
+| `oidc-provider:modify` | `PUT /v1/oidc-provider/{providerId}` |
+| `oidc-provider:remove` | `DELETE /v1/oidc-provider/{providerId}` |
+| 匿名用户 | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
+| 发起登录的浏览器 | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
+
+浏览器使用带 PKCE 的授权码流程。安全的 HttpOnly Cookie 将浏览器与 Redis 中的一次性记录绑定，有效期最长十分钟。系统通过验证后的 `iss` 和 `sub` 识别本地账号。首次登录时回调返回 `202`，提示设置用户名。重名返回 `409`，用户可在到期前重试。提交成功后，系统才会在同一事务中创建账号和绑定关系。新账号没有本地密码、角色或组织，第三方分组不会授予本地权限。登录成功后沿用现有会话机制，登录日志记录为 `OIDC`。
 
 ## 快速开始
 
@@ -322,6 +341,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `HYDRA_DB_PASSWORD` | `hydra-dev-only` | 开发环境的 PostgreSQL 密码，请替换成适合放入 URL 的随机值。 |
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | 部署前请替换为持久保管的随机密钥。 |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra 登录及记住授权的时长。 |
+| `OIDC_PROVIDER_KEY` | 空 | 用于加密提供方密钥。生产环境请在首次保存前配置独立、稳定的随机密钥。留空时从 `JWT_SECRET` 派生。更换加密密钥后需要重新填写客户端密钥。 |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 将启用的全局角色映射到分组，例如 `role_admin=consoleAdmin;viewer=readonly`。 |
 | `OIDC_DEFAULT_GROUPS` | 空 | 其他用户的默认分组。设为 `readonly` 时也会覆盖自行注册的账号。 |
 | `S3_ENDPOINT` | `https://127.0.0.1:9000` | 宿主机上的 Go 服务访问的 S3 地址。应用容器使用 `https://rustfs:9000`。 |
@@ -461,6 +481,8 @@ apiV2Group := app.Group("/v2")
 包名称根据业务的实际用途进行命名
 
 `internal/repo/webapi/hydra` 适配 Hydra 私有接口。`internal/usecase/oidc` 校验请求并构建身份声明。
+
+`internal/usecase/federation` 负责编排外部登录。`internal/repo/webapi/federation` 负责发现服务和验证令牌，`internal/repo/persistent/federation` 存储提供方配置，`internal/cache` 存储临时登录状态。
 
 ### `pkg/tracing`
 

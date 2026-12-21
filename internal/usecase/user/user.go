@@ -37,17 +37,12 @@ func New(r repo.UserRepo, j *jwt.Manager, revoke usecase.RevokeSessions) usecase
 
 // Register -.
 func (uc *UseCase) Register(ctx context.Context, username, email, password string) (entity.User, error) {
-	if username == "" || strings.IndexFunc(username, unicode.IsSpace) >= 0 || strings.TrimSpace(password) == "" || len(password) > _maxPasswordBytes {
+	if strings.TrimSpace(password) == "" || len(password) > _maxPasswordBytes {
 		return entity.User{}, entity.ErrInvalidInput
 	}
 
-	exists, err := uc.repo.UsernameExists(ctx, username)
-	if err != nil {
-		return entity.User{}, fmt.Errorf("UserUseCase - Register - UsernameExists: %w", err)
-	}
-
-	if exists {
-		return entity.User{}, entity.ErrUserAlreadyExists
+	if err := uc.checkUsername(ctx, username); err != nil {
+		return entity.User{}, err
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -71,6 +66,63 @@ func (uc *UseCase) Register(ctx context.Context, username, email, password strin
 	}
 
 	return user, nil
+}
+
+func (uc *UseCase) checkUsername(ctx context.Context, username string) error {
+	if username == "" || strings.IndexFunc(username, unicode.IsSpace) >= 0 {
+		return entity.ErrInvalidInput
+	}
+
+	exists, err := uc.repo.UsernameExists(ctx, username)
+	if err != nil {
+		return fmt.Errorf("UserUseCase - checkUsername: %w", err)
+	}
+
+	if exists {
+		return entity.ErrUserAlreadyExists
+	}
+
+	return nil
+}
+
+// LoginIdentity accepts only a principal verified by the federation use case.
+// An empty username looks up a binding. Only the explicit completion step can create one.
+func (uc *UseCase) LoginIdentity(ctx context.Context, identity *entity.Identity, username string, client entity.Client) (entity.Tokens, error) {
+	if identity == nil || identity.Subject == "" || identity.Issuer == "" {
+		return entity.Tokens{}, entity.ErrInvalidCredentials
+	}
+
+	user, err := uc.repo.GetByIdentity(ctx, identity)
+	if username == "" {
+		if err != nil {
+			return entity.Tokens{}, fmt.Errorf("UserUseCase - LoginIdentity - lookup: %w", err)
+		}
+
+		user.Identity = identity
+
+		return uc.start(ctx, &user, client, "")
+	}
+
+	if err == nil {
+		return entity.Tokens{}, entity.ErrInvalidCredentials
+	}
+
+	if !errors.Is(err, entity.ErrUserNotFound) {
+		return entity.Tokens{}, fmt.Errorf("UserUseCase - LoginIdentity - lookup: %w", err)
+	}
+
+	if err := uc.checkUsername(ctx, username); err != nil {
+		return entity.Tokens{}, err
+	}
+
+	now := time.Now().UTC()
+
+	user = entity.User{Username: username, Identity: identity, CreatedAt: now, UpdatedAt: now}
+	if err := uc.repo.Store(ctx, &user); err != nil {
+		return entity.Tokens{}, fmt.Errorf("UserUseCase - LoginIdentity - Store: %w", err)
+	}
+
+	return uc.start(ctx, &user, client, "")
 }
 
 const (
@@ -119,20 +171,24 @@ func (uc *UseCase) Login(ctx context.Context, login *entity.Login) (entity.Token
 		return entity.Tokens{}, entity.ErrInvalidCredentials
 	}
 
+	return uc.start(ctx, &user, login.Client, login.LoginChallenge)
+}
+
+func (uc *UseCase) start(ctx context.Context, user *entity.User, client entity.Client, challenge string) (entity.Tokens, error) {
 	raw, g := newGrant()
 
 	if user.Disabled {
 		return entity.Tokens{}, entity.ErrDisabled
 	}
 
-	g.Client = login.Client
+	g.Client = client
 
 	g.UserID = user.ID
-	if err := uc.repo.StartSession(ctx, &user, &g); err != nil {
+	if err := uc.repo.StartSession(ctx, user, &g); err != nil {
 		return entity.Tokens{}, fmt.Errorf("UserUseCase - Login - StartSession: %w", err)
 	}
 
-	return uc.issue(raw, &g, login.LoginChallenge)
+	return uc.issue(raw, &g, challenge)
 }
 
 func (uc *UseCase) Refresh(ctx context.Context, token string, client entity.Client) (entity.Tokens, error) {

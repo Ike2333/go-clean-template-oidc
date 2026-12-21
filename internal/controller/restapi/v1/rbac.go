@@ -34,6 +34,10 @@ func managementCatalog() []managementRoute {
 		{entity.Translate, "翻译文本", http.MethodPost, "/translation/do-translate", false, (*V1).doTranslate},
 		{entity.TranslationList, "查询翻译历史", http.MethodGet, "/translation/history", false, (*V1).history},
 
+		{"oidc-provider:query", "查询 OIDC 身份提供方", http.MethodGet, "/oidc-provider", true, (*V1).providers},
+		{"oidc-provider:add", "新增 OIDC 身份提供方", http.MethodPost, "/oidc-provider", true, (*V1).createProvider},
+		{"oidc-provider:modify", "修改 OIDC 身份提供方", http.MethodPut, "/oidc-provider/:providerId", true, (*V1).updateProvider},
+		{"oidc-provider:remove", "删除 OIDC 身份提供方", http.MethodDelete, "/oidc-provider/:providerId", true, (*V1).deleteProvider},
 		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client", true, (*V1).oidcClients},
 		{"oidc-client:query", "查询 OIDC 接入方", http.MethodGet, "/oidc-client/:clientId", true, (*V1).oidcClient},
 		{"oidc-client:add", "新增 OIDC 接入方", http.MethodPost, "/oidc-client", true, (*V1).createClient},
@@ -93,7 +97,7 @@ func Permissions() []entity.Permission {
 			permissions = append(permissions, entity.Permission{Code: route.code, Name: route.name, Scope: scope})
 		}
 
-		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.NewReplacer(":id", "{id}", ":clientId", "{clientId}", ":taskId", "{id}").Replace(route.path)}
+		endpoint := entity.Endpoint{Action: "HTTP_" + route.method, Path: "/v1" + strings.NewReplacer(":id", "{id}", ":clientId", "{clientId}", ":providerId", "{providerId}", ":taskId", "{id}").Replace(route.path)}
 		permissions[i].Endpoints = append(permissions[i].Endpoints, endpoint)
 	}
 
@@ -179,12 +183,14 @@ func (r *V1) failure(ctx *gin.Context, err error) {
 		problem.Abort(ctx, http.StatusUnauthorized, "unauthorized")
 	case errors.Is(err, entity.ErrInvalidInput):
 		problem.Abort(ctx, http.StatusBadRequest, "invalid request")
-	case errors.Is(err, entity.ErrForbidden):
+	case errors.Is(err, entity.ErrForbidden), errors.Is(err, entity.ErrDisabled):
 		problem.Abort(ctx, http.StatusForbidden, "forbidden")
 	case errors.Is(err, entity.ErrNotFound):
 		problem.Abort(ctx, http.StatusNotFound, "not found")
 	case errors.Is(err, entity.ErrOIDCUnavailable):
 		problem.Abort(ctx, http.StatusServiceUnavailable, "identity provider unavailable")
+	case errors.Is(err, entity.ErrUserAlreadyExists):
+		problem.Abort(ctx, http.StatusConflict, "username already exists")
 	case errors.Is(err, entity.ErrConflict):
 		problem.Abort(ctx, http.StatusConflict, "conflict")
 	default:

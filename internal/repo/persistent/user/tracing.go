@@ -129,3 +129,11 @@ func (r *tracedRepo) WalkUsernames(ctx context.Context, visit func(string) error
 
 	return err
 }
+
+func (r *tracedRepo) GetByIdentity(ctx context.Context, identity *entity.Identity) (entity.User, error) {
+	ctx, span := startSpan(ctx, "UserRepo.GetByIdentity")
+	result, err := r.next.GetByIdentity(ctx, identity)
+	endSpan(span, err)
+
+	return result, err
+}

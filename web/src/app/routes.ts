@@ -11,6 +11,7 @@ import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import DnsOutlined from '@mui/icons-material/DnsOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
 import TranslateRounded from '@mui/icons-material/TranslateRounded';
@@ -120,6 +121,15 @@ export const consoleRoutes: ConsoleRoute[] = [
     load: () => import('../features/users/user-page'),
   },
   {
+    path: '/oidc-providers',
+    label: 'OIDC 身份提供方',
+    icon: BadgeOutlined,
+    section: '访问控制',
+    description: '配置用于登录本平台的第三方身份服务',
+    permission: PERMISSIONS.oidcProviderQuery,
+    load: () => import('../features/federation/provider-page'),
+  },
+  {
     path: '/oidc-clients',
     label: 'OIDC 接入方',
     icon: KeyOutlined,
@@ -142,7 +152,7 @@ export const consoleRoutes: ConsoleRoute[] = [
     label: '登录日志',
     icon: HistoryRounded,
     section: '系统',
-    description: '查询用户通过密码或 refresh_token 进入系统的时间与来源',
+    description: '查询用户通过密码、OIDC 或 refresh_token 进入系统的时间与来源',
     permission: PERMISSIONS.loginLogQuery,
     load: () => import('../features/login-logs/login-log-page'),
   },
@@ -162,6 +172,7 @@ export const consoleRoutes: ConsoleRoute[] = [
  * functional with a built-in unauthenticated fallback in ProtectedRoute.
  */
 export const publicRoutes: PublicRoute[] = [
+  { path: '/oidc/callback/:providerId', load: () => import('../features/auth/provider-callback') },
   { path: '/oidc/login', load: () => import('../features/oidc/oidc-page') },
   { path: '/oidc/consent', load: () => import('../features/oidc/oidc-page') },
   { path: '/oidc/logout', load: () => import('../features/oidc/logout-page') },

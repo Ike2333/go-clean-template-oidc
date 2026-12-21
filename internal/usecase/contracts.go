@@ -11,6 +11,16 @@ import (
 //go:generate go tool mockgen -source=contracts.go -destination=./mocks_usecase_test.go -package=usecase_test
 
 type (
+	Federation interface {
+		Providers(ctx context.Context) ([]entity.Provider, error)
+		Links(ctx context.Context) ([]entity.ProviderLink, error)
+		Save(ctx context.Context, p *entity.Provider, create bool) error
+		Delete(ctx context.Context, id string) error
+		Start(ctx context.Context, id string) (*entity.AuthorizationURL, error)
+		Callback(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error)
+		Complete(ctx context.Context, req *entity.LoginRequest) (*entity.Tokens, error)
+	}
+
 	Monitor interface {
 		Record(ctx context.Context, event entity.Sample) error
 		Archive(ctx context.Context) error
@@ -47,6 +57,7 @@ type (
 
 	// User -.
 	User interface {
+		LoginIdentity(ctx context.Context, identity *entity.Identity, username string, client entity.Client) (entity.Tokens, error)
 		UsernameAvailable(ctx context.Context, username string) (bool, error)
 		ChangePassword(ctx context.Context, id int64, oldPassword, newPassword string) error
 		Refresh(ctx context.Context, token string, client entity.Client) (entity.Tokens, error)

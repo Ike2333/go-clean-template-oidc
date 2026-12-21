@@ -25,7 +25,7 @@ import (
 //	@securityDefinitions.apikey BearerAuth
 //	@in header
 //	@name Authorization
-func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, l logger.Interface) {
+func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, federation usecase.Federation, l logger.Interface) {
 	// Options
 	app.Use(middleware.Logger(l))
 	app.Use(middleware.Recovery(l))
@@ -65,7 +65,7 @@ func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u use
 			apiV1Group.Use(middleware.Monitor(mon, l))
 		}
 
-		routes := v1.NewRoutes(apiV1Group, t, u, tk, rb, mon, oidc, int(cfg.OIDC.Remember.Seconds()), cfg.Media.PublicBase(), l)
+		routes := v1.NewRoutes(apiV1Group, t, u, tk, rb, mon, oidc, federation, int(cfg.OIDC.Remember.Seconds()), cfg.Media.PublicBase(), l)
 		routes.CountRoutes(app.Routes())
 	}
 }

@@ -38,6 +38,9 @@ func TestMonitorSamples(t *testing.T) {
 		{"redirect", "/v1/oidc/login", "/v1/oidc/login", "POST /v1/oidc/login", http.StatusSeeOther, false, false},
 		{"success", "/v1/auth/login", "/v1/auth/login", "POST /v1/auth/login", http.StatusOK, false, true},
 		{"refresh", "/v1/auth/refresh", "/v1/auth/refresh", "POST /v1/auth/refresh", http.StatusOK, false, true},
+		{"enrolling", "/v1/auth/providers/:providerId/callback", "/v1/auth/providers/test/callback", "POST /v1/auth/providers/{providerId}/callback", http.StatusAccepted, false, false},
+		{"first login", "/v1/auth/providers/:providerId/complete", "/v1/auth/providers/test/complete", "POST /v1/auth/providers/{providerId}/complete", http.StatusOK, false, true},
+		{"returning", "/v1/auth/providers/:providerId/callback", "/v1/auth/providers/test/callback", "POST /v1/auth/providers/{providerId}/callback", http.StatusOK, false, true},
 		{"unmatched", "/v1/auth/login", "/unknown", "", http.StatusNotFound, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

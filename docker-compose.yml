@@ -37,6 +37,7 @@ x-backend-app-environment: &x-backend-app-environment
   S3_MAX_UPLOAD_SIZE: "${S3_MAX_UPLOAD_SIZE:-1048576}"
   HYDRA_ADMIN_URL: "http://hydra:4445"
   HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+  OIDC_PROVIDER_KEY: "${OIDC_PROVIDER_KEY:-}"
   OIDC_REMEMBER_FOR: "${OIDC_REMEMBER_FOR:-8h}"
   OIDC_ROLE_GROUP_MAPPINGS: "${OIDC_ROLE_GROUP_MAPPINGS-role_admin=consoleAdmin}"
   OIDC_DEFAULT_GROUPS: "${OIDC_DEFAULT_GROUPS-}"

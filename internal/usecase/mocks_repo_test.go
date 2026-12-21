@@ -19,6 +19,195 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockProviderRepo is a mock of ProviderRepo interface.
+type MockProviderRepo struct {
+	ctrl     *gomock.Controller
+	recorder *MockProviderRepoMockRecorder
+	isgomock struct{}
+}
+
+// MockProviderRepoMockRecorder is the mock recorder for MockProviderRepo.
+type MockProviderRepoMockRecorder struct {
+	mock *MockProviderRepo
+}
+
+// NewMockProviderRepo creates a new mock instance.
+func NewMockProviderRepo(ctrl *gomock.Controller) *MockProviderRepo {
+	mock := &MockProviderRepo{ctrl: ctrl}
+	mock.recorder = &MockProviderRepoMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockProviderRepo) EXPECT() *MockProviderRepoMockRecorder {
+	return m.recorder
+}
+
+// Delete mocks base method.
+func (m *MockProviderRepo) Delete(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockProviderRepoMockRecorder) Delete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockProviderRepo)(nil).Delete), ctx, id)
+}
+
+// Find mocks base method.
+func (m *MockProviderRepo) Find(ctx context.Context, id string) (*entity.Provider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Find", ctx, id)
+	ret0, _ := ret[0].(*entity.Provider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Find indicates an expected call of Find.
+func (mr *MockProviderRepoMockRecorder) Find(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Find", reflect.TypeOf((*MockProviderRepo)(nil).Find), ctx, id)
+}
+
+// List mocks base method.
+func (m *MockProviderRepo) List(ctx context.Context) ([]entity.Provider, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx)
+	ret0, _ := ret[0].([]entity.Provider)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockProviderRepoMockRecorder) List(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockProviderRepo)(nil).List), ctx)
+}
+
+// Save mocks base method.
+func (m *MockProviderRepo) Save(ctx context.Context, p *entity.Provider, create bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Save", ctx, p, create)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Save indicates an expected call of Save.
+func (mr *MockProviderRepoMockRecorder) Save(ctx, p, create any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockProviderRepo)(nil).Save), ctx, p, create)
+}
+
+// MockLoginStore is a mock of LoginStore interface.
+type MockLoginStore struct {
+	ctrl     *gomock.Controller
+	recorder *MockLoginStoreMockRecorder
+	isgomock struct{}
+}
+
+// MockLoginStoreMockRecorder is the mock recorder for MockLoginStore.
+type MockLoginStoreMockRecorder struct {
+	mock *MockLoginStore
+}
+
+// NewMockLoginStore creates a new mock instance.
+func NewMockLoginStore(ctrl *gomock.Controller) *MockLoginStore {
+	mock := &MockLoginStore{ctrl: ctrl}
+	mock.recorder = &MockLoginStoreMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockLoginStore) EXPECT() *MockLoginStoreMockRecorder {
+	return m.recorder
+}
+
+// SaveSignIn mocks base method.
+func (m *MockLoginStore) SaveSignIn(ctx context.Context, key string, attempt *entity.SignIn) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveSignIn", ctx, key, attempt)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveSignIn indicates an expected call of SaveSignIn.
+func (mr *MockLoginStoreMockRecorder) SaveSignIn(ctx, key, attempt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveSignIn", reflect.TypeOf((*MockLoginStore)(nil).SaveSignIn), ctx, key, attempt)
+}
+
+// TakeSignIn mocks base method.
+func (m *MockLoginStore) TakeSignIn(ctx context.Context, key string) (*entity.SignIn, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TakeSignIn", ctx, key)
+	ret0, _ := ret[0].(*entity.SignIn)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TakeSignIn indicates an expected call of TakeSignIn.
+func (mr *MockLoginStoreMockRecorder) TakeSignIn(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TakeSignIn", reflect.TypeOf((*MockLoginStore)(nil).TakeSignIn), ctx, key)
+}
+
+// MockIdentityProvider is a mock of IdentityProvider interface.
+type MockIdentityProvider struct {
+	ctrl     *gomock.Controller
+	recorder *MockIdentityProviderMockRecorder
+	isgomock struct{}
+}
+
+// MockIdentityProviderMockRecorder is the mock recorder for MockIdentityProvider.
+type MockIdentityProviderMockRecorder struct {
+	mock *MockIdentityProvider
+}
+
+// NewMockIdentityProvider creates a new mock instance.
+func NewMockIdentityProvider(ctrl *gomock.Controller) *MockIdentityProvider {
+	mock := &MockIdentityProvider{ctrl: ctrl}
+	mock.recorder = &MockIdentityProviderMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockIdentityProvider) EXPECT() *MockIdentityProviderMockRecorder {
+	return m.recorder
+}
+
+// Exchange mocks base method.
+func (m *MockIdentityProvider) Exchange(ctx context.Context, p *entity.Provider, code string, attempt *entity.SignIn) (*entity.Identity, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Exchange", ctx, p, code, attempt)
+	ret0, _ := ret[0].(*entity.Identity)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Exchange indicates an expected call of Exchange.
+func (mr *MockIdentityProviderMockRecorder) Exchange(ctx, p, code, attempt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Exchange", reflect.TypeOf((*MockIdentityProvider)(nil).Exchange), ctx, p, code, attempt)
+}
+
+// Start mocks base method.
+func (m *MockIdentityProvider) Start(ctx context.Context, p *entity.Provider, state string, attempt *entity.SignIn) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Start", ctx, p, state, attempt)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Start indicates an expected call of Start.
+func (mr *MockIdentityProviderMockRecorder) Start(ctx, p, state, attempt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockIdentityProvider)(nil).Start), ctx, p, state, attempt)
+}
+
 // MockMediaStorage is a mock of MediaStorage interface.
 type MockMediaStorage struct {
 	ctrl     *gomock.Controller
@@ -823,6 +1012,21 @@ func (m *MockUserRepo) GetByID(ctx context.Context, id int64) (entity.User, erro
 func (mr *MockUserRepoMockRecorder) GetByID(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByID", reflect.TypeOf((*MockUserRepo)(nil).GetByID), ctx, id)
+}
+
+// GetByIdentity mocks base method.
+func (m *MockUserRepo) GetByIdentity(ctx context.Context, identity *entity.Identity) (entity.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetByIdentity", ctx, identity)
+	ret0, _ := ret[0].(entity.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetByIdentity indicates an expected call of GetByIdentity.
+func (mr *MockUserRepoMockRecorder) GetByIdentity(ctx, identity any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetByIdentity", reflect.TypeOf((*MockUserRepo)(nil).GetByIdentity), ctx, identity)
 }
 
 // GetByUsername mocks base method.
