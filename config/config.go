@@ -55,7 +55,7 @@ type (
 	}
 
 	Media struct {
-		Endpoint        string        `env:"S3_ENDPOINT" envDefault:"http://127.0.0.1:9000"`
+		Endpoint        string        `env:"S3_ENDPOINT" envDefault:"https://127.0.0.1:9000"`
 		PresignEndpoint string        `env:"S3_PRESIGN_ENDPOINT"`
 		Region          string        `env:"S3_REGION" envDefault:"us-east-1"`
 		AccessKey       string        `env:"S3_ACCESS_KEY" envDefault:"admin"`

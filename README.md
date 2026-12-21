@@ -166,7 +166,7 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
 
-`make compose-up-all` runs `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
+`make compose-up`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
 
 With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rustfs.docker.localhost` for the RustFS console, login callback and logout callback below. Keep the discovery URL on the Web host.
 
@@ -178,6 +178,8 @@ With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rust
 
 ### Local development
 
+RustFS starts independently of Web and Hydra. The host Go process connects to `https://127.0.0.1:9000` and trusts the development CA. Use the full stack below for S3 subdomain uploads and OIDC.
+
 ```sh
 # PostgreSQL, Redis and RustFS
 make compose-up
@@ -186,6 +188,8 @@ make run
 ```
 
 ### Integration tests (can be run in CI)
+
+The test container uploads directly to `https://rustfs:9000` over the Docker network using the development CA. This target starts only the test suite and its dependencies.
 
 ```sh
 # DB, app + migrations, integration tests
@@ -202,6 +206,7 @@ make compose-up-all
 
 - [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the temporary password from the app logs and change it.
 - REST API:
+  - http://127.0.0.1:8080/healthz
   - https://api.127.0.0.1.nip.io:5173/healthz
   - https://api.127.0.0.1.nip.io:5173/metrics
   - https://api.127.0.0.1.nip.io:5173/swagger/index.html
@@ -217,7 +222,7 @@ make compose-up-all
 - Jaeger (traces UI):
   - http://127.0.0.1:16686
 
-**Optional Traefik proxy**. Set `TRAEFIK_ENABLED=true` in `.env` and run `make compose-up-all` to use [Jaeger](https://jaeger.docker.localhost/) and [RustFS](https://rustfs.docker.localhost/). This mode closes the host mappings for `16686` and `9001`. Web, API, S3 and OTLP addresses stay unchanged.
+**Optional Traefik proxy**. Set `TRAEFIK_ENABLED=true` in `.env` and run `make compose-up-all` to use [Jaeger](https://jaeger.docker.localhost/) and [RustFS](https://rustfs.docker.localhost/). This mode closes the host mappings for `16686`, `9000` and `9001`. Web, API, S3 and OTLP addresses stay unchanged.
 
 `docker-compose-traefik.yml` uses an existing `proxy` network, Docker provider and `websecure` entry point. Configure Traefik with an HTTPS certificate covering both names and mount or copy the project's `dev-ca.crt` to `/certs/gct-upstream-ca.crt` inside Traefik. Merge the following into the file provider's dynamic configuration and refresh the CA file when rotating local certificates. Include only the local client addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway's `/32` address.
 
@@ -287,7 +292,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
 | `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
-| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go. The HTTPS stack uses `https://rustfs:9000`. |
+| `S3_ENDPOINT` | `https://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `https://rustfs:9000`. |
 | `S3_PRESIGN_ENDPOINT` | empty | Browser endpoint for signatures and public URLs. Defaults to the service endpoint, or `https://s3.127.0.0.1.nip.io:5173` in the HTTPS stack. |
 | `S3_REGION` | `us-east-1` | Signing region. |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |

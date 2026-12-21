@@ -7,7 +7,7 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
-CONSOLE_STACK = $(BASE_STACK) -f docker-compose-console.yml $(if $(filter true,$(TRAEFIK_ENABLED)),-f docker-compose-traefik.yml) --profile console
+CONSOLE_STACK = $(BASE_STACK) $(if $(filter true,$(TRAEFIK_ENABLED)),-f docker-compose-traefik.yml)
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
 .PHONY: help dev-tls compose-up compose-up-all restart-rustfs compose-up-integration-test compose-down \
@@ -17,7 +17,7 @@ INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
+compose-up: dev-tls ## Start PostgreSQL, Redis and RustFS and follow their logs
 	$(BASE_STACK) up -d db redis rustfs && $(BASE_STACK) logs -f db redis rustfs
 
 DEV_TLS_DIR ?= ./.local-tls
@@ -31,12 +31,12 @@ compose-up-all: dev-tls ## Start the full stack with the web console as the HTTP
 restart-rustfs: ## Restart RustFS after changing its console settings
 	$(CONSOLE_STACK) restart rustfs
 
-compose-up-integration-test: ## Run docker compose with integration test
-	$(INTEGRATION_TEST_STACK) up --build --abort-on-container-exit --exit-code-from integration-test; exit_code=$$?; \
+compose-up-integration-test: dev-tls ## Run the integration suite and its dependencies
+	$(INTEGRATION_TEST_STACK) up --build --abort-on-container-exit --exit-code-from integration-test integration-test; exit_code=$$?; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 
 compose-down: ## Down docker compose
-	$(INTEGRATION_TEST_STACK) --profile console down --remove-orphans
+	$(CONSOLE_STACK) down --remove-orphans
 
 swag-v1: ## Generate Swagger docs
 	go tool swag init --parseDependency -g internal/controller/restapi/router.go
@@ -55,8 +55,8 @@ format: ## Run code formatter
 	go fix ./...
 	go tool golangci-lint fmt
 
-run: ## Run app locally with auto-migrations
-	go run -tags migrate ./cmd/app
+run: dev-tls ## Run app locally with auto-migrations
+	SSL_CERT_DIR="$(DEV_TLS_DIR):/etc/ssl/certs" go run -tags migrate ./cmd/app
 
 linter-golangci: ## Run golangci-lint
 	go tool golangci-lint run

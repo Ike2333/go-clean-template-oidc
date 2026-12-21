@@ -166,7 +166,7 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
 
-`make compose-up-all` 自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
+`make compose-up`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
 
 如果启用了 Traefik，请将下面的 RustFS 控制台、登录回调和退出回调中的 `https://127.0.0.1.nip.io:9001` 都换成 `https://rustfs.docker.localhost`。发现地址继续使用 Web 子域。
 
@@ -178,6 +178,8 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 ### 本地开发
 
+RustFS 可独立于 Web 和 Hydra 启动。宿主机上的 Go 进程通过 `https://127.0.0.1:9000` 连接 RustFS，并信任开发 CA。使用 S3 子域上传和 OIDC 登录时，请启动下方的完整环境。
+
 ```sh
 # PostgreSQL, Redis and RustFS
 make compose-up
@@ -186,6 +188,8 @@ make run
 ```
 
 ### 集成测试（可在 CI 中运行）
+
+测试容器使用开发 CA，通过 Docker 网络直接向 `https://rustfs:9000` 上传文件。此命令只启动测试容器及其依赖服务。
 
 ```sh
 # DB, app + migrations, integration tests
@@ -202,6 +206,7 @@ make compose-up-all
 
 - [管理控制台](https://web.127.0.0.1.nip.io:5173)。使用 `admin` 和应用日志中的临时密码登录后修改密码。
 - REST API:
+  - http://127.0.0.1:8080/healthz
   - https://api.127.0.0.1.nip.io:5173/healthz
   - https://api.127.0.0.1.nip.io:5173/metrics
   - https://api.127.0.0.1.nip.io:5173/swagger/index.html
@@ -217,7 +222,7 @@ make compose-up-all
 - Jaeger (链路追踪 UI):
   - http://127.0.0.1:16686
 
-**可选的 Traefik 代理**。在 `.env` 中设置 `TRAEFIK_ENABLED=true` 并运行 `make compose-up-all`，即可使用 [Jaeger](https://jaeger.docker.localhost/) 和 [RustFS](https://rustfs.docker.localhost/)。该模式不再发布宿主机的 `16686` 和 `9001` 端口。Web、API、S3 和 OTLP 地址保持不变。
+**可选的 Traefik 代理**。在 `.env` 中设置 `TRAEFIK_ENABLED=true` 并运行 `make compose-up-all`，即可使用 [Jaeger](https://jaeger.docker.localhost/) 和 [RustFS](https://rustfs.docker.localhost/)。该模式不再发布宿主机的 `16686`、`9000` 和 `9001` 端口。Web、API、S3 和 OTLP 地址保持不变。
 
 `docker-compose-traefik.yml` 使用现有 `proxy` 网络、Docker 提供程序和 `websecure` 入口。给 Traefik 配置覆盖两个域名的 HTTPS 证书，将项目的 `dev-ca.crt` 挂载或复制到 Traefik 的 `/certs/gct-upstream-ca.crt`。将下面的配置合并到 Traefik 文件提供程序的动态配置中，更新项目开发 CA 后同步刷新该文件。仅在 `TRAEFIK_LOCAL_CIDRS` 中加入 Traefik 实际看到的本机来源地址，例如 Docker 网关的 `/32` 地址。
 
@@ -283,7 +288,7 @@ http:
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra 登录及记住授权的时长。 |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 将启用的全局角色映射到分组，例如 `role_admin=consoleAdmin;viewer=readonly`。 |
 | `OIDC_DEFAULT_GROUPS` | 空 | 其他用户的默认分组。设为 `readonly` 时也会覆盖自行注册的账号。 |
-| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Go 服务访问的 S3 地址。完整 HTTPS 环境使用 `https://rustfs:9000`。 |
+| `S3_ENDPOINT` | `https://127.0.0.1:9000` | 宿主机上的 Go 服务访问的 S3 地址。应用容器使用 `https://rustfs:9000`。 |
 | `S3_PRESIGN_ENDPOINT` | 空 | 浏览器访问的签名和公开读取地址，默认使用服务端地址。完整 HTTPS 环境默认使用 `https://s3.127.0.0.1.nip.io:5173`。 |
 | `S3_REGION` | `us-east-1` | 签名区域。 |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | 本地 RustFS 凭据，部署前请更换。 |
@@ -323,7 +328,7 @@ Protobuf 文件。它们用于为 gRPC 服务生成 Go 代码。
 集成测试
 它会在应用容器旁启动独立的容器
 
-## `internal/app`
+### `internal/app`
 
 这里只有通常只有一个 _Run_ 函数在 `app.go` 文件种。它是 _main_ 函数的延续
 
@@ -471,7 +476,7 @@ func (uc *UseCase) Do() {
 
 ## 整洁架构
 
-## 关键的观点
+### 关键的观点
 
 在编写完大部分代码后，程序员会意识到应用程序的最佳架构
 

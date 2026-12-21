@@ -75,6 +75,7 @@ func TestAvatarLifecycle(t *testing.T) {
 
 	signed, err := url.Parse(ticket.URL)
 	require.NoError(t, err)
+	require.Equal(t, "https", signed.Scheme)
 	require.Equal(t, "AWS4-HMAC-SHA256", signed.Query().Get("X-Amz-Algorithm"))
 	require.Equal(t, "content-length;content-type;host;if-none-match", signed.Query().Get("X-Amz-SignedHeaders"))
 	require.Equal(t, "*", ticket.Headers["If-None-Match"])

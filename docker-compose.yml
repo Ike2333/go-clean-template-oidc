@@ -23,8 +23,9 @@ x-backend-app-environment: &x-backend-app-environment
   USERNAME_BLOOM_EXPECTED_INSERTIONS: "${USERNAME_BLOOM_EXPECTED_INSERTIONS:-100000000}"
   USERNAME_BLOOM_FPP: "${USERNAME_BLOOM_FPP:-0.001}"
   USERNAME_BLOOM_MAX_GENERATIONS: "${USERNAME_BLOOM_MAX_GENERATIONS:-64}"
-  S3_ENDPOINT: "http://rustfs:9000"
-  S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-http://127.0.0.1:9000}"
+  S3_ENDPOINT: "https://rustfs:9000"
+  S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://s3.127.0.0.1.nip.io:5173}"
+  SSL_CERT_DIR: /etc/ssl/certs:/certs
   S3_REGION: "${S3_REGION:-us-east-1}"
   S3_ACCESS_KEY: "${S3_ACCESS_KEY:-admin}"
   S3_SECRET_KEY: "${S3_SECRET_KEY:-password}"
@@ -60,7 +61,6 @@ x-backend-app-environment: &x-backend-app-environment
 
 services:
   hydra-migrate:
-    profiles: [console]
     image: oryd/hydra:v26.2.0
     command: migrate sql up -e --yes
     depends_on:
@@ -71,7 +71,6 @@ services:
     networks: [app_network]
 
   hydra:
-    profiles: [console]
     image: oryd/hydra:v26.2.0
     command: serve all
     depends_on:
@@ -108,14 +107,24 @@ services:
       RUSTFS_SECRET_KEY: "${S3_SECRET_KEY:-password}"
       RUSTFS_REGION: "${S3_REGION:-us-east-1}"
       RUSTFS_ADDRESS: ":9000"
-      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_TLS_PATH: /opt/tls
+      SSL_CERT_FILE: /opt/tls/dev-ca.crt
+      RUSTFS_BROWSER_REDIRECT_URL: "https://127.0.0.1.nip.io:9001"
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       RUSTFS_OBS_LOGGER_LEVEL: warn
     ports:
+      # The host-side Go process uses 9000. Browser uploads use the S3 subdomain.
       - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - rustfs_data:/data
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt:/opt/tls/rustfs_cert.pem:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.key:/opt/tls/rustfs_key.pem:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/opt/tls/dev-ca.crt:ro
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9000/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "--cacert", "/opt/tls/dev-ca.crt", "https://127.0.0.1:9000/health"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -166,6 +175,8 @@ services:
       context: .
     environment:
       <<: *x-backend-app-environment
+    volumes:
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
     ports:
       - "8080:8080"
       - "8081:8081"
@@ -189,7 +200,6 @@ services:
     networks: [app_network]
 
   web:
-    profiles: [console]
     build:
       context: ./web
       args:

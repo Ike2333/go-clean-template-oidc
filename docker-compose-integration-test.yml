@@ -1,7 +1,7 @@
 services:
   app:
     environment:
-      S3_PRESIGN_ENDPOINT: "http://rustfs:9000"
+      S3_PRESIGN_ENDPOINT: "https://rustfs:9000"
   integration-test:
     container_name: integration-test
     platform: linux/amd64
@@ -11,6 +11,9 @@ services:
       dockerfile: integration-test/Dockerfile
     environment:
       REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+      SSL_CERT_DIR: /etc/ssl/certs:/certs
+    volumes:
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
     depends_on:
       - app
     networks: [app_network]
