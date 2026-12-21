@@ -41,6 +41,8 @@ bun run dev
 
 访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 使用项目根目录 `.local-tls/` 的证书，需在 Windows 信任本次生成的开发 CA。通过 Web 域名访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
 
+从完整 Docker 环境切换到 Windows 调试时，WSL2 镜像网络可能暂时保留旧连接。若 Vite 提示 `Port 5173 is already in use`，先确认没有其他服务监听该端口，待旧连接释放后再运行 `bun run dev`。保持端口为 `5173`，以匹配现有签发者和上传签名。
+
 要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。
 
 ```dotenv
