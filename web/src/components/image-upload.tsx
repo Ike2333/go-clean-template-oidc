@@ -10,7 +10,6 @@ import { ConfirmDialog } from './confirm-dialog';
 import { describeApiError } from '../lib/error-messages';
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 export function ImageUpload({
   kind,
@@ -63,10 +62,6 @@ export function ImageUpload({
     if (!file) return;
     if (!ALLOWED_TYPES.has(file.type)) {
       notify(`${label}仅支持 JPG、PNG 或 WebP 图片。`);
-      return;
-    }
-    if (file.size > MAX_SOURCE_BYTES) {
-      notify('原始图片不能超过 10MB，请先压缩后再试。');
       return;
     }
 

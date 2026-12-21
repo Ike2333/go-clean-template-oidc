@@ -17,7 +17,7 @@ vi.mock('./avatar-crop-dialog', () => ({
 }));
 
 describe('AvatarUpload', () => {
-  it('waits for crop confirmation and refreshes /me only after upload confirmation', async () => {
+  it('accepts large originals, presigns the cropped JPEG and refreshes /me only after confirmation', async () => {
     const uploadUrl = 'https://storage.example/upload';
     let finishConfirm!: (response: Response) => void;
     const confirm = new Promise<Response>((resolve) => { finishConfirm = resolve; });
@@ -30,9 +30,13 @@ describe('AvatarUpload', () => {
     const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:crop-preview');
     try {
       render(<AvatarUpload value={null} name='张三' onChanged={getMe} />);
-      await userEvent.upload(screen.getByLabelText('选择头像图片'), new File(['source'], 'source.png', { type: 'image/png' }));
+      const source = new File(['source'], 'source.png', { type: 'image/png' });
+      Object.defineProperty(source, 'size', { value: 12 * 1024 * 1024 });
+      await userEvent.upload(screen.getByLabelText('选择头像图片'), source);
+      expect(createUrl).toHaveBeenCalledWith(source);
       expect(fetchMock).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: '确认裁剪' }));
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ contentType: 'image/jpeg', size: 4 });
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/v1/me/avatar/presign', uploadUrl, '/v1/me/avatar/confirm']);
       finishConfirm(new Response(null, { status: 204 }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
