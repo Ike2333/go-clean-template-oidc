@@ -35,7 +35,6 @@ type (
 		Issuer      string            `env:"HYDRA_ISSUER" envDefault:"https://web.127.0.0.1.nip.io:5173"`
 		Remember    time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
 		Mappings    map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
-		Defaults    []string          `env:"OIDC_DEFAULT_GROUPS"`
 	}
 
 	// App -.

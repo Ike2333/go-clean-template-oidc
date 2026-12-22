@@ -204,8 +204,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | Replace with a stable random secret before deployment. |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |
 | `OIDC_PROVIDER_KEY` | empty | Encrypts provider secrets. Set a dedicated, stable random key before first use in production. Defaults to a key derived from `JWT_SECRET`. Re-enter client secrets after a key change. |
-| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
-| `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
+| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Only explicitly mapped, enabled global roles grant groups. Unmapped accounts omit the claim. For example, use `role_admin=consoleAdmin;viewer=readonly`. |
 | `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `http://rustfs:9000`. |
 | `S3_PRESIGN_ENDPOINT` | `https://s3.127.0.0.1.nip.io:5173` | Browser origin for signed uploads and public reads. Both `make run` and the full Docker stack default to the S3 subdomain. |
 | `S3_REGION` | `us-east-1` | Signing region. |

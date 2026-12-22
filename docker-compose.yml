@@ -40,7 +40,6 @@ x-backend-app-environment: &x-backend-app-environment
   OIDC_PROVIDER_KEY: "${OIDC_PROVIDER_KEY:-}"
   OIDC_REMEMBER_FOR: "${OIDC_REMEMBER_FOR:-8h}"
   OIDC_ROLE_GROUP_MAPPINGS: "${OIDC_ROLE_GROUP_MAPPINGS-role_admin=consoleAdmin}"
-  OIDC_DEFAULT_GROUPS: "${OIDC_DEFAULT_GROUPS-}"
   # PG
   PG_POOL_MAX: "2"
   PG_URL: &app-pg-url "postgres://user:myAwEsOm3pa55%40w0rd@db:5432/db"

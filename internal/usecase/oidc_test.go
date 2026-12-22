@@ -70,13 +70,14 @@ func TestOIDCConsent(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name, sub, reject string
-		allow, groups     bool
+		name, sub, reject         string
+		allow, groups, unassigned bool
 	}{
-		{"explicit", "12", "", true, true},
-		{"wrong user", "13", "access_denied", true, true},
-		{"refuse", "12", "access_denied", false, false},
-		{"minimal", "12", "", true, false},
+		{"explicit", "12", "", true, true, false},
+		{"no roles", "12", "", true, true, true},
+		{"wrong user", "13", "access_denied", true, true, false},
+		{"refuse", "12", "access_denied", false, false, false},
+		{"minimal", "12", "", true, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -92,7 +93,7 @@ func TestOIDCConsent(t *testing.T) {
 			h.EXPECT().Decide(gomock.Any(), gomock.Cond(func(d *entity.Decision) bool {
 				require.Equal(t, tc.reject, d.Reject)
 
-				if tc.reject == "" && tc.groups {
+				if tc.reject == "" && tc.groups && !tc.unassigned {
 					require.Equal(t, map[string]any{"groups": []string{"readonly"}}, d.Claims)
 				} else {
 					require.Empty(t, d.Claims)
@@ -101,7 +102,12 @@ func TestOIDCConsent(t *testing.T) {
 				return true
 			})).Return(_authorization, nil)
 
-			view, err := uc.Interact(t.Context(), &entity.Interaction{Access: oidcAccount(), Stage: entity.OIDCConsent, Challenge: _challenge, Allow: &tc.allow})
+			access := oidcAccount()
+			if tc.unassigned {
+				access.Account.RoleIDs = nil
+			}
+
+			view, err := uc.Interact(t.Context(), &entity.Interaction{Access: access, Stage: entity.OIDCConsent, Challenge: _challenge, Allow: &tc.allow})
 			require.NoError(t, err)
 			require.Equal(t, _authorization, view.RedirectTo)
 		})

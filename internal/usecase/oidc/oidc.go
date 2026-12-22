@@ -33,7 +33,6 @@ type Options struct {
 	Issuer, CookieKey string
 	Remember          time.Duration
 	Mappings          map[string]string
-	Defaults          []string
 }
 
 type UseCase struct {
@@ -303,10 +302,6 @@ func (uc *UseCase) groups(a *entity.Access) []string {
 				groups = append(groups, name)
 			}
 		}
-	}
-
-	if len(groups) == 0 {
-		return slices.Clone(uc.options.Defaults)
 	}
 
 	slices.Sort(groups)

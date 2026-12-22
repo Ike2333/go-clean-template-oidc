@@ -200,8 +200,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | 部署前请替换为持久保管的随机密钥。 |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra 登录及记住授权的时长。 |
 | `OIDC_PROVIDER_KEY` | 空 | 用于加密提供方密钥。生产环境请在首次保存前配置独立、稳定的随机密钥。留空时从 `JWT_SECRET` 派生。更换加密密钥后需要重新填写客户端密钥。 |
-| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 将启用的全局角色映射到分组，例如 `role_admin=consoleAdmin;viewer=readonly`。 |
-| `OIDC_DEFAULT_GROUPS` | 空 | 其他用户的默认分组。设为 `readonly` 时也会覆盖自行注册的账号。 |
+| `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | 仅将已映射的启用全局角色加入分组，无映射时省略该声明。例如 `role_admin=consoleAdmin;viewer=readonly`。 |
 | `S3_ENDPOINT` | `http://127.0.0.1:9000` | 宿主机上的 Go 服务访问的 S3 地址。应用容器使用 `http://rustfs:9000`。 |
 | `S3_PRESIGN_ENDPOINT` | `https://s3.127.0.0.1.nip.io:5173` | 浏览器使用的签名及公开读取地址。`make run` 和完整 Docker 环境默认走 S3 子域。 |
 | `S3_REGION` | `us-east-1` | 签名区域。 |
