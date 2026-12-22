@@ -60,7 +60,8 @@ describe('PermissionPage', () => {
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText('分页查询系统用户')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '切换到英文' }));
+    await user.click(screen.getByRole('button', { name: '选择语言' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'English' }));
     await user.type(screen.getByPlaceholderText('Search by name, code or endpoint'), 'view users');
     expect(screen.getByText('View users')).toBeInTheDocument();
     expect(screen.queryByText('View roles')).not.toBeInTheDocument();

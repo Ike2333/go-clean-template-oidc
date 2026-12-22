@@ -100,10 +100,12 @@ describe('AppLayout organization switcher', () => {
     const account = { ...userWith([organization]), currentOrganization: organization };
     renderLayout(account, account);
     const header = within(screen.getByRole('banner'));
-    const toggle = header.getByRole('button', { name: '切换到英文' });
+    const toggle = header.getByRole('button', { name: '选择语言' });
     expect(header.getByRole('button', { name: '搜索页面' })).toAppearBefore(toggle);
     expect(toggle).toAppearBefore(header.getByRole('button', { name: '切换明暗模式' }));
     await user.click(toggle);
+    expect(document.title).toBe('仪表盘 · 这是标题');
+    await user.click(screen.getByRole('menuitemradio', { name: 'English' }));
     expect(document.title).toBe('Dashboard · Lorem Ipsum');
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByText('组织名称')).toBeInTheDocument();

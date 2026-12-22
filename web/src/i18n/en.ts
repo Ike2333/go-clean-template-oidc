@@ -6,6 +6,7 @@ export const english = {
   '系统监控': 'Observability',
 
   // app-layout
+  '选择语言': 'Choose language',
   '全局域': 'Global',
   '切换到深色模式': 'Switch to dark mode',
   '切换到浅色模式': 'Switch to light mode',
