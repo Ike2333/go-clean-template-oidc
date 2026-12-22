@@ -1,15 +1,7 @@
-# Optional local WebUI routes on the existing Traefik "proxy" network.
+# Only Traefik publishes the RustFS and Jaeger consoles. CI omits this overlay.
 services:
-  web:
-    ports: !override
-      - "127.0.0.1:5173:5173"
-
   jaeger:
     networks: [app_network, proxy]
-    ports: !override
-      - "4317:4317"
-      - "4318:4318"
-      - "6831:6831/udp"
     labels:
       traefik.enable: "true"
       traefik.docker.network: proxy
@@ -22,7 +14,6 @@ services:
 
   rustfs:
     networks: [app_network, proxy]
-    ports: !reset []
     environment:
       RUSTFS_BROWSER_REDIRECT_URL: https://rustfs.docker.localhost
     labels:

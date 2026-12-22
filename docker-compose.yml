@@ -106,12 +106,8 @@ services:
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       # Outbound OIDC discovery, JWKS and token requests use the HTTPS issuer.
       SSL_CERT_FILE: /certs/dev-ca.crt
-      RUSTFS_BROWSER_REDIRECT_URL: "https://127.0.0.1.nip.io:9001"
       RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       RUSTFS_OBS_LOGGER_LEVEL: warn
-    ports:
-      # The host-side Go process uses 9000. Browser uploads use the S3 subdomain.
-      - "127.0.0.1:9000:9000"
     volumes:
       - rustfs_data:/data
       - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
@@ -153,7 +149,6 @@ services:
     container_name: jaeger
     image: jaegertracing/all-in-one:1.76.0
     ports:
-      - "127.0.0.1:16686:16686"   # Jaeger UI
       - "4317:4317"     # OTLP gRPC
       - "4318:4318"     # OTLP HTTP
       - "6831:6831/udp" # Jaeger agent UDP
@@ -217,7 +212,6 @@ services:
       - ${DEV_TLS_DIR:-./.local-tls}:/etc/nginx/tls:ro
     ports:
       - "127.0.0.1:5173:5173"
-      - "127.0.0.1:9001:9001"
     healthcheck:
       test: ["CMD", "nginx", "-t", "-q"]
       interval: 2s

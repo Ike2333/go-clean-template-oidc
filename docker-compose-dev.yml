@@ -5,15 +5,13 @@ services:
       - "127.0.0.1:4444:4444"
       - "127.0.0.1:4445:4445"
 
-  # Vite owns host port 5173. Reuse the Web proxy for the HTTPS issuer
-  # inside Docker and the standalone console without building the SPA.
+  # Vite owns host port 5173. RustFS resolves the HTTPS issuer inside Docker.
   web:
     build:
       target: proxy
-    ports: !override
-      - "127.0.0.1:9001:9001"
+    ports: !reset []
 
   rustfs:
-    # Restore the S3 listener for Vite and Go even when Traefik owns the UI.
+    # Only host-side Vite and Go need direct access to the S3 API.
     ports:
       - "127.0.0.1:9000:9000"

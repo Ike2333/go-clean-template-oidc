@@ -1,5 +1,6 @@
 import { Agent } from 'node:https';
 import { isIP } from 'node:net';
+import { posix } from 'node:path';
 import { rootCertificates } from 'node:tls';
 import type { Connect, ProxyOptions } from 'vite';
 
@@ -8,7 +9,16 @@ const hydraPaths = /^\/(?:oauth2\/|(?:\.well-known\/(?:openid-configuration|jwks
 
 export function proxyRoute(authority: string, path: string) {
   const host = authority.split(':', 1)[0]?.toLowerCase();
-  if (host === 's3.127.0.0.1.nip.io') return 's3';
+  if (host === 's3.127.0.0.1.nip.io') {
+    // Match the Nginx management route exclusion without changing signed URLs.
+    try {
+      const pathname = posix.normalize(decodeURIComponent(path.split('?', 1)[0]));
+      if (/^\/(rustfs|minio)\/(admin|console)(\/|$)/i.test(pathname)) return 'blocked';
+    } catch {
+      return 'blocked';
+    }
+    return 's3';
+  }
   if (host === 'api.127.0.0.1.nip.io' || path.startsWith('/v1/')) return 'api';
   if (hydraPaths.test(path)) return 'hydra';
 }
@@ -24,6 +34,10 @@ export function installProxyRoutes(server: { middlewares: Connect.Server }) {
     }
     const authority = String(req.headers[':authority'] ?? req.headers.host ?? '');
     const route = proxyRoute(authority, path);
+    if (route === 'blocked') {
+      res.writeHead(404).end();
+      return;
+    }
     if (route) {
       req.url = route + ':' + path;
       req.headers['x-forwarded-proto'] = 'encrypted' in req.socket ? 'https' : 'http';

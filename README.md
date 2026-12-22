@@ -60,9 +60,11 @@ The service exposes the following domains.
 
 ## Quick start
 
+Local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for `rustfs.docker.localhost` and `jaeger.docker.localhost`. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
+
 ### Local development
 
-Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
+Run PostgreSQL, Redis, RustFS, Jaeger and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
 
 ```sh
 # WSL2
@@ -85,7 +87,7 @@ RUSTFS_API_URL=http://127.0.0.1:9000
 HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). In development, the Web proxy serves the HTTPS issuer inside Docker for RustFS and publishes the HTTPS console on loopback port `9001`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
+Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). In development, the Web proxy serves the HTTPS issuer for RustFS inside Docker without publishing any host ports. Vite and Go reach the S3 API on loopback port `9000`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
 
 ### Integration tests (can be run in CI)
 
@@ -116,20 +118,15 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](https://127.0.0.1.nip.io:9001) and S3 at `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS console](https://rustfs.docker.localhost/) and S3 at `https://s3.127.0.0.1.nip.io:5173`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- Jaeger (traces UI):
-  - http://127.0.0.1:16686
+- [Jaeger tracing UI](https://jaeger.docker.localhost/)
 
-Direct REST, gRPC and Jaeger UI ports (`8080`, `8081`, `16686`) bind to host loopback for local debugging.
+`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `jaeger:16686`. Neither console port is published on the host.
 
-**Optional Traefik proxy**. Set `TRAEFIK_ENABLED=true` in `.env` and run `make compose-up-all` to use [Jaeger](https://jaeger.docker.localhost/) and [RustFS](https://rustfs.docker.localhost/). This mode closes the host mappings for `16686`, `9000` and `9001`. Web, API, S3 and OTLP addresses stay unchanged.
-
-`docker-compose-traefik.yml` uses an existing `proxy` network, Docker provider and `websecure` entry point. Traefik serves HTTPS with a certificate covering both names and forwards requests over HTTP to `rustfs:9001` and `jaeger:16686`. When upgrading, remove the old `gct-rustfs` transport and its dedicated CA copy. Keep the ingress certificate. Include only the local client addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address.
-
-The Web proxy and Vite also use HTTP for internal services. Use this setup only on trusted single-host Docker networks and loopback interfaces. Without Traefik, the Web proxy serves the RustFS console over HTTPS on port `9001`. RustFS still needs `dev-ca.crt` to verify the public HTTPS OIDC issuer. Update local overrides of `S3_ENDPOINT`, `RUSTFS_API_URL` and `HYDRA_PUBLIC_URL` when upgrading. Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS.
+Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `dev-ca.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
 ## Observability
 
@@ -195,7 +192,6 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
-| `TRAEFIK_ENABLED` | `false` | Route the Jaeger and RustFS consoles through an external Traefik instance. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access both consoles. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |

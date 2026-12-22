@@ -120,10 +120,10 @@ The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hos
 
 `make compose-up`, `make compose-up-dev`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
 
-With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rustfs.docker.localhost` for the RustFS console, login callback and logout callback below. Keep the discovery URL on the Web host.
+Use the Traefik hostname for the RustFS console and both callbacks. If you previously used a direct console port, update the registered callbacks and the provider settings together. Keep the discovery URL on the Web host.
 
-1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
-2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
+1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://rustfs.docker.localhost/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://rustfs.docker.localhost/rustfs/console/auth/login` and copy the generated secret.
+2. In the [RustFS console](https://rustfs.docker.localhost), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
 
 ### External identity providers
@@ -263,10 +263,10 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 `make compose-up`、`make compose-up-dev`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
 
-如果启用了 Traefik，请将下面的 RustFS 控制台、登录回调和退出回调中的 `https://127.0.0.1.nip.io:9001` 都换成 `https://rustfs.docker.localhost`。发现地址继续使用 Web 子域。
+RustFS 控制台、登录回调和退出回调统一使用 Traefik 域名。若原先通过端口直连控制台，请同步更新接入方的回调地址和 RustFS 的身份提供方配置。发现地址继续使用 Web 子域。
 
-1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` ，退出回调地址填 `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login`并复制生成的密钥。
-2. 在 [RustFS 控制台](https://127.0.0.1.nip.io:9001) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
+1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://rustfs.docker.localhost/rustfs/admin/v3/oidc/callback/platform`，退出回调地址填 `https://rustfs.docker.localhost/rustfs/console/auth/login` 并复制生成的密钥。
+2. 在 [RustFS 控制台](https://rustfs.docker.localhost) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
 3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
 
 ### 第三方身份提供方

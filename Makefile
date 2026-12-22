@@ -7,7 +7,7 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
-CONSOLE_STACK = $(BASE_STACK) $(if $(filter true,$(TRAEFIK_ENABLED)),-f docker-compose-traefik.yml)
+CONSOLE_STACK = $(BASE_STACK) -f docker-compose-traefik.yml
 DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
@@ -19,7 +19,7 @@ help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 compose-up: dev-tls ## Start PostgreSQL, Redis and RustFS and follow their logs
-	$(BASE_STACK) up -d db redis rustfs && $(BASE_STACK) logs -f db redis rustfs
+	$(DEV_STACK) up -d db redis rustfs && $(DEV_STACK) logs -f db redis rustfs
 
 DEV_TLS_DIR ?= ./.local-tls
 
@@ -32,7 +32,7 @@ endif
 
 compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
 	$(CONSOLE_STACK) stop app
-	$(DEV_STACK) up -d --build --wait db redis hydra rustfs web
+	$(DEV_STACK) up -d --build --wait db redis hydra rustfs jaeger web
 
 compose-up-all: dev-tls ## Start the full stack with the web console as the HTTPS proxy
 	$(CONSOLE_STACK) up --build -d --remove-orphans

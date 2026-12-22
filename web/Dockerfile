@@ -10,7 +10,7 @@ RUN bun run --bun build
 
 FROM nginx:1.31.11-alpine AS proxy
 COPY nginx.conf /etc/nginx/templates/default.conf.template
-EXPOSE 5173 9001
+EXPOSE 5173
 
 FROM proxy AS console
 COPY --from=builder /build/dist /usr/share/nginx/html

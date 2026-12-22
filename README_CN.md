@@ -60,9 +60,11 @@ golang服务的整洁架构模板
 
 ## 快速开始
 
+本地开发和完整部署都使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖 `rustfs.docker.localhost` 和 `jaeger.docker.localhost` 的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
+
 ### 本地开发
 
-在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app`，将 `web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
+在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS、Jaeger 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app`，将 `web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
 
 ```sh
 # WSL2
@@ -85,7 +87,7 @@ RUSTFS_API_URL=http://127.0.0.1:9000
 HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。Go 仍需直接访问数据库、Redis、RustFS 和 Hydra Admin（`http://127.0.0.1:4445`）。本地开发时，Web 代理在 Docker 网络内为 RustFS 提供 HTTPS 签发地址，同时在宿主机回环地址的 `9001` 端口提供 HTTPS 控制台。切回完整 Docker 环境前，先停止 Windows 上的 Go 和 Vite，再运行 `make compose-up-all`。
+Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。Go 仍需直接访问数据库、Redis、RustFS 和 Hydra Admin（`http://127.0.0.1:4445`）。本地开发时，Web 代理仅在 Docker 网络内为 RustFS 提供 HTTPS 签发地址，不映射宿主机端口。Vite 和 Go 通过本机回环地址的 `9000` 端口访问 S3 API。切回完整 Docker 环境前，先停止 Windows 上的 Go 和 Vite，再运行 `make compose-up-all`。
 
 ### 集成测试（可在 CI 中运行）
 
@@ -116,20 +118,15 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS 控制台](https://127.0.0.1.nip.io:9001) 和 S3 服务 `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS 控制台](https://rustfs.docker.localhost/) 和 S3 服务 `https://s3.127.0.0.1.nip.io:5173`
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- Jaeger (链路追踪 UI):
-  - http://127.0.0.1:16686
+- [Jaeger 链路追踪控制台](https://jaeger.docker.localhost/)
 
-直接访问 REST、gRPC 和 Jaeger 控制台的端口（`8080`、`8081`、`16686`）仅绑定宿主机回环地址，供本机调试使用。
+`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `jaeger:16686`。宿主机不发布这两个控制台端口。
 
-**可选的 Traefik 代理**。在 `.env` 中设置 `TRAEFIK_ENABLED=true` 并运行 `make compose-up-all`，即可使用 [Jaeger](https://jaeger.docker.localhost/) 和 [RustFS](https://rustfs.docker.localhost/)。该模式不再发布宿主机的 `16686`、`9000` 和 `9001` 端口。Web、API、S3 和 OTLP 地址保持不变。
-
-`docker-compose-traefik.yml` 使用现有的 `proxy` 网络、Docker 提供程序和 `websecure` 入口。Traefik 使用覆盖两个域名的证书提供 HTTPS，通过 HTTP 访问 `rustfs:9001` 和 `jaeger:16686`。升级时可移除旧的 `gct-rustfs` 传输配置和专用 CA 副本，保留入口证书。仅在 `TRAEFIK_LOCAL_CIDRS` 中加入 Traefik 实际看到的本机来源地址，例如 Docker 网关的 `/32` 地址。
-
-Web 代理和 Vite 也通过 HTTP 访问内部服务。仅在可信的单机 Docker 网络和本机回环地址使用此配置。未启用 Traefik 时，Web 代理为 RustFS 控制台的 `9001` 端口提供 HTTPS。RustFS 仍需使用 `dev-ca.crt` 验证公开的 HTTPS OIDC 签发地址。升级时请同步更新本地覆盖的 `S3_ENDPOINT`、`RUSTFS_API_URL` 和 `HYDRA_PUBLIC_URL`，保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。
+Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `dev-ca.crt` 验证 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
 ## 可观测性
 
@@ -191,7 +188,6 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
-| `TRAEFIK_ENABLED` | `false` | 使用外部 Traefik 代理 Jaeger 和 RustFS 控制台。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可以访问这两个控制台的来源地址。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
