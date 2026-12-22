@@ -13,7 +13,7 @@ different settings than CI. Use the target, not the tool.
 | Task | Use this | Not this |
 | --- | --- | --- |
 | Install external CLI plugins (`protoc-gen-go*`) | `make bin-deps` | `go install ...` (`swag`, `mockgen`, `golangci-lint` run via `go tool`) |
-| Unit tests | `make test` | `go test ./...` — the target adds `-race -covermode atomic` and scopes to `./internal/... ./pkg/...` |
+| Unit tests | `make test` | `go test ./...` — the target adds `-race -covermode atomic` and scopes to `./config ./internal/... ./pkg/...` |
 | Integration tests | `make compose-up-integration-test` | `go test ./integration-test/...` — the suite runs inside the Docker network |
 | Lint | `make linter-golangci` | `golangci-lint run` — the target uses the pinned `go tool golangci-lint` |
 | Format | `make format` | `gofmt` — the target runs `go fix` and `golangci-lint fmt` (`gci`, `gofmt`, `gofumpt`, `goimports`) |
@@ -245,7 +245,7 @@ and never use raw string concatenation in queries.
 
 ## Tests
 
-- Unit: `internal/...` and `pkg/...`, run by `make test` with `-race`. Use-case tests use the
+- Unit: `config`, `internal/...` and `pkg/...`, run by `make test` with `-race`. Use-case tests use the
   generated gomock mocks, are table-driven, and call `t.Parallel()` (`paralleltest` enforces it).
 - Integration: `integration-test/` runs *inside* the docker network — it resolves the service as
   host `app` for both REST and gRPC, so it fails on the host machine.

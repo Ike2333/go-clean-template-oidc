@@ -149,7 +149,11 @@ Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 
 | `TRACING_ENABLED`       | `false`            | 启用 OpenTelemetry 链路追踪 |
 | `TRACING_OTLP_ENDPOINT` | `localhost:4317`   | OTLP/gRPC 收集器地址        |
 | `TRACING_OTLP_INSECURE` | `true`             | 关闭 OTLP 导出器的 TLS      |
+| `TRACING_OTLP_USERNAME`          | 空                      | OTLP/gRPC 的 Basic Auth 用户名（`.env.example` 与 Compose 默认 `root@example.com`） |
+| `TRACING_OTLP_PASSWORD`          | 空                      | OTLP/gRPC 的 Basic Auth 密码或采集令牌（`.env.example` 与 Compose 默认 `OpenObserve@123`） |
 | `TRACING_SAMPLE_RATE`   | `0.1`              | parent-based 采样比例       |
+
+配置 OTLP 用户名和密码后，服务端自动发送 Basic 认证信息，并使用 `default` 组织和数据流。无需认证的收集器可以同时留空这两项。
 
 ## 工程架构
 

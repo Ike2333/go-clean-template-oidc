@@ -152,7 +152,11 @@ Configuration (see [.env.example](.env.example)):
 | `TRACING_ENABLED`       | `false`            | Enable OpenTelemetry tracing      |
 | `TRACING_OTLP_ENDPOINT` | `localhost:4317`   | OTLP/gRPC collector endpoint      |
 | `TRACING_OTLP_INSECURE` | `true`             | Disable TLS for the OTLP exporter |
+| `TRACING_OTLP_USERNAME`          | empty                   | Basic Auth username for OTLP/gRPC (`.env.example` and Compose default to `root@example.com`)                    |
+| `TRACING_OTLP_PASSWORD`          | empty                   | Basic Auth password or ingestion token for OTLP/gRPC (`.env.example` and Compose default to `OpenObserve@123`)  |
 | `TRACING_SAMPLE_RATE`   | `0.1`              | Parent-based sampling ratio       |
+
+With both OTLP credentials set, the server sends Basic authentication and selects the `default` organization and stream automatically. Leave both unset for a collector without authentication.
 
 ## Project structure
 

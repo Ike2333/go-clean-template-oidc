@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"fmt"
 	"net/url"
 	"os"
@@ -107,8 +108,10 @@ type (
 	// Tracing -.
 	tracing struct {
 		Enabled      bool    `env:"TRACING_ENABLED" envDefault:"false"`
-		OTLPEndpoint string  `env:"TRACING_OTLP_ENDPOINT" envDefault:"localhost:4317"`
+		OTLPEndpoint string  `env:"TRACING_OTLP_ENDPOINT" envDefault:"localhost:5081"`
 		OTLPInsecure bool    `env:"TRACING_OTLP_INSECURE" envDefault:"true"`
+		OTLPUsername string  `env:"TRACING_OTLP_USERNAME"`
+		OTLPPassword string  `env:"TRACING_OTLP_PASSWORD"`
 		SampleRate   float64 `env:"TRACING_SAMPLE_RATE" envDefault:"0.1"`
 	}
 )
@@ -144,6 +147,10 @@ func NewConfig() (*Config, error) {
 
 	if err := cfg.Media.validate(); err != nil {
 		return nil, err
+	}
+
+	if !cfg.Tracing.valid() {
+		return nil, fmt.Errorf("tracing configuration: %w", os.ErrInvalid)
 	}
 
 	return cfg, nil
@@ -201,4 +208,23 @@ func (o *OIDC) valid() bool {
 	}
 
 	return true
+}
+
+// Headers builds the OTLP metadata for OpenObserve's default organization and stream.
+func (t *tracing) Headers() map[string]string {
+	if t.OTLPUsername == "" || t.OTLPPassword == "" {
+		return nil
+	}
+
+	credentials := t.OTLPUsername + ":" + t.OTLPPassword
+
+	return map[string]string{
+		"organization":  "default",
+		"stream-name":   "default",
+		"authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials)),
+	}
+}
+
+func (t *tracing) valid() bool {
+	return (t.OTLPUsername == "") == (t.OTLPPassword == "")
 }
