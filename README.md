@@ -242,7 +242,7 @@ make compose-up-all
 ```
 
 - [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the temporary password from the app logs and change it.
-  The console defaults to Simplified Chinese. Open the globe menu at the top right of the sign-in page or to the right of search in the console and select **中文** or **English**. The browser remembers your choice for this site.
+  The console defaults to Simplified Chinese. Open the globe menu at the top right of the sign-in page or to the right of search in the console and select **中文** or **English**. The button beside the globe switches between light and dark modes. The browser remembers both settings for this site.
 - REST API:
   - http://127.0.0.1:8080/healthz
   - https://api.127.0.0.1.nip.io:5173/healthz

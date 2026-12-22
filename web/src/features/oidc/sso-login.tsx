@@ -5,7 +5,7 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import { useAuth } from '../../auth/auth-context';
-import { LanguageToggle } from '../../components/language-toggle';
+import { DisplayControls } from '../../components/display-controls';
 import { describeApiError } from '../../lib/error-messages';
 import styles from './sso.module.css';
 
@@ -20,7 +20,7 @@ export function SsoLayout({ title, description, children }: {
       <section className={styles.card} aria-labelledby='sso-title'>
         <div className={styles.brand}>
           <img src='/favicon.svg' alt='' width={42} height={42} />{t('这是标题')}
-          <div style={{ marginLeft: 'auto' }}><LanguageToggle /></div>
+          <div style={{ marginLeft: 'auto' }}><DisplayControls /></div>
         </div>
         <div className={styles.intro}>
           <h1 id='sso-title'>{title}</h1>

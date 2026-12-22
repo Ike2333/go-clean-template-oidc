@@ -5,7 +5,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 功能
 
-- 点击登录页右上角或导航栏搜索框右侧的地球图标，从下拉菜单选择 **中文** 或 **English**。浏览器会记住选择。
+- 点击登录页右上角或导航栏搜索框右侧的地球图标，从下拉菜单选择 **中文** 或 **English**。点击地球图标右侧的按钮可切换深色和浅色模式。浏览器会记住这两项偏好。
 - 登录 / 注册：对接 `POST /v1/auth/login`、`POST /v1/auth/register`
 - 静默续期：页面加载时通过 HttpOnly Cookie 自动恢复会话
 - 自动刷新：access_token 到期前 60 秒自动刷新，并处理并发 single-flight

@@ -6,6 +6,7 @@ import * as api from '../../lib/api';
 import type { MeResp } from '../../lib/api-types';
 import { AuthContext } from '../../auth/auth-context';
 import type { AuthContextValue } from '../../auth/auth-context';
+import { AppearanceProvider } from '../../theme/appearance-provider';
 import AuthPage from './auth-page';
 
 vi.mock('../../lib/api', async (importOriginal) => {
@@ -77,6 +78,29 @@ it('switches the sign-in language in place and remembers it on the next page', a
   expect(screen.getByRole('menuitemradio', { name: 'English', checked: true })).toBeInTheDocument();
   await user.click(screen.getByRole('menuitemradio', { name: '中文', checked: false }));
   expect(await screen.findByRole('button', { name: '创建账号' })).toBeInTheDocument();
+});
+
+it('switches color mode beside the language menu without resetting the sign-in form', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <AppearanceProvider>
+        <AuthContext.Provider value={anonymousAuth}>
+          <AuthPage mode='login' />
+        </AuthContext.Provider>
+      </AppearanceProvider>
+    </MemoryRouter>,
+  );
+  const toggle = screen.getByRole('button', { name: '切换明暗模式', pressed: false });
+  expect(screen.getByRole('button', { name: '选择语言' })).toAppearBefore(toggle);
+  await user.type(screen.getByRole('textbox', { name: '用户名' }), 'alice');
+  await user.click(toggle);
+  expect(document.body).toHaveAttribute('data-bms-mode', 'dark');
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(JSON.parse(localStorage.getItem('bms:appearance')!)).toMatchObject({ mode: 'dark' });
+  expect(screen.getByRole('textbox', { name: '用户名' })).toHaveValue('alice');
+  await user.click(toggle);
+  expect(document.body).toHaveAttribute('data-bms-mode', 'light');
 });
 
 it('returns ordinary sign-ins to the requested console route', async () => {

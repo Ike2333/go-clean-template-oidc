@@ -4,7 +4,7 @@ import type { SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Box, Button, Card, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '../../auth/auth-context';
-import { LanguageToggle } from '../../components/language-toggle';
+import { DisplayControls } from '../../components/display-controls';
 import { Logo } from '../../components/logo';
 import { ApiError } from '../../lib/api';
 import { canCheckUsername, usernameAvailabilityMessage, useUsernameAvailability } from '../../hooks/use-username-availability';
@@ -109,7 +109,7 @@ export default function ProviderCallback() {
         <Stack sx={{ gap: 3 }}>
           <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
             <Logo />
-            <LanguageToggle />
+            <DisplayControls />
           </Stack>
           {error ? <Alert severity='error'>{t(error)}</Alert> : deadline !== null ? (
             <Stack component='form' onSubmit={submit} noValidate sx={{ gap: 2.5 }}>

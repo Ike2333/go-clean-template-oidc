@@ -43,6 +43,9 @@ describe('Hydra login and consent', () => {
     const login = vi.fn().mockResolvedValue(undefined);
     renderPage(path, 'anonymous', login);
     expect(await screen.findByText('Portal')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '选择语言' })).toAppearBefore(
+      screen.getByRole('button', { name: '切换明暗模式' }),
+    );
     expect(screen.getAllByRole('form')).toHaveLength(1);
     expect(screen.queryByText('创建账号')).not.toBeInTheDocument();
     const user = userEvent.setup();

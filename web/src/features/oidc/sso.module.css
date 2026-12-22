@@ -1,10 +1,9 @@
 .page {
-  --surface: #0e0f10;
-  --accent: #a8c7fa;
-  --muted: #c4c7c5;
-  color-scheme: dark;
-  background: #1c1d1f;
-  color: #f0f1f3;
+  --surface: light-dark(#fff, #0e0f10);
+  --accent: light-dark(#0b57d0, #a8c7fa);
+  --muted: light-dark(#444746, #c4c7c5);
+  background: light-dark(#f0f4f9, #1c1d1f);
+  color: light-dark(#1f1f1f, #f0f1f3);
   min-height: 100dvh;
   display: grid;
   place-items: center;
@@ -102,7 +101,7 @@
 
 .note { gap: 8px; color: var(--muted); font-size: 14px; align-items: baseline; }
 .note svg { flex-shrink: 0; align-self: flex-start; margin-top: 3px; font-size: 16px; }
-.error { color: #ffb4ab; font-size: 14px; }
+.error { color: light-dark(#b3261e, #ffb4ab); font-size: 14px; }
 .actions { justify-content: flex-end; gap: 12px; margin-top: 18px; }
 
 .actions button {
@@ -114,10 +113,10 @@
   color: var(--accent);
 }
 
-.actions .primary { color: #062e6f; background: var(--accent); }
-.actions .primary:not(:disabled):hover { background-color: #c1d8ff; }
+.actions .primary { color: light-dark(#fff, #062e6f); background: var(--accent); }
+.actions .primary:not(:disabled):hover { background-color: light-dark(#0842a0, #c1d8ff); }
 .scopes { padding: 0; margin: 0; list-style: none; }
-.scopes li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid #353639; }
+.scopes li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid light-dark(#dadce0, #353639); }
 .scopes small { color: var(--muted); }
 .remember { gap: 10px; font-size: 14px; cursor: pointer; color: var(--muted); }
 .remember input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }

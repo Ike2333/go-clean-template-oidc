@@ -11,7 +11,7 @@ import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import LoginRounded from '@mui/icons-material/LoginRounded';
 import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded';
 import {Logo} from '../../components/logo';
-import { LanguageToggle } from '../../components/language-toggle';
+import { DisplayControls } from '../../components/display-controls';
 import {PasswordField} from '../../components/password-field';
 import {ActionButton} from '../../components/action-button';
 import {useSubmitGuard} from '../../hooks/use-action-cooldown';
@@ -147,7 +147,7 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
   return (
     <Box sx={{ position: 'relative', minHeight: '100dvh', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
       <Box sx={{ position: 'absolute', top: { xs: 18, md: 24 }, right: { xs: 18, md: 24 }, zIndex: 2, color: { xs: 'primary.contrastText', md: 'text.secondary' } }}>
-        <LanguageToggle />
+        <DisplayControls />
       </Box>
       <Stack
         sx={{

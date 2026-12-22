@@ -21,8 +21,6 @@ import {
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
-import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
-import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PublicRounded from '@mui/icons-material/PublicRounded';
@@ -31,7 +29,7 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import { Logo } from '../components/logo';
-import { LanguageToggle } from '../components/language-toggle';
+import { DisplayControls } from '../components/display-controls';
 import { ConfirmDialog } from '../components/confirm-dialog';
 import { OrganizationAvatar } from '../components/organization-avatar';
 import { UserAvatar } from '../components/user-avatar';
@@ -45,7 +43,6 @@ import {
 } from './navigation';
 import type { NavItem } from './navigation';
 import { PageSearch } from './page-search';
-import { usePreferences } from '../theme/preferences';
 import { useAuth } from '../auth/auth-context';
 import { sessionStore } from '../lib/session';
 import { displayName } from '../lib/format';
@@ -62,19 +59,6 @@ function isGlobalOrganization(organization: { code: string } | null): boolean {
 function organizationLabel(organization: { code: string; name: string } | null, fallback: string): string {
   if (!organization) return fallback;
   return organization.name.trim() || (isGlobalOrganization(organization) ? tr('全局域') : fallback);
-}
-
-function ModeToggle() {
-  const t = useTranslation();
-  const { preferences: { mode }, updatePreferences } = usePreferences();
-  const light = mode === 'light';
-  return (
-    <Tooltip title={light ? t('切换到深色模式') : t('切换到浅色模式')}>
-      <IconButton aria-label={t('切换明暗模式')} onClick={() => updatePreferences({ mode: light ? 'dark' : 'light' })}>
-        {light ? <DarkModeOutlined sx={{ fontSize: 19 }} /> : <LightModeOutlined sx={{ fontSize: 19 }} />}
-      </IconButton>
-    </Tooltip>
-  );
 }
 
 export function AppLayout({
@@ -372,8 +356,7 @@ export function AppLayout({
             <IconButton aria-label={t('搜索页面')} onClick={() => setSearchOpen(true)} sx={{ display: { lg: 'none' } }}>
               <SearchRounded fontSize='small' />
             </IconButton>
-            <LanguageToggle />
-            <ModeToggle />
+            <DisplayControls />
             <Divider orientation='vertical' flexItem sx={{ my: 1, mx: 0.5 }} />
             <Button
               color='inherit'
