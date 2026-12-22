@@ -60,17 +60,11 @@ golang服务的整洁架构模板
 
 ## 快速开始
 
-本地开发和完整部署默认使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖两个控制台域名的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
+本地开发和完整部署都可以通过回环地址直接访问 [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve 控制台](http://127.0.0.1:5080/)。如果需要在可信管理网内通过 HTTP 直连，请将 `CONSOLE_BIND_IP` 设为宿主机的内网 IP，并用防火墙限制这两个端口的访问来源。直连流量不经过 Traefik 的 IP 白名单。
 
-将 `TRAEFIK_HOST` 设为两个控制台共用的基础域名，仅填写域名。默认值为 `docker.localhost`。例如，设置 `TRAEFIK_HOST=ops.example.com` 后，将 `rustfs-console.ops.example.com` 和 `openobserve-console.ops.example.com` 的 DNS 记录指向 Traefik，并为两个域名配置 HTTPS 证书。请在 `TRAEFIK_LOCAL_CIDRS` 中只允许管理端的来源网段。更换域名后，重新创建服务并同步更新 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。应用的 Web、API、S3 和 OIDC 签发地址单独配置。
+`make compose-up`、`make compose-up-dev` 和 `make compose-up-all` 会在检测到 Docker 网络 `proxy` 时加载 `docker-compose-traefik.yml`。可用 `TRAEFIK=0` 跳过加载，或用 `TRAEFIK=1` 强制要求该网络存在。集成测试不加载此配置，也不发布控制台端口。
 
-无需 Traefik 或外部 `proxy` 网络时，可使用以下命令。[RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve 控制台](http://127.0.0.1:5080/) 仅通过宿主机回环地址提供 HTTP 访问。Web、API、S3 和 OIDC 签发地址仍使用 HTTPS 端口 `5173`。使用 RustFS 单点登录时，请按实际控制台地址注册回调。
-
-```sh
-make compose-up-all TRAEFIK=0
-# Stop the standalone stack
-make compose-down TRAEFIK=0
-```
+如需 HTTPS，请将 Traefik 接入 `proxy`，启用 Docker 提供程序，并在端口 `443` 配置 `websecure` 入口。`TRAEFIK_HOST` 是控制台的基础域名，默认为 `docker.localhost`。若使用 `ops.example.com`，请为 `rustfs-console.ops.example.com` 和 `openobserve-console.ops.example.com` 配置 DNS 和 TLS。将 Traefik 实际看到的管理端来源地址加入 `TRAEFIK_LOCAL_CIDRS`，并按实际使用的每个控制台地址注册 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。
 
 ### 本地开发
 
@@ -116,7 +110,7 @@ make compose-up-integration-test
 make compose-up-all
 ```
 
-- [管理控制台](https://web.127.0.0.1.nip.io:5173)。使用 `admin` 和应用日志中的临时密码登录后修改密码。
+- [管理控制台](https://web.127.0.0.1.nip.io:5173)。使用 `admin` 和应用日志中最新的临时密码登录后修改密码。
   控制台默认使用简体中文。点击登录页右上角或控制台搜索框右侧的地球图标，在下拉菜单中选择 **中文** 或 **English**。点击地球图标右侧的按钮可切换深色和浅色模式。浏览器会记住当前站点的这两项偏好。
 - REST API:
   - http://127.0.0.1:8080/healthz
@@ -128,13 +122,13 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS 控制台](https://rustfs-console.docker.localhost/) 和 S3 服务 `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 或 [通过 Traefik 访问 RustFS](https://rustfs-console.docker.localhost/)，S3 服务地址为 `https://s3.127.0.0.1.nip.io:5173`
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [OpenObserve 控制台](https://openobserve-console.docker.localhost/)
+- [OpenObserve 控制台](http://127.0.0.1:5080/) 或 [通过 Traefik 访问 OpenObserve](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。宿主机不发布这两个控制台端口，`example-server` 通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
+Traefik 接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。`example-server` 容器通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
 
 Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `dev-ca.crt` 验证 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
@@ -203,8 +197,9 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
+| `CONSOLE_BIND_IP` | `127.0.0.1` | 通过 HTTP 直连 RustFS 和 OpenObserve 控制台时使用的宿主机 IP。 |
 | `TRAEFIK_HOST` | `docker.localhost` | 控制台基础域名，不含协议、端口和路径。 |
-| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可以访问这两个控制台的来源地址。 |
+| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可通过 Traefik 访问控制台的来源网段。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | 构建 Docker 前端镜像时使用的 API 源地址。 |

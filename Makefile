@@ -7,11 +7,11 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
-ifeq ($(TRAEFIK),0)
-CONSOLE_STACK = $(BASE_STACK) -f docker-compose-standalone.yml
-else
-CONSOLE_STACK = $(BASE_STACK) -f docker-compose-traefik.yml
+# Detect the shared network only during startup. Other targets need no Docker daemon.
+ifneq ($(filter compose-up compose-up-dev compose-up-all,$(MAKECMDGOALS)),)
+USE_TRAEFIK := $(or $(TRAEFIK),$(if $(shell docker network ls -q --filter "name=^proxy$$"),1,0))
 endif
+CONSOLE_STACK = $(BASE_STACK)$(if $(filter 1,$(USE_TRAEFIK)), -f docker-compose-traefik.yml)
 DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
@@ -38,11 +38,11 @@ compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
 	$(CONSOLE_STACK) stop example-server
 	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve example-web
 
-compose-up-all: dev-tls ## Start the full stack (TRAEFIK=0 for loopback HTTP consoles)
+compose-up-all: dev-tls ## Start the full stack (TRAEFIK=0/1 overrides proxy network detection)
 	$(CONSOLE_STACK) up --build -d --remove-orphans
 
 restart-rustfs: ## Restart RustFS after changing its console settings
-	$(CONSOLE_STACK) restart rustfs
+	$(BASE_STACK) restart rustfs
 
 compose-up-integration-test: dev-tls ## Run the integration suite and its dependencies
 	$(INTEGRATION_TEST_STACK) up --build -d example-server && \
@@ -50,7 +50,7 @@ compose-up-integration-test: dev-tls ## Run the integration suite and its depend
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 
 compose-down: ## Down docker compose
-	$(CONSOLE_STACK) down --remove-orphans
+	$(BASE_STACK) down --remove-orphans
 
 swag-v1: ## Generate Swagger docs
 	go tool swag init --parseDependency -g internal/controller/restapi/router.go

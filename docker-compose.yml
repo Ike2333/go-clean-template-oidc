@@ -109,6 +109,9 @@ services:
       SSL_CERT_FILE: /certs/dev-ca.crt
       RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       RUSTFS_OBS_LOGGER_LEVEL: warn
+    # Only the console is published. Signed S3 requests go through example-web.
+    ports:
+      - "${CONSOLE_BIND_IP:-127.0.0.1}:9001:9001"
     volumes:
       - rustfs_data:/data
       - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
@@ -156,6 +159,8 @@ services:
       ZO_ROOT_USER_EMAIL: "${OPENOBSERVE_ROOT_USER_EMAIL:-${TRACING_OTLP_USERNAME:-root@example.com}}"
       ZO_ROOT_USER_PASSWORD: "${OPENOBSERVE_ROOT_USER_PASSWORD:-${TRACING_OTLP_PASSWORD:-OpenObserve@123}}"
       ZO_TELEMETRY: "false"
+    ports:
+      - "${CONSOLE_BIND_IP:-127.0.0.1}:5080:5080"
     volumes:
       - openobserve_data:/data
     networks: [app_network]

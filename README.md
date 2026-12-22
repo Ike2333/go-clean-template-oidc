@@ -60,17 +60,11 @@ The service exposes the following domains.
 
 ## Quick start
 
-By default, local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for both console hosts. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
+Both local development and the full stack publish the [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) on loopback over HTTP. For access from a trusted management network, set `CONSOLE_BIND_IP` to the host’s private IP and restrict both ports in the firewall. Direct connections bypass Traefik’s IP allowlist.
 
-Set `TRAEFIK_HOST` to the base domain shared by the two consoles. The default is `docker.localhost`. For example, with `TRAEFIK_HOST=ops.example.com`, point DNS for `rustfs-console.ops.example.com` and `openobserve-console.ops.example.com` to Traefik and provision TLS for both names. Restrict `TRAEFIK_LOCAL_CIDRS` to the management networks. After changing domains, recreate the services and update the [RustFS OIDC callbacks](docs/domains.md#openid-connect). The application Web, API, S3 and OIDC issuer addresses are configured separately.
+`make compose-up`, `make compose-up-dev` and `make compose-up-all` add `docker-compose-traefik.yml` when the Docker network `proxy` exists. Use `TRAEFIK=0` to skip the overlay or `TRAEFIK=1` to require the network. Integration tests use neither the overlay nor the console ports.
 
-To run without Traefik or the external `proxy` network, use the following commands. The [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) use HTTP on the host loopback interface only. Web, API, S3 and the OIDC issuer retain HTTPS on port `5173`. If you use RustFS SSO, register the callback URLs for the exact console origin.
-
-```sh
-make compose-up-all TRAEFIK=0
-# Stop the standalone stack
-make compose-down TRAEFIK=0
-```
+For HTTPS, connect Traefik to `proxy`, enable its Docker provider and configure `websecure` on port `443`. Set `TRAEFIK_HOST` to the base domain (default `docker.localhost`). For `ops.example.com`, configure DNS and TLS for `rustfs-console.ops.example.com` and `openobserve-console.ops.example.com`. Include the management addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`. Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for each console origin you use.
 
 ### Local development
 
@@ -116,7 +110,7 @@ make compose-up-integration-test
 make compose-up-all
 ```
 
-- [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the temporary password from the app logs and change it.
+- [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the latest temporary password from the app logs and change it.
   The console defaults to Simplified Chinese. Open the globe menu at the top right of the sign-in page or to the right of search in the console and select **中文** or **English**. The button beside the globe switches between light and dark modes. The browser remembers both settings for this site.
 - REST API:
   - http://127.0.0.1:8080/healthz
@@ -128,13 +122,13 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](https://rustfs-console.docker.localhost/) and S3 at `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS console](http://127.0.0.1:9001/rustfs/console/) or [RustFS via Traefik](https://rustfs-console.docker.localhost/) and S3 at `https://s3.127.0.0.1.nip.io:5173`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [OpenObserve UI](https://openobserve-console.docker.localhost/)
+- [OpenObserve UI](http://127.0.0.1:5080/) or [OpenObserve via Traefik](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `openobserve:5080`. Neither console port is published on the host, and `example-server` exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
+Traefik forwards HTTPS requests over HTTP to `rustfs:9001` and `openobserve:5080`. The `example-server` container exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
 
 Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `dev-ca.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
@@ -206,8 +200,9 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
+| `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles. |
 | `TRAEFIK_HOST` | `docker.localhost` | Base domain for the consoles, without a scheme, port or path. |
-| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access both consoles. |
+| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the consoles through Traefik. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | API origin used when building the Docker web image. |

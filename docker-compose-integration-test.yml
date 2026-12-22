@@ -1,4 +1,10 @@
 services:
+  # Tests need neither management console on the host.
+  rustfs:
+    ports: !reset []
+  openobserve:
+    ports: !reset []
+
   # Exercise the browser's HTTPS upload path without publishing a host port.
   example-web:
     build:
@@ -28,8 +34,3 @@ services:
     depends_on:
       - example-server
     networks: [app_network]
-
-
-networks:
-  app_network:
-    external: false

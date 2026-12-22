@@ -1,13 +1,11 @@
-# Only Traefik publishes the RustFS and OpenObserve consoles. CI omits this overlay.
+# Optional HTTPS routes. Both consoles retain their direct HTTP listeners.
 services:
   openobserve:
-    networks: [app_network, proxy]
-    environment:
-      ZO_WEB_URL: "https://openobserve-console.${TRAEFIK_HOST:?Set TRAEFIK_HOST to the console base domain}"
+    networks: [proxy]
     labels:
       traefik.enable: "true"
       traefik.docker.network: proxy
-      traefik.http.routers.gct-openobserve.rule: Host(`openobserve-console.${TRAEFIK_HOST}`)
+      traefik.http.routers.gct-openobserve.rule: Host(`openobserve-console.${TRAEFIK_HOST:-docker.localhost}`)
       traefik.http.routers.gct-openobserve.entrypoints: websecure
       traefik.http.routers.gct-openobserve.tls: "true"
       traefik.http.routers.gct-openobserve.middlewares: gct-openobserve-local
@@ -15,25 +13,23 @@ services:
       traefik.http.services.gct-openobserve.loadbalancer.server.port: "5080"
 
   rustfs:
-    networks: [app_network, proxy]
-    environment:
-      RUSTFS_BROWSER_REDIRECT_URL: "https://rustfs-console.${TRAEFIK_HOST:?Set TRAEFIK_HOST to the console base domain}"
+    networks: [proxy]
     labels:
       traefik.enable: "true"
       traefik.docker.network: proxy
-      traefik.http.routers.gct-rustfs.rule: Host(`rustfs-console.${TRAEFIK_HOST}`)
+      traefik.http.routers.gct-rustfs.rule: Host(`rustfs-console.${TRAEFIK_HOST:-docker.localhost}`)
       traefik.http.routers.gct-rustfs.entrypoints: websecure
       traefik.http.routers.gct-rustfs.tls: "true"
       traefik.http.routers.gct-rustfs.middlewares: gct-rustfs-local
       # Key Login signs POST / and S3 clients may sign GET /. Preserve those paths.
-      traefik.http.routers.gct-rustfs-home.rule: Host(`rustfs-console.${TRAEFIK_HOST}`) && Method(`GET`) && Path(`/`) && !HeaderRegexp(`Authorization`, `.+`)
+      traefik.http.routers.gct-rustfs-home.rule: Host(`rustfs-console.${TRAEFIK_HOST:-docker.localhost}`) && Method(`GET`) && Path(`/`) && !HeaderRegexp(`Authorization`, `.+`)
       traefik.http.routers.gct-rustfs-home.entrypoints: websecure
       traefik.http.routers.gct-rustfs-home.tls: "true"
       traefik.http.routers.gct-rustfs-home.middlewares: gct-rustfs-local,gct-rustfs-console
       traefik.http.middlewares.gct-rustfs-console.redirectregex.regex: '^https://[^/]+/$$'
-      traefik.http.middlewares.gct-rustfs-console.redirectregex.replacement: "https://rustfs-console.${TRAEFIK_HOST}/rustfs/console/"
+      traefik.http.middlewares.gct-rustfs-console.redirectregex.replacement: "https://rustfs-console.${TRAEFIK_HOST:-docker.localhost}/rustfs/console/"
       # Keep authorization codes and state out of the proxy access log.
-      traefik.http.routers.gct-rustfs-oidc.rule: Host(`rustfs-console.${TRAEFIK_HOST}`) && PathPrefix(`/rustfs/admin/v3/oidc/`)
+      traefik.http.routers.gct-rustfs-oidc.rule: Host(`rustfs-console.${TRAEFIK_HOST:-docker.localhost}`) && PathPrefix(`/rustfs/admin/v3/oidc/`)
       traefik.http.routers.gct-rustfs-oidc.entrypoints: websecure
       traefik.http.routers.gct-rustfs-oidc.tls: "true"
       traefik.http.routers.gct-rustfs-oidc.middlewares: gct-rustfs-local
@@ -41,7 +37,7 @@ services:
       # RustFS 1.0.7 shows raw XML on denied consent and can repeat the console
       # prefix on key logout. Only redirect browser GETs without a code.
       traefik.http.routers.gct-rustfs-login.rule: >-
-        Host(`rustfs-console.${TRAEFIK_HOST}`) && Method(`GET`) && !QueryRegexp(`code`, `.*`) &&
+        Host(`rustfs-console.${TRAEFIK_HOST:-docker.localhost}`) && Method(`GET`) && !QueryRegexp(`code`, `.*`) &&
         (Path(`/rustfs/console/rustfs/console/auth/login/`) ||
         (PathPrefix(`/rustfs/admin/v3/oidc/callback/`) && Query(`error`, `access_denied`)))
       traefik.http.routers.gct-rustfs-login.entrypoints: websecure
@@ -49,7 +45,7 @@ services:
       traefik.http.routers.gct-rustfs-login.middlewares: gct-rustfs-local,gct-rustfs-login
       traefik.http.routers.gct-rustfs-login.observability.accesslogs: "false"
       traefik.http.middlewares.gct-rustfs-login.redirectregex.regex: '^https://[^/]+/.*'
-      traefik.http.middlewares.gct-rustfs-login.redirectregex.replacement: "https://rustfs-console.${TRAEFIK_HOST}/rustfs/console/auth/login/"
+      traefik.http.middlewares.gct-rustfs-login.redirectregex.replacement: "https://rustfs-console.${TRAEFIK_HOST:-docker.localhost}/rustfs/console/auth/login/"
       traefik.http.middlewares.gct-rustfs-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
       traefik.http.services.gct-rustfs.loadbalancer.server.port: "9001"
 
