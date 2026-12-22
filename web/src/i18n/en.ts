@@ -375,7 +375,11 @@ export const english = {
   '正在验证第三方身份…': 'Verifying identity…',
   '返回登录页': 'Back to sign-in',
 
-  // provider-form
+  // provider-dialog
+  '身份提供方详情': 'Identity provider details',
+  '编辑身份提供方': 'Edit identity provider',
+  '创建身份提供方': 'Create identity provider',
+  '保存身份提供方': 'Save identity provider',
   '请检查提供方 ID，只允许英文字母、数字、下划线和连字符。': 'Use only letters, digits, underscores and hyphens in the provider ID.',
   '显示名称和 Client ID 不能为空。': 'Display name and client ID are required.',
   '请输入 HTTPS 的 OpenID Connect 配置地址。': 'Enter an HTTPS URL for the OpenID Connect configuration.',
@@ -389,7 +393,6 @@ export const english = {
   '基本信息': 'Identity',
   '提供方 ID': 'Provider ID',
   '仅限英文字母、数字、下划线和连字符，保存后不可更改。': 'Use letters, digits, underscores and hyphens only. You cannot change the ID once saved.',
-  '启用登录入口': 'Enable sign-in',
   '显示名称': 'Display name',
   '此名称将显示在登录页。': 'This name appears on the sign-in page.',
   '连接配置': 'Configuration',
@@ -408,6 +411,15 @@ export const english = {
   '固定地址必须与平台回调一致：{callback}': 'The fixed URI must match the platform callback at {callback}',
 
   // provider-page
+  '身份提供方列表': 'Identity provider list',
+  '身份提供方状态筛选': 'Filter by provider status',
+  '搜索名称、提供方 ID 或 Client ID': 'Search name, provider ID or client ID',
+  '共 {count} 个身份提供方': 'Identity providers: {count}',
+  '没有匹配的身份提供方': 'No matching identity providers',
+  '身份提供方「{name}」{status}。': 'Identity provider “{name}” · {status}',
+  '身份提供方状态更新失败。': 'Could not update provider status.',
+  '当前账号没有新增身份提供方的权限': 'You don’t have permission to add identity providers',
+  '当前账号没有删除身份提供方的权限': 'You don’t have permission to delete identity providers',
   '已删除身份提供方。': 'Identity provider deleted.',
   '删除身份提供方失败。': 'Could not delete the identity provider.',
   '允许用户通过第三方账号登录本平台。配置保存后立即生效。': 'Let users sign in with an external account. Changes take effect immediately.',
