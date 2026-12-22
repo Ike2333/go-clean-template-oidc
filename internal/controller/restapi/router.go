@@ -25,7 +25,7 @@ import (
 //	@securityDefinitions.apikey BearerAuth
 //	@in header
 //	@name Authorization
-func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, federation usecase.Federation, l logger.Interface) {
+func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u usecase.User, tk usecase.Task, rb usecase.RBAC, mon usecase.Monitor, oidc usecase.OIDC, federation usecase.Federation, l logger.Interface, prom *middleware.Prometheus) {
 	// Options
 	app.Use(middleware.Logger(l))
 	app.Use(middleware.Recovery(l))
@@ -40,8 +40,7 @@ func NewRouter(app *gin.Engine, cfg *config.Config, t usecase.Translation, u use
 	})
 
 	// Prometheus metrics
-	if cfg.Metrics.Enabled {
-		prom := middleware.NewPrometheus(cfg.App.Name)
+	if prom != nil {
 		app.Use(prom.Middleware())
 		app.GET("/metrics", prom.Handler())
 	}

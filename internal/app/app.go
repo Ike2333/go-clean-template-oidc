@@ -16,6 +16,7 @@ import (
 	"github.com/evrone/go-clean-template/internal/controller/grpc"
 	grpcmw "github.com/evrone/go-clean-template/internal/controller/grpc/middleware"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
+	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	restv1 "github.com/evrone/go-clean-template/internal/controller/restapi/v1"
 	"github.com/evrone/go-clean-template/internal/entity"
 	federationRepo "github.com/evrone/go-clean-template/internal/repo/persistent/federation"
@@ -42,6 +43,7 @@ import (
 	"github.com/evrone/go-clean-template/pkg/logger"
 	"github.com/evrone/go-clean-template/pkg/postgres"
 	"github.com/evrone/go-clean-template/pkg/redis"
+	"github.com/evrone/go-clean-template/pkg/telemetry"
 	"github.com/evrone/go-clean-template/pkg/tracing"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	pbgrpc "google.golang.org/grpc"
@@ -77,7 +79,7 @@ func permissions() []entity.Permission {
 	return catalog
 }
 
-func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, cfg *config.Config, store *cache.Store, l logger.Interface) useCases {
+func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Manager, cfg *config.Config, store *cache.Store, l *logger.Logger) useCases {
 	translationRepo := store.Translations(persistTranslationRepo.New(pg))
 	taskRepo := store.Tasks(persistTaskRepo.New(pg))
 	userRepo := store.Users(persistUserRepo.New(pg))
@@ -113,7 +115,7 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 	}
 }
 
-func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
+func initServers(cfg *config.Config, uc *useCases, l logger.Interface, prom *middleware.Prometheus) servers {
 	// gRPC Server
 	grpcServer := grpcserver.New(
 		l,
@@ -127,7 +129,7 @@ func initServers(cfg *config.Config, uc *useCases, l logger.Interface) servers {
 
 	// HTTP Server
 	httpServer := httpserver.New(l, httpserver.Port(cfg.HTTP.Port), httpserver.Mode(cfg.HTTP.GinMode))
-	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, uc.oidc, uc.federation, l)
+	restapi.NewRouter(httpServer.App, cfg, uc.translation, uc.user, uc.task, uc.rbac, uc.monitor, uc.oidc, uc.federation, l, prom)
 
 	return servers{
 		grpc: grpcServer,
@@ -170,27 +172,34 @@ func (s *servers) shutdownServers(l logger.Interface) {
 
 // Run creates objects via constructors.
 func Run(cfg *config.Config) {
-	l := logger.New(cfg.Log.Level)
+	console := logger.New(cfg.Log.Level)
 
 	ctx := context.Background()
 
-	// Tracing
-	shutdownTracing, err := tracing.New(ctx, tracing.Config{
+	var prom *middleware.Prometheus
+	if cfg.Metrics.Enabled {
+		prom = middleware.NewPrometheus(cfg.App.Name)
+	}
+
+	providers, err := telemetry.New(ctx, &tracing.Config{
 		Enabled:     cfg.Tracing.Enabled,
 		ServiceName: cfg.App.Name,
 		Version:     cfg.App.Version,
 		Endpoint:    cfg.Tracing.OTLPEndpoint,
 		Insecure:    cfg.Tracing.OTLPInsecure,
+		Headers:     cfg.Tracing.Headers(),
 		SampleRate:  cfg.Tracing.SampleRate,
-	})
+	}, prom.Gatherer())
 	if err != nil {
-		l.Fatal(fmt.Errorf("app - Run - tracing.New: %w", err))
+		console.Fatal(fmt.Errorf("app - Run - telemetry.New: %w", err))
 	}
 	defer func() {
-		if err := shutdownTracing(ctx); err != nil {
-			l.Error(fmt.Errorf("app - Run - shutdownTracing: %w", err))
+		if err := providers.Shutdown(ctx); err != nil {
+			console.Error(fmt.Errorf("app - Run - telemetry shutdown: %w", err))
 		}
 	}()
+
+	l := console.WithTelemetry(providers.Logger)
 
 	// Repository
 	pg, err := postgres.New(cfg.PG.URL, postgres.MaxPoolSize(cfg.PG.PoolMax))
@@ -222,19 +231,19 @@ func Run(cfg *config.Config) {
 	stopMedia := scheduleCleanup(ctx, uc.rbac, l)
 	defer stopMedia()
 
-	s := initServers(cfg, &uc, l)
+	s := initServers(cfg, &uc, l, prom)
 	s.startServers()
 	s.waitForShutdown(l)
 }
 
-func initialize(ctx context.Context, rb usecase.RBAC, l logger.Interface) {
+func initialize(ctx context.Context, rb usecase.RBAC, l *logger.Logger) {
 	password, err := rb.Initialize(ctx)
 	if err != nil {
 		l.Fatal(fmt.Errorf("app - Run - RBAC.Initialize: %w", err))
 	}
 
 	if password != "" {
-		l.Warn("Initialized admin user [admin]. Temporary password: [%s]", password)
+		l.LocalWarn("Initialized admin user [admin]. Temporary password: [%s]", password)
 	}
 }
 

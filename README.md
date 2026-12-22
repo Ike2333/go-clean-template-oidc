@@ -62,11 +62,11 @@ The service exposes the following domains.
 
 Local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for both console hosts. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
 
-Set `TRAEFIK_HOST` to the base domain shared by the two consoles. The default is `docker.localhost`. For example, with `TRAEFIK_HOST=ops.example.com`, point DNS for `rustfs-console.ops.example.com` and `jaeger-console.ops.example.com` to Traefik and provision TLS for both names. Restrict `TRAEFIK_LOCAL_CIDRS` to the management networks. After changing domains, recreate the services and update the [RustFS OIDC callbacks](docs/domains.md#openid-connect). The application Web, API, S3 and OIDC issuer addresses are configured separately.
+Set `TRAEFIK_HOST` to the base domain shared by the two consoles. The default is `docker.localhost`. For example, with `TRAEFIK_HOST=ops.example.com`, point DNS for `rustfs-console.ops.example.com` and `openobserve-console.ops.example.com` to Traefik and provision TLS for both names. Restrict `TRAEFIK_LOCAL_CIDRS` to the management networks. After changing domains, recreate the services and update the [RustFS OIDC callbacks](docs/domains.md#openid-connect). The application Web, API, S3 and OIDC issuer addresses are configured separately.
 
 ### Local development
 
-Run PostgreSQL, Redis, RustFS, Jaeger and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
+Run PostgreSQL, Redis, RustFS, OpenObserve and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
 
 ```sh
 # WSL2
@@ -89,7 +89,7 @@ RUSTFS_API_URL=http://127.0.0.1:9000
 HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). In development, the Web proxy serves the HTTPS issuer for RustFS inside Docker without publishing any host ports. Vite and Go reach the S3 API on loopback port `9000`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
+Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS, OpenObserve OTLP/gRPC (`127.0.0.1:5081`) and Hydra Admin (`http://127.0.0.1:4445`). In development, the Web proxy serves the HTTPS issuer for RustFS inside Docker without publishing any host ports. Vite and Go reach the S3 API on loopback port `9000`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
 
 ### Integration tests (can be run in CI)
 
@@ -124,22 +124,22 @@ make compose-up-all
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [Jaeger tracing UI](https://jaeger-console.docker.localhost/)
+- [OpenObserve UI](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `jaeger:16686`. Neither console port is published on the host.
+`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `openobserve:5080`. Neither console port is published on the host, and `app` exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
 
 Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `dev-ca.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
 ## Observability
 
-Distributed tracing is provided by [OpenTelemetry](https://opentelemetry.io/). Spans are exported over OTLP/gRPC to a
-collector — [Jaeger](https://www.jaegertracing.io/) in the docker stack.
+[OpenTelemetry](https://opentelemetry.io/) sends traces, application logs and metrics to [OpenObserve](https://openobserve.ai/) over OTLP/gRPC. With both OTLP credentials set, the server sends Basic authentication and selects the `default` organization and stream automatically. Leave both unset for a collector without authentication.
 
 - **Context propagation** — REST and gRPC propagate W3C `traceparent` and `baggage` through the [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) middleware and the [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler, respectively.
 - **Instrumented layers** — use cases and repositories are wrapped in tracing decorators (`*/tracing.go`), so a trace
   shows the full path: controller → usecase → repo / webapi.
-- **No-op when disabled** — with `TRACING_ENABLED=false` a no-op tracer provider is installed, so instrumentation runs
-  unconditionally with zero overhead.
+- Set `TRACING_ENABLED=false` to stop all OTLP exports. Terminal logging and the Prometheus endpoint work independently.
+- `LOG_LEVEL` filters application logs for both the terminal and OpenObserve. The initial administrator password stays on the local console. HTTP access logs omit query strings.
+- With `METRICS_ENABLED=true`, the same HTTP, runtime and process collectors serve `/metrics` and export every 15 seconds. Use the application name to find its signals in OpenObserve.
 - **Sampling** — `TRACING_SAMPLE_RATE` is a parent-based ratio. Use `1.0` locally; lower it (`0.1` / `0.01`) in
   production.
 - Internal routes (`/healthz`, `/metrics`, `/swagger`) are excluded from tracing — only the versioned API groups are
@@ -147,16 +147,16 @@ collector — [Jaeger](https://www.jaegertracing.io/) in the docker stack.
 
 Configuration (see [.env.example](.env.example)):
 
-| Variable                | Default            | Description                       |
-|-------------------------|--------------------|-----------------------------------|
-| `TRACING_ENABLED`       | `false`            | Enable OpenTelemetry tracing      |
-| `TRACING_OTLP_ENDPOINT` | `localhost:4317`   | OTLP/gRPC collector endpoint      |
-| `TRACING_OTLP_INSECURE` | `true`             | Disable TLS for the OTLP exporter |
+| Variable                         | Default                 | Description                                                                                                     |
+|----------------------------------|-------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `TRACING_ENABLED`                | `false`                 | Enable OTLP exports for traces, logs and metrics                                                                                    |
+| `TRACING_OTLP_ENDPOINT`          | `localhost:5081`        | OTLP/gRPC collector endpoint (Compose uses `openobserve:5081` internally)                                       |
+| `TRACING_OTLP_INSECURE`          | `true`                  | Disable TLS for the OTLP exporter                                                                               |
 | `TRACING_OTLP_USERNAME`          | empty                   | Basic Auth username for OTLP/gRPC (`.env.example` and Compose default to `root@example.com`)                    |
 | `TRACING_OTLP_PASSWORD`          | empty                   | Basic Auth password or ingestion token for OTLP/gRPC (`.env.example` and Compose default to `OpenObserve@123`)  |
-| `TRACING_SAMPLE_RATE`   | `0.1`              | Parent-based sampling ratio       |
-
-With both OTLP credentials set, the server sends Basic authentication and selects the `default` organization and stream automatically. Leave both unset for a collector without authentication.
+| `TRACING_SAMPLE_RATE`            | `0.1`                   | Parent-based sampling ratio                                                                                     |
+| `OPENOBSERVE_ROOT_USER_EMAIL`    | `TRACING_OTLP_USERNAME` | Optional Compose override for the initial OpenObserve root email when separating UI login from ingestion tokens |
+| `OPENOBSERVE_ROOT_USER_PASSWORD` | `TRACING_OTLP_PASSWORD` | Optional Compose override for the initial OpenObserve root password (8–128 chars, mixed case, digit and symbol) |
 
 ## Project structure
 
@@ -356,6 +356,8 @@ The package name changes depending on the purpose.
 `internal/usecase/federation` coordinates external login. `internal/repo/webapi/federation` discovers providers and verifies tokens. `internal/repo/persistent/federation` stores settings and `internal/cache` stores short-lived login state.
 
 ### `pkg/tracing`
+
+The `pkg/telemetry` package coordinates the exporters and flushes buffered data on shutdown.
 
 OpenTelemetry setup: configures a global `TracerProvider` with an OTLP/gRPC exporter and W3C trace-context + baggage
 propagators. When tracing is disabled, a no-op provider is installed so instrumentation code runs unconditionally.

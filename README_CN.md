@@ -62,11 +62,11 @@ golang服务的整洁架构模板
 
 本地开发和完整部署都使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖两个控制台域名的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
 
-将 `TRAEFIK_HOST` 设为两个控制台共用的基础域名，仅填写域名。默认值为 `docker.localhost`。例如，设置 `TRAEFIK_HOST=ops.example.com` 后，将 `rustfs-console.ops.example.com` 和 `jaeger-console.ops.example.com` 的 DNS 记录指向 Traefik，并为两个域名配置 HTTPS 证书。请在 `TRAEFIK_LOCAL_CIDRS` 中只允许管理端的来源网段。更换域名后，重新创建服务并同步更新 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。应用的 Web、API、S3 和 OIDC 签发地址单独配置。
+将 `TRAEFIK_HOST` 设为两个控制台共用的基础域名，仅填写域名。默认值为 `docker.localhost`。例如，设置 `TRAEFIK_HOST=ops.example.com` 后，将 `rustfs-console.ops.example.com` 和 `openobserve-console.ops.example.com` 的 DNS 记录指向 Traefik，并为两个域名配置 HTTPS 证书。请在 `TRAEFIK_LOCAL_CIDRS` 中只允许管理端的来源网段。更换域名后，重新创建服务并同步更新 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。应用的 Web、API、S3 和 OIDC 签发地址单独配置。
 
 ### 本地开发
 
-在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS、Jaeger 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app`，将 `web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
+在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS、OpenObserve 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app`，将 `web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
 
 ```sh
 # WSL2
@@ -89,7 +89,7 @@ RUSTFS_API_URL=http://127.0.0.1:9000
 HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。Go 仍需直接访问数据库、Redis、RustFS 和 Hydra Admin（`http://127.0.0.1:4445`）。本地开发时，Web 代理仅在 Docker 网络内为 RustFS 提供 HTTPS 签发地址，不映射宿主机端口。Vite 和 Go 通过本机回环地址的 `9000` 端口访问 S3 API。切回完整 Docker 环境前，先停止 Windows 上的 Go 和 Vite，再运行 `make compose-up-all`。
+Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。Go 仍需直接访问数据库、Redis、RustFS、OpenObserve OTLP/gRPC（`127.0.0.1:5081`）和 Hydra Admin（`http://127.0.0.1:4445`）。本地开发时，Web 代理仅在 Docker 网络内为 RustFS 提供 HTTPS 签发地址，不映射宿主机端口。Vite 和 Go 通过本机回环地址的 `9000` 端口访问 S3 API。切回完整 Docker 环境前，先停止 Windows 上的 Go 和 Vite，再运行 `make compose-up-all`。
 
 ### 集成测试（可在 CI 中运行）
 
@@ -124,36 +124,37 @@ make compose-up-all
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [Jaeger 链路追踪控制台](https://jaeger-console.docker.localhost/)
+- [OpenObserve 控制台](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `jaeger:16686`。宿主机不发布这两个控制台端口。
+`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。宿主机不发布这两个控制台端口，`app` 通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
 
 Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `dev-ca.crt` 验证 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
 ## 可观测性
 
-分布式链路追踪由 [OpenTelemetry](https://opentelemetry.io/) 提供。Span 通过 OTLP/gRPC 导出到收集器 —— docker 栈中为
-[Jaeger](https://www.jaegertracing.io/)。
+[OpenTelemetry](https://opentelemetry.io/) 通过 OTLP/gRPC 将链路、应用日志和指标发送至 [OpenObserve](https://openobserve.ai/)。配置 OTLP 用户名和密码后，服务端自动发送 Basic 认证信息，并使用 `default` 组织和数据流。无需认证的收集器可以同时留空这两项。
 
 - **上下文传播** —— REST 使用 [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中间件，gRPC 使用 [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) 统计处理器，两者都传递 W3C `traceparent` 和 `baggage`。
 - **已插桩的层** —— use case 与 repository 都被包裹在链路追踪装饰器中（`*/tracing.go`），因此一条链路能展示完整路径：
   controller → usecase → repo / webapi。
-- **禁用时为 No-op** —— 当 `TRACING_ENABLED=false` 时会安装 no-op tracer provider，因此插桩代码可无条件执行且无额外开销。
+- 设置 `TRACING_ENABLED=false` 可停止所有 OTLP 导出。终端日志和 Prometheus 接口仍可独立工作。
+- `LOG_LEVEL` 同时过滤终端和 OpenObserve 的应用日志。初始管理员密码仅输出到本地终端。HTTP 访问日志省略查询参数。
+- 设置 `METRICS_ENABLED=true` 后，`/metrics` 与 OTLP 共用 HTTP、运行时和进程指标，每 15 秒导出一次。在 OpenObserve 中可按应用名查找数据。
 - **采样** —— `TRACING_SAMPLE_RATE` 为 parent-based 比例。本地使用 `1.0`；生产环境请调低（`0.1` / `0.01`）。
 - 内部路由（`/healthz`、`/metrics`、`/swagger`）不参与链路追踪 —— 仅对带版本的 API 分组插桩。
 
 配置（见 [.env.example](.env.example)）：
 
-| 变量                     | 默认值             | 说明                        |
-|-------------------------|--------------------|-----------------------------|
-| `TRACING_ENABLED`       | `false`            | 启用 OpenTelemetry 链路追踪 |
-| `TRACING_OTLP_ENDPOINT` | `localhost:4317`   | OTLP/gRPC 收集器地址        |
-| `TRACING_OTLP_INSECURE` | `true`             | 关闭 OTLP 导出器的 TLS      |
+| 变量                             | 默认值                  | 说明                                                                         |
+|----------------------------------|-------------------------|------------------------------------------------------------------------------|
+| `TRACING_ENABLED`                | `false`                 | 启用链路、日志和指标的 OTLP 导出                                                  |
+| `TRACING_OTLP_ENDPOINT`          | `localhost:5081`        | OTLP/gRPC 收集器地址（Compose 内部使用 `openobserve:5081`）                  |
+| `TRACING_OTLP_INSECURE`          | `true`                  | 关闭 OTLP 导出器的 TLS                                                       |
 | `TRACING_OTLP_USERNAME`          | 空                      | OTLP/gRPC 的 Basic Auth 用户名（`.env.example` 与 Compose 默认 `root@example.com`） |
 | `TRACING_OTLP_PASSWORD`          | 空                      | OTLP/gRPC 的 Basic Auth 密码或采集令牌（`.env.example` 与 Compose 默认 `OpenObserve@123`） |
-| `TRACING_SAMPLE_RATE`   | `0.1`              | parent-based 采样比例       |
-
-配置 OTLP 用户名和密码后，服务端自动发送 Basic 认证信息，并使用 `default` 组织和数据流。无需认证的收集器可以同时留空这两项。
+| `TRACING_SAMPLE_RATE`            | `0.1`                   | parent-based 采样比例                                                        |
+| `OPENOBSERVE_ROOT_USER_EMAIL`    | `TRACING_OTLP_USERNAME` | 可选的 Compose 覆盖项，用于在区分控制台登录与采集令牌时设置初始管理员邮箱    |
+| `OPENOBSERVE_ROOT_USER_PASSWORD` | `TRACING_OTLP_PASSWORD` | 可选的 Compose 覆盖项，用于设置初始管理员密码（8–128 位，需含大小写、数字与符号） |
 
 ## 工程架构
 
@@ -347,6 +348,8 @@ apiV2Group := app.Group("/v2")
 `internal/usecase/federation` 负责编排外部登录。`internal/repo/webapi/federation` 负责发现服务和验证令牌，`internal/repo/persistent/federation` 存储提供方配置，`internal/cache` 存储临时登录状态。
 
 ### `pkg/tracing`
+
+`pkg/telemetry` 负责管理导出器，在关闭服务时发送缓冲区中的剩余数据。
 
 OpenTelemetry 配置：装配一个全局 `TracerProvider`，使用 OTLP/gRPC 导出器以及 W3C trace-context + baggage 传播器。
 当链路追踪被禁用时会安装 no-op provider，因此插桩代码可无条件执行。参见 [可观测性](#可观测性)。

@@ -2,6 +2,7 @@ package logger
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -10,6 +11,9 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/log"
+	"go.opentelemetry.io/otel/log/noop"
 )
 
 var errTest = errors.New("test error")
@@ -20,13 +24,14 @@ func newBufferedLogger(level string) (*Logger, *bytes.Buffer) {
 	buf := &bytes.Buffer{}
 	// Recreate the zerolog.Logger to write into buffer while keeping similar options
 	// We keep the same skip frame count so caller field exists, but we don't assert its value
-	zl := zerolog.New(buf).With().Timestamp().Logger()
+	zl := zerolog.New(buf).Level(l.logger.GetLevel()).With().Timestamp().Logger()
 	l.logger = new(zl)
+	l.local = l.logger
 
 	return l, buf
 }
 
-func TestNewSetsGlobalLevel(t *testing.T) {
+func TestNewSetsLoggerLevel(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
@@ -47,8 +52,8 @@ func TestNewSetsGlobalLevel(t *testing.T) {
 			t.Fatalf("New(%q) returned nil logger", tc.in)
 		}
 
-		if got := zerolog.GlobalLevel(); got != tc.want {
-			t.Fatalf("New(%q) global level = %v, want %v", tc.in, got, tc.want)
+		if got := l.logger.GetLevel(); got != tc.want {
+			t.Fatalf("New(%q) logger level = %v, want %v", tc.in, got, tc.want)
 		}
 	}
 }
@@ -86,8 +91,7 @@ func TestDebug_RespectsLevel(t *testing.T) {
 	l.Debug("dbg %d", 1)
 
 	if got := buf.String(); got != "" {
-		// zerolog may still emit entries depending on global level, ensure global level is info
-		if zerolog.GlobalLevel() == zerolog.InfoLevel && strings.Contains(got, "\"level\":\"debug\"") {
+		if strings.Contains(got, "\"level\":\"debug\"") {
 			t.Fatalf("debug should be suppressed at info level, got: %s", got)
 		}
 	}
@@ -194,4 +198,34 @@ func TestFatal_ExitsAndLogs(t *testing.T) {
 			t.Fatalf("expected exit code 1, got %d; output: %s", status, string(out))
 		}
 	}
+}
+
+type capture struct {
+	noop.Logger
+	records []log.Record
+}
+
+func (c *capture) Emit(_ context.Context, record log.Record) { //nolint:gocritic // log.Logger requires a record value.
+	c.records = append(c.records, record.Clone())
+}
+
+func TestTelemetryLevelAndPrivateMessages(t *testing.T) {
+	t.Parallel()
+
+	local, out := newBufferedLogger("warn")
+	sink := &capture{}
+	l := local.WithTelemetry(sink)
+	l.Debug("debug")
+	l.Info("info")
+	l.LocalWarn("bootstrap %s", "secret")
+	l.Warn("hello %s", "test")
+	l.Error("error")
+
+	require.NotContains(t, out.String(), "info")
+	require.Contains(t, out.String(), "bootstrap secret")
+	require.Contains(t, out.String(), "hello test")
+	require.Len(t, sink.records, 2)
+	require.Equal(t, "hello test", sink.records[0].Body().AsString())
+	require.Equal(t, log.SeverityWarn, sink.records[0].Severity())
+	require.Equal(t, log.SeverityError, sink.records[1].Severity())
 }

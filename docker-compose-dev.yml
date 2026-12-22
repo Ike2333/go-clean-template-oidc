@@ -15,3 +15,8 @@ services:
     # Only host-side Vite and Go need direct access to the S3 API.
     ports:
       - "127.0.0.1:9000:9000"
+
+  openobserve:
+    # Only host-side Go needs direct access to the OTLP/gRPC endpoint.
+    ports:
+      - "127.0.0.1:5081:5081"

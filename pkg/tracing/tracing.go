@@ -26,20 +26,26 @@ type Config struct {
 	Version     string
 	Endpoint    string
 	Insecure    bool
+	Headers     map[string]string
 	SampleRate  float64
 }
 
 // New configures a global TracerProvider with an OTLP/gRPC exporter and
 // W3C trace-context + baggage propagators. If tracing is disabled, it installs
 // a no-op provider so instrumentation code can run unconditionally.
-func New(ctx context.Context, cfg Config) (ShutdownFunc, error) {
+func New(ctx context.Context, cfg *Config) (ShutdownFunc, error) {
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
 		propagation.TraceContext{},
 		propagation.Baggage{},
 	))
 
-	if !cfg.Enabled {
+	if cfg == nil || !cfg.Enabled {
 		return func(context.Context) error { return nil }, nil
+	}
+
+	res, err := cfg.Resource(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	exporterOpts := []otlptracegrpc.Option{otlptracegrpc.WithEndpoint(cfg.Endpoint)}
@@ -47,23 +53,13 @@ func New(ctx context.Context, cfg Config) (ShutdownFunc, error) {
 		exporterOpts = append(exporterOpts, otlptracegrpc.WithInsecure())
 	}
 
+	if len(cfg.Headers) > 0 {
+		exporterOpts = append(exporterOpts, otlptracegrpc.WithHeaders(cfg.Headers))
+	}
+
 	exporter, err := otlptracegrpc.New(ctx, exporterOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("tracing - New - otlptracegrpc.New: %w", err)
-	}
-
-	res, err := resource.New(
-		ctx,
-		resource.WithFromEnv(),
-		resource.WithTelemetrySDK(),
-		resource.WithHost(),
-		resource.WithAttributes(
-			semconv.ServiceName(cfg.ServiceName),
-			semconv.ServiceVersion(cfg.Version),
-		),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("tracing - New - resource.New: %w", err)
 	}
 
 	tp := sdktrace.NewTracerProvider(
@@ -86,4 +82,23 @@ func New(ctx context.Context, cfg Config) (ShutdownFunc, error) {
 	}
 
 	return shutdown, nil
+}
+
+// Resource describes the same service across all OTLP signals.
+func (cfg *Config) Resource(ctx context.Context) (*resource.Resource, error) {
+	res, err := resource.New(
+		ctx,
+		resource.WithFromEnv(),
+		resource.WithTelemetrySDK(),
+		resource.WithHost(),
+		resource.WithAttributes(
+			semconv.ServiceName(cfg.ServiceName),
+			semconv.ServiceVersion(cfg.Version),
+		),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("tracing - New - resource.New: %w", err)
+	}
+
+	return res, nil
 }

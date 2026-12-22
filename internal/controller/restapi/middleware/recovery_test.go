@@ -41,7 +41,8 @@ func TestRecoveryMiddleware(t *testing.T) {
 	require.Len(t, spy.infos, 1)
 	require.Contains(t, spy.infos[0], p.Instance)
 	require.Len(t, spy.errors, 1)
-	assert.Contains(t, spy.errors[0], "GET /panic?debug=1 PANIC DETECTED: boom")
+	assert.Contains(t, spy.errors[0], "GET /panic PANIC DETECTED: boom")
+	assert.NotContains(t, spy.errors[0], "debug=1")
 }
 
 func TestRecoveryAfterWrite(t *testing.T) {

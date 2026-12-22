@@ -1,16 +1,18 @@
-# Only Traefik publishes the RustFS and Jaeger consoles. CI omits this overlay.
+# Only Traefik publishes the RustFS and OpenObserve consoles. CI omits this overlay.
 services:
-  jaeger:
+  openobserve:
     networks: [app_network, proxy]
+    environment:
+      ZO_WEB_URL: "https://openobserve-console.${TRAEFIK_HOST:?Set TRAEFIK_HOST to the console base domain}"
     labels:
       traefik.enable: "true"
       traefik.docker.network: proxy
-      traefik.http.routers.gct-jaeger.rule: Host(`jaeger-console.${TRAEFIK_HOST:?Set TRAEFIK_HOST to the console base domain}`)
-      traefik.http.routers.gct-jaeger.entrypoints: websecure
-      traefik.http.routers.gct-jaeger.tls: "true"
-      traefik.http.routers.gct-jaeger.middlewares: gct-jaeger-local
-      traefik.http.middlewares.gct-jaeger-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
-      traefik.http.services.gct-jaeger.loadbalancer.server.port: "16686"
+      traefik.http.routers.gct-openobserve.rule: Host(`openobserve-console.${TRAEFIK_HOST}`)
+      traefik.http.routers.gct-openobserve.entrypoints: websecure
+      traefik.http.routers.gct-openobserve.tls: "true"
+      traefik.http.routers.gct-openobserve.middlewares: gct-openobserve-local
+      traefik.http.middlewares.gct-openobserve-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
+      traefik.http.services.gct-openobserve.loadbalancer.server.port: "5080"
 
   rustfs:
     networks: [app_network, proxy]

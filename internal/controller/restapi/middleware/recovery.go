@@ -18,7 +18,7 @@ func buildPanicMessage(ctx *gin.Context, err any) string {
 	result.WriteString(" - ")
 	result.WriteString(ctx.Request.Method)
 	result.WriteString(" ")
-	result.WriteString(ctx.Request.URL.RequestURI())
+	result.WriteString(ctx.Request.URL.Path)
 	result.WriteString(" PANIC DETECTED: ")
 	fmt.Fprintf(&result, "%v\n%s\n", err, debug.Stack())
 

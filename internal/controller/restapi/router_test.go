@@ -9,6 +9,7 @@ import (
 
 	"github.com/evrone/go-clean-template/config"
 	"github.com/evrone/go-clean-template/internal/controller/restapi"
+	"github.com/evrone/go-clean-template/internal/controller/restapi/middleware"
 	"github.com/evrone/go-clean-template/internal/usecase/user"
 	"github.com/evrone/go-clean-template/pkg/jwt"
 	"github.com/evrone/go-clean-template/pkg/logger"
@@ -34,7 +35,7 @@ func newTestRouter(t *testing.T) *gin.Engine {
 	jwtManager := jwt.New("test-secret", time.Hour)
 	l := logger.New("error")
 
-	restapi.NewRouter(app, cfg, nil, user.New(nil, jwtManager, nil), nil, nil, nil, nil, nil, l)
+	restapi.NewRouter(app, cfg, nil, user.New(nil, jwtManager, nil), nil, nil, nil, nil, nil, l, middleware.NewPrometheus(cfg.App.Name))
 
 	return app
 }

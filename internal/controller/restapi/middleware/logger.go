@@ -16,7 +16,7 @@ func buildRequestMessage(ctx *gin.Context) string {
 	result.WriteString(" - ")
 	result.WriteString(ctx.Request.Method)
 	result.WriteString(" ")
-	result.WriteString(ctx.Request.URL.RequestURI())
+	result.WriteString(ctx.Request.URL.Path)
 	result.WriteString(" - ")
 	result.WriteString(strconv.Itoa(ctx.Writer.Status()))
 	result.WriteString(" ")

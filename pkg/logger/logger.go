@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/otel/log"
 )
 
 // Interface -.
@@ -20,6 +21,7 @@ type Interface interface {
 // Logger -.
 type Logger struct {
 	logger *zerolog.Logger
+	local  *zerolog.Logger
 }
 
 var _ Interface = (*Logger)(nil)
@@ -41,19 +43,31 @@ func New(level string) *Logger {
 		l = zerolog.InfoLevel
 	}
 
-	zerolog.SetGlobalLevel(l)
-
 	skipFrameCount := 3
 	logger := zerolog.
-		New(os.Stdout).
+		New(os.Stdout).Level(l).
 		With().
 		Timestamp().
 		CallerWithSkipFrameCount(zerolog.CallerSkipFrameCount + skipFrameCount).
 		Logger()
 
-	return &Logger{
-		logger: new(logger),
+	return &Logger{logger: &logger, local: &logger}
+}
+
+// WithTelemetry mirrors structured events after zerolog applies the configured level.
+func (l *Logger) WithTelemetry(sink log.Logger) *Logger {
+	if sink == nil {
+		return l
 	}
+
+	hooked := l.logger.Hook(telemetryHook{sink: sink})
+
+	return &Logger{logger: &hooked, local: l.local}
+}
+
+// LocalWarn keeps bootstrap credentials out of remote log storage.
+func (l *Logger) LocalWarn(message string, args ...any) {
+	l.local.Warn().Msgf(message, args...)
 }
 
 // Debug -.

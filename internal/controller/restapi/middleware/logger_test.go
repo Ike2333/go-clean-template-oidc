@@ -51,7 +51,7 @@ func (s *spyLogger) Fatal(_ any, _ ...any) {}
 func TestLoggerMiddleware(t *testing.T) {
 	t.Parallel()
 
-	t.Run("logs method uri status and body size", func(t *testing.T) {
+	t.Run("omits query values and logs method path status and size", func(t *testing.T) {
 		t.Parallel()
 
 		spy := &spyLogger{}
@@ -67,7 +67,8 @@ func TestLoggerMiddleware(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, rec.Code)
 		require.Len(t, spy.infos, 1)
-		assert.Contains(t, spy.infos[0], "GET /items?limit=10 - 200 5")
+		assert.Contains(t, spy.infos[0], "GET /items - 200 5")
+		assert.NotContains(t, spy.infos[0], "limit=10")
 	})
 
 	t.Run("logs zero body size for empty response", func(t *testing.T) {

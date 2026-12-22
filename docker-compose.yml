@@ -16,7 +16,7 @@ x-backend-app-environment: &x-backend-app-environment
   HTTP_PORT: "8080"
   TRANSLATION_PROXY: "${TRANSLATION_PROXY:-http://127.0.0.1:7897}"
   # Logger
-  LOG_LEVEL: "debug"
+  LOG_LEVEL: "${LOG_LEVEL:-debug}"
   REDIS_ADDR: "redis:6379"
   REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
   REDIS_CACHE_TTL: "${REDIS_CACHE_TTL:-5m}"
@@ -46,14 +46,16 @@ x-backend-app-environment: &x-backend-app-environment
   # gRPC
   GRPC_PORT: "8081"
   # Metrics
-  METRICS_ENABLED: "true"
+  METRICS_ENABLED: "${METRICS_ENABLED:-true}"
   # Swagger
   SWAGGER_ENABLED: "true"
-  # Tracing
-  TRACING_ENABLED: "true"
-  TRACING_OTLP_ENDPOINT: "jaeger:4317"
+  # OpenObserve OTLP/gRPC
+  TRACING_ENABLED: "${TRACING_ENABLED:-true}"
+  TRACING_OTLP_ENDPOINT: "openobserve:5081"
   TRACING_OTLP_INSECURE: "true"
-  TRACING_SAMPLE_RATE: "1.0"  # DON'T set to 1.0 in production, use a lower value like 0.1 or 0.01
+  TRACING_OTLP_USERNAME: "${TRACING_OTLP_USERNAME:-root@example.com}"
+  TRACING_OTLP_PASSWORD: "${TRACING_OTLP_PASSWORD:-OpenObserve@123}"
+  TRACING_SAMPLE_RATE: "${TRACING_SAMPLE_RATE:-1.0}"  # DON'T set to 1.0 in production, use a lower value like 0.1 or 0.01
   # JWT
   JWT_SECRET: "${JWT_SECRET:-your-secret-key-change-in-production}"
   JWT_TOKEN_EXPIRY: "15m"
@@ -144,13 +146,18 @@ services:
       - "5432:5432"
     networks: [app_network]
 
-  jaeger:
-    container_name: jaeger
-    image: jaegertracing/all-in-one:1.76.0
-    ports:
-      - "4317:4317"     # OTLP gRPC
-      - "4318:4318"     # OTLP HTTP
-      - "6831:6831/udp" # Jaeger agent UDP
+  openobserve:
+    container_name: openobserve
+    image: docker.io/openobserve/openobserve:v1.2.0
+    environment:
+      ZO_DATA_DIR: "/data"
+      ZO_HTTP_PORT: "5080"
+      ZO_GRPC_PORT: "5081"
+      ZO_ROOT_USER_EMAIL: "${OPENOBSERVE_ROOT_USER_EMAIL:-${TRACING_OTLP_USERNAME:-root@example.com}}"
+      ZO_ROOT_USER_PASSWORD: "${OPENOBSERVE_ROOT_USER_PASSWORD:-${TRACING_OTLP_PASSWORD:-OpenObserve@123}}"
+      ZO_TELEMETRY: "false"
+    volumes:
+      - openobserve_data:/data
     networks: [app_network]
 
   migration:
@@ -183,7 +190,7 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_started
-      jaeger:
+      openobserve:
         condition: service_started
       rustfs:
         condition: service_healthy
@@ -233,3 +240,4 @@ volumes:
   rustfs_data:
   db_data:
   redis_data:
+  openobserve_data:

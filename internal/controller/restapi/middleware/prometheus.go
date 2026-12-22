@@ -76,6 +76,15 @@ func NewPrometheus(serviceName string) *Prometheus {
 	}
 }
 
+// Gatherer shares the HTTP and runtime collectors with the OTLP reader.
+func (p *Prometheus) Gatherer() prometheus.Gatherer {
+	if p == nil {
+		return nil
+	}
+
+	return p.registry
+}
+
 // Middleware records HTTP request metrics for matched routes, excluding /metrics.
 func (p *Prometheus) Middleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
