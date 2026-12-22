@@ -1,0 +1,13 @@
+# Host-only management endpoints for local development without Traefik.
+services:
+  rustfs:
+    environment:
+      RUSTFS_BROWSER_REDIRECT_URL: http://127.0.0.1:9001
+    ports:
+      - "127.0.0.1:9001:9001"
+
+  openobserve:
+    environment:
+      ZO_WEB_URL: http://127.0.0.1:5080
+    ports:
+      - "127.0.0.1:5080:5080"

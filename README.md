@@ -60,9 +60,17 @@ The service exposes the following domains.
 
 ## Quick start
 
-Local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for both console hosts. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
+By default, local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for both console hosts. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
 
 Set `TRAEFIK_HOST` to the base domain shared by the two consoles. The default is `docker.localhost`. For example, with `TRAEFIK_HOST=ops.example.com`, point DNS for `rustfs-console.ops.example.com` and `openobserve-console.ops.example.com` to Traefik and provision TLS for both names. Restrict `TRAEFIK_LOCAL_CIDRS` to the management networks. After changing domains, recreate the services and update the [RustFS OIDC callbacks](docs/domains.md#openid-connect). The application Web, API, S3 and OIDC issuer addresses are configured separately.
+
+To run without Traefik or the external `proxy` network, use the following commands. The [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) use HTTP on the host loopback interface only. Web, API, S3 and the OIDC issuer retain HTTPS on port `5173`. If you use RustFS SSO, register the callback URLs for the exact console origin.
+
+```sh
+make compose-up-all TRAEFIK=0
+# Stop the standalone stack
+make compose-down TRAEFIK=0
+```
 
 ### Local development
 

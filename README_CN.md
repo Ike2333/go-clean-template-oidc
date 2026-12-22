@@ -60,9 +60,17 @@ golang服务的整洁架构模板
 
 ## 快速开始
 
-本地开发和完整部署都使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖两个控制台域名的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
+本地开发和完整部署默认使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖两个控制台域名的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
 
 将 `TRAEFIK_HOST` 设为两个控制台共用的基础域名，仅填写域名。默认值为 `docker.localhost`。例如，设置 `TRAEFIK_HOST=ops.example.com` 后，将 `rustfs-console.ops.example.com` 和 `openobserve-console.ops.example.com` 的 DNS 记录指向 Traefik，并为两个域名配置 HTTPS 证书。请在 `TRAEFIK_LOCAL_CIDRS` 中只允许管理端的来源网段。更换域名后，重新创建服务并同步更新 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。应用的 Web、API、S3 和 OIDC 签发地址单独配置。
+
+无需 Traefik 或外部 `proxy` 网络时，可使用以下命令。[RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve 控制台](http://127.0.0.1:5080/) 仅通过宿主机回环地址提供 HTTP 访问。Web、API、S3 和 OIDC 签发地址仍使用 HTTPS 端口 `5173`。使用 RustFS 单点登录时，请按实际控制台地址注册回调。
+
+```sh
+make compose-up-all TRAEFIK=0
+# Stop the standalone stack
+make compose-down TRAEFIK=0
+```
 
 ### 本地开发
 

@@ -7,7 +7,11 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
+ifeq ($(TRAEFIK),0)
+CONSOLE_STACK = $(BASE_STACK) -f docker-compose-standalone.yml
+else
 CONSOLE_STACK = $(BASE_STACK) -f docker-compose-traefik.yml
+endif
 DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
@@ -34,7 +38,7 @@ compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
 	$(CONSOLE_STACK) stop app
 	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve web
 
-compose-up-all: dev-tls ## Start the full stack with the web console as the HTTPS proxy
+compose-up-all: dev-tls ## Start the full stack (TRAEFIK=0 for loopback HTTP consoles)
 	$(CONSOLE_STACK) up --build -d --remove-orphans
 
 restart-rustfs: ## Restart RustFS after changing its console settings
