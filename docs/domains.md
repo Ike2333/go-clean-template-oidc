@@ -126,6 +126,8 @@ The example uses `TRAEFIK_HOST=docker.localhost`. Use `https://rustfs-console.<T
 2. In the [RustFS console](https://rustfs-console.docker.localhost), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
 
+With Traefik, declining consent returns the browser to the RustFS login page without creating a RustFS session. The redirect discards the callback query string. RustFS still handles authorization codes and all other OIDC errors. The RustFS OIDC and login redirect routers disable Traefik access logs to keep authorization codes and state out of those logs.
+
 ### External identity providers
 
 In the global organization, open [OIDC identity providers](https://web.127.0.0.1.nip.io:5173/oidc-providers). Register an application with the external provider using the HTTPS callback shown in the form. Enter an immutable provider ID, display name, HTTPS discovery URL ending in `/.well-known/openid-configuration`, client ID and secret. Use comma-separated scopes including `openid`. Other audiences allow additional ID token audiences alongside this client ID.
@@ -268,6 +270,8 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://rustfs-console.docker.localhost/rustfs/admin/v3/oidc/callback/platform`，退出回调地址填 `https://rustfs-console.docker.localhost/rustfs/console/auth/login` 并复制生成的密钥。
 2. 在 [RustFS 控制台](https://rustfs-console.docker.localhost) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
 3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
+
+通过 Traefik 访问时，拒绝授权会返回 RustFS 登录页，不会创建 RustFS 会话。重定向会丢弃回调的查询参数。授权码和其他 OIDC 错误仍由 RustFS 处理。RustFS 的 OIDC 路由和登录重定向路由关闭了 Traefik 访问日志，避免记录授权码和状态参数。
 
 ### 第三方身份提供方
 
