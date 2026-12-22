@@ -60,7 +60,9 @@ golang服务的整洁架构模板
 
 ## 快速开始
 
-本地开发和完整部署都使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖 `rustfs.docker.localhost` 和 `jaeger.docker.localhost` 的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
+本地开发和完整部署都使用现有的 Traefik。启动前请确保 Traefik 已加入 Docker 的 `proxy` 网络，启用 Docker 提供程序，在 `websecure` 入口监听 `443` 并配置覆盖两个控制台域名的证书。将 Traefik 实际看到的本机来源地址加入 `TRAEFIK_LOCAL_CIDRS`，例如 Docker 网关的 `/32` 地址。集成测试无需 Traefik。
+
+将 `TRAEFIK_HOST` 设为两个控制台共用的基础域名，仅填写域名。默认值为 `docker.localhost`。例如，设置 `TRAEFIK_HOST=ops.example.com` 后，将 `rustfs-console.ops.example.com` 和 `jaeger-console.ops.example.com` 的 DNS 记录指向 Traefik，并为两个域名配置 HTTPS 证书。请在 `TRAEFIK_LOCAL_CIDRS` 中只允许管理端的来源网段。更换域名后，重新创建服务并同步更新 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)。应用的 Web、API、S3 和 OIDC 签发地址单独配置。
 
 ### 本地开发
 
@@ -118,11 +120,11 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS 控制台](https://rustfs.docker.localhost/) 和 S3 服务 `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS 控制台](https://rustfs-console.docker.localhost/) 和 S3 服务 `https://s3.127.0.0.1.nip.io:5173`
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [Jaeger 链路追踪控制台](https://jaeger.docker.localhost/)
+- [Jaeger 链路追踪控制台](https://jaeger-console.docker.localhost/)
 
 `docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `jaeger:16686`。宿主机不发布这两个控制台端口。
 
@@ -188,6 +190,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
+| `TRAEFIK_HOST` | `docker.localhost` | 控制台基础域名，不含协议、端口和路径。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可以访问这两个控制台的来源地址。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |

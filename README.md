@@ -60,7 +60,9 @@ The service exposes the following domains.
 
 ## Quick start
 
-Local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for `rustfs.docker.localhost` and `jaeger.docker.localhost`. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
+Local development and the full stack use an existing Traefik instance. Before starting, connect Traefik to the Docker `proxy` network, enable its Docker provider and configure the `websecure` entry point on port `443` with a certificate for both console hosts. Include the local source address seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address. Integration tests run without Traefik.
+
+Set `TRAEFIK_HOST` to the base domain shared by the two consoles. The default is `docker.localhost`. For example, with `TRAEFIK_HOST=ops.example.com`, point DNS for `rustfs-console.ops.example.com` and `jaeger-console.ops.example.com` to Traefik and provision TLS for both names. Restrict `TRAEFIK_LOCAL_CIDRS` to the management networks. After changing domains, recreate the services and update the [RustFS OIDC callbacks](docs/domains.md#openid-connect). The application Web, API, S3 and OIDC issuer addresses are configured separately.
 
 ### Local development
 
@@ -118,11 +120,11 @@ make compose-up-all
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](https://rustfs.docker.localhost/) and S3 at `https://s3.127.0.0.1.nip.io:5173`
+- [RustFS console](https://rustfs-console.docker.localhost/) and S3 at `https://s3.127.0.0.1.nip.io:5173`
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [Jaeger tracing UI](https://jaeger.docker.localhost/)
+- [Jaeger tracing UI](https://jaeger-console.docker.localhost/)
 
 `docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `jaeger:16686`. Neither console port is published on the host.
 
@@ -192,6 +194,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
+| `TRAEFIK_HOST` | `docker.localhost` | Base domain for the consoles, without a scheme, port or path. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access both consoles. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
