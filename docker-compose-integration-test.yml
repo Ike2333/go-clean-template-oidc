@@ -1,15 +1,15 @@
 services:
   # Exercise the browser's HTTPS upload path without publishing a host port.
-  web:
+  example-web:
     build:
       target: proxy
     ports: !reset []
     depends_on: !reset {}
-  app:
+  example-server:
     environment:
       S3_PRESIGN_ENDPOINT: "https://s3.127.0.0.1.nip.io:5173"
     depends_on:
-      web:
+      example-web:
         condition: service_healthy
   integration-test:
     container_name: integration-test
@@ -26,7 +26,7 @@ services:
     volumes:
       - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
     depends_on:
-      - app
+      - example-server
     networks: [app_network]
 
 

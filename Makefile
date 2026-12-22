@@ -35,8 +35,8 @@ else
 endif
 
 compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
-	$(CONSOLE_STACK) stop app
-	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve web
+	$(CONSOLE_STACK) stop example-server
+	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve example-web
 
 compose-up-all: dev-tls ## Start the full stack (TRAEFIK=0 for loopback HTTP consoles)
 	$(CONSOLE_STACK) up --build -d --remove-orphans
@@ -45,7 +45,7 @@ restart-rustfs: ## Restart RustFS after changing its console settings
 	$(CONSOLE_STACK) restart rustfs
 
 compose-up-integration-test: dev-tls ## Run the integration suite and its dependencies
-	$(INTEGRATION_TEST_STACK) up --build -d app && \
+	$(INTEGRATION_TEST_STACK) up --build -d example-server && \
 	$(INTEGRATION_TEST_STACK) run --rm --no-deps --build integration-test; exit_code=$$?; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 

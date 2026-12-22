@@ -74,7 +74,7 @@ make compose-down TRAEFIK=0
 
 ### Local development
 
-Run PostgreSQL, Redis, RustFS, OpenObserve and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
+Run PostgreSQL, Redis, RustFS, OpenObserve and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `example-server`, runs only Nginx in `example-web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
 
 ```sh
 # WSL2
@@ -134,7 +134,7 @@ make compose-up-all
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - [OpenObserve UI](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `openobserve:5080`. Neither console port is published on the host, and `app` exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
+`docker-compose-traefik.yml` exposes both management consoles exclusively through Traefik. Traefik accepts HTTPS on port `443` and forwards requests over HTTP to `rustfs:9001` and `openobserve:5080`. Neither console port is published on the host, and `example-server` exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
 
 Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `dev-ca.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
@@ -175,7 +175,7 @@ Configuration and logger initialization. Then the main function "continues" in
 
 ### `cmd/migration/main.go`
 
-The standalone [Goose](https://github.com/pressly/goose) executable applies the SQL embedded from `internal/repo/persistent/migration/` to `PG_URL`. The full Compose stack waits for the one-shot `migration` service to succeed before starting `app`. For local development run `make migrate` before the first startup and after adding migrations. Use the following target to build the executable separately in `bin/`.
+The standalone [Goose](https://github.com/pressly/goose) executable applies the SQL embedded from `internal/repo/persistent/migration/` to `PG_URL`. The full Compose stack waits for the one-shot `migration` service to succeed before starting `example-server`. For local development run `make migrate` before the first startup and after adding migrations. Use the following target to build the executable separately in `bin/`.
 
 ```sh
 make build-migration

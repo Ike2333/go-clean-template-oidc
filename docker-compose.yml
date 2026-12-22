@@ -172,8 +172,8 @@ services:
         condition: service_healthy
     networks: [app_network]
 
-  app:
-    container_name: app
+  example-server:
+    container_name: example-server
     platform: linux/amd64
     pid: "host"
     build:
@@ -204,13 +204,14 @@ services:
           memory: '1Gb'
     networks: [app_network]
 
-  web:
+  example-web:
+    container_name: example-web
     build:
       context: ./web
       args:
         VITE_API_BASE_URL: "${VITE_API_BASE_URL:-https://api.127.0.0.1.nip.io:5173}"
     environment:
-      BACKEND_HOST: app
+      BACKEND_HOST: example-server
       BACKEND_PORT: "8080"
       WEB_PORT: "5173"
       HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"

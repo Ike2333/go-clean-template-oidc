@@ -74,7 +74,7 @@ make compose-down TRAEFIK=0
 
 ### 本地开发
 
-在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS、OpenObserve 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `app`，将 `web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
+在 WSL2 中通过 Docker 运行 PostgreSQL、Redis、RustFS、OpenObserve 和 Hydra，在 Windows 上运行 Go 和 Vite。`make compose-up-dev` 会停止同项目的 `example-server`，将 `example-web` 切换为仅运行 Nginx 的模式，释放宿主机的 5173 端口并复用原有数据卷。只需 PostgreSQL、Redis 和 RustFS 时仍可使用 `make compose-up`。
 
 ```sh
 # WSL2
@@ -134,7 +134,7 @@ make compose-up-all
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
 - [OpenObserve 控制台](https://openobserve-console.docker.localhost/)
 
-`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。宿主机不发布这两个控制台端口，`app` 通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
+`docker-compose-traefik.yml` 仅通过 Traefik 提供两个管理控制台。Traefik 在 `443` 端口接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。宿主机不发布这两个控制台端口，`example-server` 通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
 
 Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `dev-ca.crt` 验证 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
@@ -172,7 +172,7 @@ Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 
 
 ### `cmd/migration/main.go`
 
-独立的 [Goose](https://github.com/pressly/goose) 程序将 `internal/repo/persistent/migration/` 中内嵌的 SQL 应用到 `PG_URL` 指向的数据库。完整 Compose 环境会等待一次性 `migration` 服务成功退出后再启动 `app`。本地开发时，在首次启动及新增迁移后执行 `make migrate`。使用以下命令可单独构建可执行文件到 `bin/`。
+独立的 [Goose](https://github.com/pressly/goose) 程序将 `internal/repo/persistent/migration/` 中内嵌的 SQL 应用到 `PG_URL` 指向的数据库。完整 Compose 环境会等待一次性 `migration` 服务成功退出后再启动 `example-server`。本地开发时，在首次启动及新增迁移后执行 `make migrate`。使用以下命令可单独构建可执行文件到 `bin/`。
 
 ```sh
 make build-migration

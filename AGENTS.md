@@ -248,5 +248,5 @@ and never use raw string concatenation in queries.
 - Unit: `config`, `internal/...` and `pkg/...`, run by `make test` with `-race`. Use-case tests use the
   generated gomock mocks, are table-driven, and call `t.Parallel()` (`paralleltest` enforces it).
 - Integration: `integration-test/` runs *inside* the docker network — it resolves the service as
-  host `app` for both REST and gRPC, so it fails on the host machine.
+  host `example-server` for both REST and gRPC, so it fails on the host machine.
   Always run it through `make compose-up-integration-test`.

@@ -21,7 +21,7 @@ import (
 
 const (
 	// Base settings.
-	host     = "app"
+	host     = "example-server"
 	attempts = 20
 
 	// Attempts connection.
