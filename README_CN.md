@@ -41,159 +41,22 @@ golang服务的整洁架构模板
 
 服务包含以下领域。
 
-- **用户认证** — 注册、登录、基于 JWT 的授权
-- **任务管理** — CRUD 操作，支持状态转换（todo、in_progress、done）
-- **翻译** — 文本翻译与历史记录
-- **访问管理** — RBAC, REST
-- **监控** — 登录与续期次数、请求频率、延迟和运行时指标
-- **OpenID Connect 单点登录** — Ory Hydra 接入方管理和浏览器登录
-- **第三方身份提供方** — 配置第三方 OIDC 登录和首次账号绑定
+- [**用户认证**](docs/domains.md#用户认证) — 注册、登录、基于 JWT 的授权
+- [**任务管理**](docs/domains.md#任务管理) — CRUD 操作，支持状态转换（todo、in_progress、done）
+- [**翻译**](docs/domains.md#翻译) — 文本翻译与历史记录
+- [**访问管理**](docs/domains.md#访问管理) — RBAC, REST
+- [**监控**](docs/domains.md#监控) — 登录与续期次数、请求频率、延迟和运行时指标
+- [**OpenID Connect 单点登录**](docs/domains.md#openid-connect-单点登录) — Ory Hydra 接入方管理和浏览器登录
+- [**第三方身份提供方**](docs/domains.md#第三方身份提供方) — 配置第三方 OIDC 登录和首次账号绑定
 
 ## 内容
 
-- [领域](#领域)
-  - [访问管理](#访问管理)
-  - [监控](#监控)
-  - [OpenID Connect 单点登录](#openid-connect-单点登录)
-  - [第三方身份提供方](#第三方身份提供方)
+- [领域](docs/domains.md#领域)
 - [快速开始](#快速开始)
 - [可观测性](#可观测性)
 - [工程架构](#工程架构)
 - [依赖注入](#依赖注入)
 - [整洁架构](#整洁架构)
-
-## 领域
-
-用户、任务和翻译的 REST 与 gRPC 接口共用同一套业务逻辑。管理控制台使用 REST。
-
-REST 错误响应遵循 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)，使用 `Content-Type: application/problem+json`。响应包含 `type`、`title`、`status`、`detail` 和 `instance`。匹配路由时，`type` 由路由模板和 HTTP 状态码组成（例如 `/v1/auth/login#401`）。未匹配路由时使用 `about:blank`。控制台沿用本地文案，`detail` 仅供调试，可用唯一的 `instance` URI 查找对应请求日志。gRPC 保留原生状态码。
-
-### 用户认证
-
-注册、登录和基于 JWT 的授权。
-
-| 操作   | REST                     | gRPC                     |
-|------|--------------------------|--------------------------|
-| 注册   | `POST /v1/auth/register` | `AuthService/Register`   |
-| 登录   | `POST /v1/auth/login`    | `AuthService/Login`      |
-| 刷新令牌 | `POST /v1/auth/refresh` | — |
-| 退出登录 | `POST /v1/auth/logout` | — |
-| 检查用户名 | `GET /v1/auth/username-available` | — |
-| 修改密码 | `POST /v1/me` | — |
-| 个人资料与权限 | `GET/PUT /v1/me` | — |
-| 切换组织 | `POST /v1/me/organization` | — |
-| 获取资料 | `GET /v1/user/profile`   | `AuthService/GetProfile` |
-
-- 密码使用 bcrypt 加密
-- PostgreSQL 为用户分配自增整数 ID。API 响应和 JWT 的 `sub` 字段使用十进制字符串，例如 `"123"`。任务 ID 仍为 UUID。
-- JWT 令牌支持可配置的过期时间
-- 所有传输协议均有认证中间件
-
-### 任务管理
-
-[我的任务](https://web.127.0.0.1.nip.io:5173/tasks) 和 [文本翻译](https://web.127.0.0.1.nip.io:5173/translation) 页面仅显示已授权的操作。只有管理员角色默认获权，其他角色由管理员在控制台分配。REST 和 gRPC 按所选组织校验相同的权限（请求头 `X-Organization-Id` 或元数据 `x-organization-id`）。任务和翻译历史仍按用户隔离。
-
-| 操作   | REST                         | gRPC                         | 权限 |
-|------|------------------------------|------------------------------|---|
-| 创建   | `POST /v1/tasks/`             | `TaskService/CreateTask`     | `task:add` |
-| 分页列表 | `GET /v1/tasks/`              | `TaskService/ListTasks`      | `task:list` |
-| 获取   | `GET /v1/tasks/:id`          | `TaskService/GetTask`        | `task:detail` |
-| 更新   | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     | `task:modify` |
-| 状态转换 | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` | `task:transition` |
-| 删除   | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     | `task:remove` |
-
-- 状态转换：`todo` → `in_progress` → `done`（以及 `in_progress` → `todo`）
-- 可按 `status` 筛选任务。`total` 表示当前用户符合条件的任务总数，不受分页影响。
-- 任务绑定到已认证的用户
-
-### 翻译
-
-通过外部 API 进行文本翻译，支持历史记录。
-
-| 操作 | REST                                | gRPC                                    | 权限 |
-|----|-------------------------------------|-----------------------------------------|---|
-| 翻译 | `POST /v1/translation/do-translate` | `Translation/Translate`                 | `translation:translate` |
-| 历史 | `GET /v1/translation/history`       | `Translation/GetHistory`                | `translation:history` |
-
-任务列表和翻译历史都支持 `limit`（默认 `10`）和 `offset`（默认 `0`），按 `created_at DESC, id DESC` 排序。翻译历史返回 `history` 和 `total`，即使当前页为空也会返回总数。
-
-### 访问管理
-
-| 资源 | REST |
-|---|---|
-| 组织 | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
-| 角色 | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
-| 用户 | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
-| 权限 | `GET /v1/permission`, `GET /v1/permission/{id}` |
-| 头像 | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
-| 组织标志 | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
-| JPEG 文件 | 通过返回的 `uploadUrl` 直接向 RustFS 发送 `PUT`。旧版图片仍可通过 `GET /v1/media/{key}` 读取。 |
-| 登录日志 | `GET/DELETE /v1/login-log` |
-
-控制台将图片裁剪到 800 × 800 像素以内。服务端签发绑定 `Content-Type: image/jpeg`、字节数和 `If-None-Match: *` 的 S3 PUT 地址。浏览器携带返回的请求头直传，再把 `objectKey` 发送至确认接口。服务端检查上传者、权限、目标最新的待确认记录和 S3 HEAD 元数据，确认后仅在 PostgreSQL 中存储对象键。头像和组织标志分别使用 `me/avatar/` 和 `organization/avatar/` 前缀。持有地址的人在上传完成后即可公开读取对象。
-
-Redis 有序集合记录签名到期时间加宽限期。清理任务启动时执行一次，之后每分钟领取到期对象，每批最多 100 个。删除前会在事务中核对数据库引用。已被引用的图片会保留，未确认、被替换和已移除的图片会批量删除。删除失败时，一分钟的领取租约到期后会重试。
-
-启动时同步 `global`、`role_admin` 和 `admin`。临时密码会打印在启动警告中，修改密码前每次重启都会重新生成。
-
-### 监控
-
-| 全局组织权限 | REST |
-|---|---|
-| `monitor:query` | `GET /v1/monitor/overview`, `GET /v1/monitor/runtime` |
-| `monitor:query` | `GET /v1/monitor/api-frequency`, `GET /v1/monitor/api-frequency/hotspots?bucketStart=<RFC3339>` |
-| `monitor:visitor-history` | `GET /v1/monitor/history?hours=24` |
-
-每次成功的 REST 登录或续期记为一次访问。Redis 按 UTC 保存最近 48 小时的计数。服务启动时和每小时第 5 分钟会把已结束小时的数据归档至 PostgreSQL。较长时间范围内的实时数据和归档数据合并为最多 12 个点。使用 `hours=0` 查看全部保留的历史记录。
-
-请求统计覆盖连续 24 个 15 分钟时段。每个时段通过有序集合列出请求最多的 10 个路由模板。Redis Lua 脚本更新计数，并批量读取榜单中各接口的延迟分布。Redis t-digest 以毫秒为单位计算 p50、p95 和 p99。不支持 t-digest 时这些字段为 null，请求计数仍然可用。运行时面板显示 Go 堆用量、下次 GC 目标、栈内存、goroutine 数量和 Redis INFO 指标。
-
-当时段内有 HTTP 4xx 或 5xx 响应时，`GET /v1/monitor/api-frequency` 还会返回可选的 `failures` 摘要。Redis HyperLogLog 估算返回过错误的路由模板数量，Top-K 选出最多三个高频出错接口，Count-Min Sketch 估算各接口的错误次数。监控页面单独标注这些估算值。它们随时段数据一起过期，不影响精确的请求排名、访问次数或归档总量。任一统计结构缺失时省略摘要。
-
-### OpenID Connect 单点登录
-
-Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只有平台处理登录密码。下列应用接口仅通过 REST 提供。
-
-| 调用方或权限 | REST |
-|---|---|
-| `oidc-client:query` | `GET /v1/oidc-client?pageToken=...`, `GET /v1/oidc-client/{clientId}` |
-| `oidc-client:add` | `POST /v1/oidc-client` |
-| `oidc-client:modify` | `PUT /v1/oidc-client/{clientId}` |
-| `oidc-client:remove` | `DELETE /v1/oidc-client/{clientId}` |
-| 匿名访问 | `POST /v1/auth/oidc/anonymous`, `POST /v1/auth/oidc/logout` |
-| 已登录 | `POST /v1/me/oidc/login`, `POST /v1/me/oidc/consent`, `POST /v1/me/oidc/logout` |
-| Hydra 公开接口 | `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /oauth2/auth`, `POST /oauth2/token`, `GET /userinfo`, `GET /oauth2/sessions/logout` |
-
-管理接入方需要全局权限。创建时传入 `clientId`、`redirectUris` 和 `clientSecret`，更新时省略密钥可保留原值。可选的 `postLogoutRedirectUris` 定义允许的退出回调地址。更新时省略该字段可保留原配置，传入空数组可清除。只有创建和轮换时会返回新密钥。密码登录可携带 `loginChallenge` 将认证绑定到本次请求。常规登录复用平台会话。接入方可以通过 `prompt=login` 或 `max_age=0` 要求重新验证身份。
-
-未登录用户在 `/oidc/login` 的独立表单中填写用户名和密码，已登录用户直接进入 `/oidc/consent`。取消登录或拒绝授权时，平台通过 Hydra 返回 `access_denied`。
-
-Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
-
-`make compose-up`、`make compose-up-dev`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
-
-如果启用了 Traefik，请将下面的 RustFS 控制台、登录回调和退出回调中的 `https://127.0.0.1.nip.io:9001` 都换成 `https://rustfs.docker.localhost`。发现地址继续使用 Web 子域。
-
-1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，设置回调地址 `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform` ，退出回调地址填 `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login`并复制生成的密钥。
-2. 在 [RustFS 控制台](https://127.0.0.1.nip.io:9001) 打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，使用已注册的静态回调地址，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
-3. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
-
-### 第三方身份提供方
-
-在全局组织中打开 [OIDC 身份提供方](https://web.127.0.0.1.nip.io:5173/oidc-providers)。使用页面显示的 HTTPS 回调地址在第三方注册应用。填写保存后不可更改的提供方 ID、显示名称、以 `/.well-known/openid-configuration` 结尾的 HTTPS 配置地址、客户端 ID 和密钥。授权范围用英文逗号分隔，必须包含 `openid`。其他受众用于允许 ID 令牌在当前客户端 ID 之外携带指定的附加受众。
-
-动态回调使用 `HYDRA_ISSUER` 加上 `/oidc/callback/{providerId}` 生成地址。固定地址必须与同一受信任的控制台回调地址一致。编辑时密钥留空可保留原值，变更配置地址或客户端 ID 时需要重新填写密钥。保存后登录入口立即更新。修改或删除提供方会使未完成的登录失效，已有账号及绑定关系会保留。
-
-| 调用方或权限 | REST |
-| --- | --- |
-| `oidc-provider:query` | `GET /v1/oidc-provider` |
-| `oidc-provider:add` | `POST /v1/oidc-provider` |
-| `oidc-provider:modify` | `PUT /v1/oidc-provider/{providerId}` |
-| `oidc-provider:remove` | `DELETE /v1/oidc-provider/{providerId}` |
-| 匿名用户 | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
-| 发起登录的浏览器 | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
-
-浏览器使用带 PKCE 的授权码流程。安全的 HttpOnly Cookie 将浏览器与 Redis 中的一次性记录绑定，有效期最长十分钟。系统通过验证后的 `iss` 和 `sub` 识别本地账号。首次登录时回调返回 `202` 和剩余有效秒数（`expiresIn`），到期后自动关闭用户名表单。重名返回 `409`，用户可在到期前重试。提交成功后，系统才会在同一事务中创建账号和绑定关系。新账号没有本地密码、角色或组织，第三方分组不会授予本地权限。登录成功后沿用现有会话机制，登录日志记录为 `OIDC`。
 
 ## 快速开始
 
@@ -371,8 +234,9 @@ Google 翻译使用 `TRANSLATION_PROXY`，默认值为 `http://127.0.0.1:7897`�
 
 ### `docs`
 
-Swagger 文档。由  [swag](https://github.com/swaggo/swag) 库自动生成
-你不需要自己修改任何内容
+[业务领域文档](docs/domains.md#领域)介绍 REST 和 gRPC 接口、权限及登录流程。
+
+该目录中的 Swagger 文件由 [swag](https://github.com/swaggo/swag) 自动生成。
 
 #### `docs/proto`
 
@@ -469,7 +333,7 @@ apiV2Group := app.Group("/v2")
 - 每个组都有自己的结构
 - 一个文件对应一个结构
   Repositories、webapi 等业务逻辑结构被注入到业务逻辑结构中
-  (阅读 [依赖注入](#dependency-injection)).
+  (阅读 [依赖注入](#依赖注入)).
 
 #### `internal/repo/persistent`
 

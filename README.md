@@ -41,159 +41,22 @@ The service exposes REST and gRPC APIs.
 
 The service exposes the following domains.
 
-- **User Authentication** — registration, login, JWT-based authorization
-- **Task Management** — CRUD operations with status transitions (todo, in_progress, done)
-- **Translation** — text translation with history tracking
-- **Access management** — RBAC, REST
-- **Monitoring** — authentication activity, request rates, latency and runtime statistics
-- **OpenID Connect** — Ory Hydra client management and browser sign-in
-- **External identity providers** — configurable OIDC login and first-time enrollment
+- [**User Authentication**](docs/domains.md#user-authentication) — registration, login, JWT-based authorization
+- [**Task Management**](docs/domains.md#task-management) — CRUD operations with status transitions (todo, in_progress, done)
+- [**Translation**](docs/domains.md#translation) — text translation with history tracking
+- [**Access management**](docs/domains.md#access-management) — RBAC, REST
+- [**Monitoring**](docs/domains.md#monitoring) — authentication activity, request rates, latency and runtime statistics
+- [**OpenID Connect**](docs/domains.md#openid-connect) — Ory Hydra client management and browser sign-in
+- [**External identity providers**](docs/domains.md#external-identity-providers) — configurable OIDC login and first-time enrollment
 
 ## Content
 
-- [Domains](#domains)
-  - [Access management](#access-management)
-  - [Monitoring](#monitoring)
-  - [OpenID Connect](#openid-connect)
-  - [External identity providers](#external-identity-providers)
+- [Domains](docs/domains.md#domains)
 - [Quick start](#quick-start)
 - [Observability](#observability)
 - [Project structure](#project-structure)
 - [Dependency Injection](#dependency-injection)
 - [Clean Architecture](#clean-architecture)
-
-## Domains
-
-User, task and translation operations share use cases across REST and gRPC. The administration console uses REST.
-
-REST errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) and `Content-Type: application/problem+json`. The body contains `type`, `title`, `status`, `detail` and `instance`. For matched routes, `type` combines the route template and HTTP status (e.g. `/v1/auth/login#401`). Unmatched requests use `about:blank`. The console uses its own messages. Use `detail` for debugging and the unique `instance` URI to find the request log. gRPC retains its native status codes.
-
-### User Authentication
-
-Registration, login, and JWT-based authorization.
-
-| Operation   | REST                     | gRPC                     |
-|-------------|--------------------------|--------------------------|
-| Register    | `POST /v1/auth/register` | `AuthService/Register`   |
-| Login       | `POST /v1/auth/login`    | `AuthService/Login`      |
-| Refresh | `POST /v1/auth/refresh` | — |
-| Log out | `POST /v1/auth/logout` | — |
-| Check username | `GET /v1/auth/username-available` | — |
-| Change password | `POST /v1/me` | — |
-| Profile and permissions | `GET/PUT /v1/me` | — |
-| Switch organization | `POST /v1/me/organization` | — |
-| Get profile | `GET /v1/user/profile`   | `AuthService/GetProfile` |
-
-- Passwords hashed with bcrypt
-- PostgreSQL assigns integer user IDs. API responses and the JWT `sub` claim use decimal strings such as `"123"`. Task IDs remain UUIDs.
-- JWT tokens with configurable expiry
-- Auth middleware on all transports
-
-### Task Management
-
-The [My tasks](https://web.127.0.0.1.nip.io:5173/tasks) and [Translation](https://web.127.0.0.1.nip.io:5173/translation) pages show only granted operations. Only the administrator role receives these grants automatically. Assign other roles in the console. REST and gRPC check the same permissions in the selected organization (`X-Organization-Id` header or `x-organization-id` metadata). Tasks and history remain private to each user.
-
-| Operation  | REST                         | gRPC                         | Permission |
-|------------|------------------------------|------------------------------|---|
-| Create     | `POST /v1/tasks/`             | `TaskService/CreateTask`     | `task:add` |
-| Paged list | `GET /v1/tasks/`              | `TaskService/ListTasks`      | `task:list` |
-| Get        | `GET /v1/tasks/:id`          | `TaskService/GetTask`        | `task:detail` |
-| Update     | `PUT /v1/tasks/:id`          | `TaskService/UpdateTask`     | `task:modify` |
-| Transition | `PATCH /v1/tasks/:id/status` | `TaskService/TransitionTask` | `task:transition` |
-| Delete     | `DELETE /v1/tasks/:id`       | `TaskService/DeleteTask`     | `task:remove` |
-
-- Status transitions: `todo` → `in_progress` → `done` (and `in_progress` → `todo`)
-- Filter by `status` to count and list matching tasks. The `total` field is the count before pagination.
-- Tasks scoped to the authenticated user
-
-### Translation
-
-Text translation via external API with history tracking.
-
-| Operation | REST                                | gRPC                                    | Permission |
-|-----------|-------------------------------------|-----------------------------------------|---|
-| Translate | `POST /v1/translation/do-translate` | `Translation/Translate`                 | `translation:translate` |
-| History   | `GET /v1/translation/history`       | `Translation/GetHistory`                | `translation:history` |
-
-Both task lists and translation history accept `limit` (default `10`) and `offset` (default `0`). Results are sorted by `created_at DESC, id DESC`. History returns `history` and `total`, including on empty pages.
-
-### Access management
-
-| Resource | REST |
-|---|---|
-| Organizations | `GET/POST/DELETE /v1/organization`, `GET/PUT /v1/organization/{id}`, `GET /v1/organization/tree`, `PATCH /v1/organization/{id}/status` |
-| Roles | `GET/POST/DELETE /v1/role`, `GET/PUT /v1/role/{id}`, `GET /v1/role/permission-options` |
-| Users | `GET/POST/DELETE /v1/user`, `GET/PUT /v1/user/{id}` |
-| Permissions | `GET /v1/permission`, `GET /v1/permission/{id}` |
-| Avatars | `POST /v1/me/avatar/presign`, `POST /v1/me/avatar/confirm`, `DELETE /v1/me/avatar` |
-| Organization logos | `POST/DELETE /v1/organization/{id}/logo`, `POST /v1/organization/{id}/logo/confirm` |
-| JPEG files | Send a direct `PUT` to the returned RustFS `uploadUrl`. Legacy images remain readable at `GET /v1/media/{key}`. |
-| Login logs | `GET/DELETE /v1/login-log` |
-
-The console crops images to at most 800 × 800 pixels. The S3 PUT signature binds `Content-Type: image/jpeg`, the byte count and `If-None-Match: *`. Upload the JPEG with the returned headers, then send `objectKey` to the confirmation endpoint. The service checks the uploader, permission, latest pending record for that target and S3 HEAD metadata. PostgreSQL stores only the confirmed object key. Anyone with the object URL can read the file under `me/avatar/` or `organization/avatar/` once the upload finishes.
-
-A Redis sorted set schedules cleanup for signature expiry plus a grace period. At startup and every minute the worker claims batches of up to 100 due objects. It checks database references in a transaction, preserves attached objects and batch-deletes unconfirmed, replaced or removed files. Failed deletes become eligible again after a one-minute lease.
-
-Startup synchronizes `global`, `role_admin` and `admin`. Check the startup warning for the temporary password. It rotates on restart until you change it.
-
-### Monitoring
-
-| Grant in the global organization | REST |
-|---|---|
-| `monitor:query` | `GET /v1/monitor/overview`, `GET /v1/monitor/runtime` |
-| `monitor:query` | `GET /v1/monitor/api-frequency`, `GET /v1/monitor/api-frequency/hotspots?bucketStart=<RFC3339>` |
-| `monitor:visitor-history` | `GET /v1/monitor/history?hours=24` |
-
-Each successful REST login or refresh counts as one visit. Redis holds 48 hours of UTC counters. On startup and five minutes after each hour the service archives completed hours to PostgreSQL. Longer windows merge live and archived data into up to 12 points. Use `hours=0` for all retained history.
-
-Request counts cover 24 consecutive 15-minute intervals. For each interval a sorted set ranks the ten busiest route templates. Redis Lua scripts update the counts and read all ranked latency distributions in batches. Redis t-digests provide p50, p95 and p99 in milliseconds. Without t-digest support those fields are null and request counts remain available. The runtime panel shows Go heap usage, the next GC target, stack memory, goroutines and Redis INFO metrics.
-
-For intervals with HTTP 4xx or 5xx responses, `GET /v1/monitor/api-frequency` also returns an optional `failures` summary. Redis HyperLogLog estimates how many distinct route templates returned errors, Top-K selects up to three frequent ones and Count-Min Sketch estimates their error counts. The dashboard labels these estimates separately. They expire with the interval and never change exact request rankings, visits or archived totals. If a sketch is missing the summary is omitted.
-
-### OpenID Connect
-
-Hydra handles the authorization code flow with `client_secret_post`. Only the platform handles passwords. All application endpoints below are REST-only.
-
-| Caller or permission | REST |
-|---|---|
-| `oidc-client:query` | `GET /v1/oidc-client?pageToken=...`, `GET /v1/oidc-client/{clientId}` |
-| `oidc-client:add` | `POST /v1/oidc-client` |
-| `oidc-client:modify` | `PUT /v1/oidc-client/{clientId}` |
-| `oidc-client:remove` | `DELETE /v1/oidc-client/{clientId}` |
-| Anonymous | `POST /v1/auth/oidc/anonymous`, `POST /v1/auth/oidc/logout` |
-| Signed in | `POST /v1/me/oidc/login`, `POST /v1/me/oidc/consent`, `POST /v1/me/oidc/logout` |
-| Hydra public API | `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /oauth2/auth`, `POST /oauth2/token`, `GET /userinfo`, `GET /oauth2/sessions/logout` |
-
-Client management requires global permissions. Provide `clientId`, `redirectUris` and `clientSecret` on creation. Omit the secret on update to preserve it. Optional `postLogoutRedirectUris` lists allowed sign-out callbacks. Omit it to preserve the list or send an empty array to clear it. Only creation and rotation return the new secret. Password login accepts `loginChallenge` to bind authentication to one request. Normal requests reuse platform sessions. Clients can require fresh credentials with `prompt=login` or `max_age=0`.
-
-`/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
-
-The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
-
-`make compose-up`, `make compose-up-dev`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
-
-With Traefik enabled, replace `https://127.0.0.1.nip.io:9001` with `https://rustfs.docker.localhost` for the RustFS console, login callback and logout callback below. Keep the discovery URL on the Web host.
-
-1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with `https://127.0.0.1.nip.io:9001/rustfs/admin/v3/oidc/callback/platform`, set the post-logout callback to `https://127.0.0.1.nip.io:9001/rustfs/console/auth/login` and copy the generated secret.
-2. In the [RustFS console](https://127.0.0.1.nip.io:9001), open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, the registered static callback, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
-3. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
-
-### External identity providers
-
-In the global organization, open [OIDC identity providers](https://web.127.0.0.1.nip.io:5173/oidc-providers). Register an application with the external provider using the HTTPS callback shown in the form. Enter an immutable provider ID, display name, HTTPS discovery URL ending in `/.well-known/openid-configuration`, client ID and secret. Use comma-separated scopes including `openid`. Other audiences allow additional ID token audiences alongside this client ID.
-
-Dynamic redirects use `HYDRA_ISSUER` and `/oidc/callback/{providerId}`. A fixed URI must match that same trusted console route. Leave the secret empty on edits to keep it. Changing the discovery URL or client ID requires a new secret. Save to update the login page immediately. Updating or removing a provider invalidates pending logins and preserves existing accounts and bindings.
-
-| Caller or permission | REST |
-| --- | --- |
-| `oidc-provider:query` | `GET /v1/oidc-provider` |
-| `oidc-provider:add` | `POST /v1/oidc-provider` |
-| `oidc-provider:modify` | `PUT /v1/oidc-provider/{providerId}` |
-| `oidc-provider:remove` | `DELETE /v1/oidc-provider/{providerId}` |
-| Anonymous | `GET /v1/auth/providers`, `POST /v1/auth/providers/{providerId}/start` |
-| Initiating browser | `POST /v1/auth/providers/{providerId}/callback`, `POST /v1/auth/providers/{providerId}/complete` |
-
-The browser completes the authorization code flow with PKCE. A secure HttpOnly cookie binds the browser to a single-use Redis record for up to ten minutes. A verified `iss` and `sub` identify an existing local account. On first login the callback returns `202` with the remaining lifetime in seconds (`expiresIn`). The username form closes when that deadline passes. A conflict returns `409` and allows another attempt until expiry. Only a successful submission creates both the account and the binding. These users start without a local password, roles or organizations. Third-party groups confer no local permissions. Successful logins use the regular session and record `OIDC` in the login log.
 
 ## Quick start
 
@@ -376,8 +239,9 @@ Example: [.env.example](.env.example)
 
 ### `docs`
 
-Swagger documentation. Auto-generated by [swag](https://github.com/swaggo/swag) library.
-You don't need to correct anything by yourself.
+[Domain reference](docs/domains.md#domains) covers the REST and gRPC endpoints, permissions and sign-in flows.
+
+The [swag](https://github.com/swaggo/swag) library generates the Swagger files in this directory.
 
 #### `docs/proto`
 

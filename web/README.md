@@ -31,7 +31,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。请在本机开发环境信任首次启动生成的 `.local-tls/dev-ca.crt`。参见[单点登录配置](../README_CN.md#openid-connect-单点登录)。
+从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 app 首次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。请在本机开发环境信任首次启动生成的 `.local-tls/dev-ca.crt`。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
 
 在 WSL2 中执行 `make compose-up-dev`，再在 Windows 项目根目录执行 `make run`。使用 Node.js 24+ 和 [Bun](https://bun.sh/) 1.4+，另开一个 Windows 终端运行以下命令。
 
