@@ -62,7 +62,7 @@ The service exposes the following domains.
 
 ### Local development
 
-Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app` and `web` containers to release their ports and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
+Run PostgreSQL, Redis, RustFS and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `app`, runs only Nginx in `web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
 
 ```sh
 # WSL2
@@ -81,15 +81,15 @@ Trust your locally generated `.local-tls/dev-ca.crt` on Windows and open the [lo
 
 ```dotenv
 BACKEND_URL=http://127.0.0.1:8080
-RUSTFS_API_URL=https://127.0.0.1:9000
-HYDRA_PUBLIC_URL=https://127.0.0.1:4444
+RUSTFS_API_URL=http://127.0.0.1:9000
+HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). With `docker-compose-dev.yml`, RustFS reaches Hydra through the issuer hostname inside Docker without connecting back to Windows. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
+Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS and Hydra Admin (`http://127.0.0.1:4445`). In development, the Web proxy serves the HTTPS issuer inside Docker for RustFS and publishes the HTTPS console on loopback port `9001`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
 
 ### Integration tests (can be run in CI)
 
-The test container uploads directly to `https://rustfs:9000` over the Docker network using the development CA. This target starts only the test suite and its dependencies.
+The upload test uses the same presigned HTTPS URL as the browser. The test container trusts the development CA. The Web proxy forwards uploads to RustFS over HTTP on the Docker network without publishing a Web port on the host.
 
 ```sh
 # DB, app + migrations, integration tests
@@ -123,18 +123,13 @@ make compose-up-all
 - Jaeger (traces UI):
   - http://127.0.0.1:16686
 
+Direct REST, gRPC and Jaeger UI ports (`8080`, `8081`, `16686`) bind to host loopback for local debugging.
+
 **Optional Traefik proxy**. Set `TRAEFIK_ENABLED=true` in `.env` and run `make compose-up-all` to use [Jaeger](https://jaeger.docker.localhost/) and [RustFS](https://rustfs.docker.localhost/). This mode closes the host mappings for `16686`, `9000` and `9001`. Web, API, S3 and OTLP addresses stay unchanged.
 
-`docker-compose-traefik.yml` uses an existing `proxy` network, Docker provider and `websecure` entry point. Configure Traefik with an HTTPS certificate covering both names and mount or copy the project's `dev-ca.crt` to `/certs/gct-upstream-ca.crt` inside Traefik. Merge the following into the file provider's dynamic configuration and refresh the CA file when rotating local certificates. Include only the local client addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway's `/32` address.
+`docker-compose-traefik.yml` uses an existing `proxy` network, Docker provider and `websecure` entry point. Traefik serves HTTPS with a certificate covering both names and forwards requests over HTTP to `rustfs:9001` and `jaeger:16686`. When upgrading, remove the old `gct-rustfs` transport and its dedicated CA copy. Keep the ingress certificate. Include only the local client addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`, such as the Docker gateway’s `/32` address.
 
-```yaml
-http:
-  serversTransports:
-    gct-rustfs:
-      serverName: rustfs
-      rootCAs:
-        - /certs/gct-upstream-ca.crt
-```
+The Web proxy and Vite also use HTTP for internal services. Use this setup only on trusted single-host Docker networks and loopback interfaces. Without Traefik, the Web proxy serves the RustFS console over HTTPS on port `9001`. RustFS still needs `dev-ca.crt` to verify the public HTTPS OIDC issuer. Update local overrides of `S3_ENDPOINT`, `RUSTFS_API_URL` and `HYDRA_PUBLIC_URL` when upgrading. Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS.
 
 ## Observability
 
@@ -212,7 +207,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `OIDC_PROVIDER_KEY` | empty | Encrypts provider secrets. Set a dedicated, stable random key before first use in production. Defaults to a key derived from `JWT_SECRET`. Re-enter client secrets after a key change. |
 | `OIDC_ROLE_GROUP_MAPPINGS` | `role_admin=consoleAdmin` | Map enabled global roles to groups, e.g. `role_admin=consoleAdmin;viewer=readonly`. |
 | `OIDC_DEFAULT_GROUPS` | empty | Fallback groups for all other users. Setting `readonly` includes self-registered accounts. |
-| `S3_ENDPOINT` | `https://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `https://rustfs:9000`. |
+| `S3_ENDPOINT` | `http://127.0.0.1:9000` | Endpoint used by Go on the host. The app container uses `http://rustfs:9000`. |
 | `S3_PRESIGN_ENDPOINT` | `https://s3.127.0.0.1.nip.io:5173` | Browser origin for signed uploads and public reads. Both `make run` and the full Docker stack default to the S3 subdomain. |
 | `S3_REGION` | `us-east-1` | Signing region. |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `admin` / `password` | Local RustFS credentials. Replace before deployment. |

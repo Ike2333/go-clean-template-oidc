@@ -31,8 +31,8 @@ else
 endif
 
 compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
-	$(CONSOLE_STACK) stop app web
-	$(DEV_STACK) up -d --wait db redis hydra rustfs
+	$(CONSOLE_STACK) stop app
+	$(DEV_STACK) up -d --build --wait db redis hydra rustfs web
 
 compose-up-all: dev-tls ## Start the full stack with the web console as the HTTPS proxy
 	$(CONSOLE_STACK) up --build -d --remove-orphans

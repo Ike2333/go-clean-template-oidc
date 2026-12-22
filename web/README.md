@@ -45,12 +45,12 @@ bun run dev
 
 从完整 Docker 环境切换到 Windows 调试时，WSL2 镜像网络可能暂时保留旧连接。若 Vite 提示 `Port 5173 is already in use`，先确认没有其他服务监听该端口，待旧连接释放后再运行 `bun run dev`。保持端口为 `5173`，以匹配现有签发者和上传签名。
 
-要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。
+要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。默认只通过本机回环地址用 HTTP 连接上游。浏览器入口、S3 预签名地址和 OIDC 签发地址仍使用 HTTPS。
 
 ```dotenv
 BACKEND_URL=http://127.0.0.1:8080
-RUSTFS_API_URL=https://127.0.0.1:9000
-HYDRA_PUBLIC_URL=https://127.0.0.1:4444
+RUSTFS_API_URL=http://127.0.0.1:9000
+HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
 - `api.127.0.0.1.nip.io:5173` 和 Web 同源的 `/v1/` 转发到 Go。API 域名也支持 `/healthz`、`/metrics` 和 `/swagger/`。

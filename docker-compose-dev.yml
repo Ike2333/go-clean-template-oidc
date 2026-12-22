@@ -2,15 +2,16 @@
 services:
   hydra:
     ports:
-      - "127.0.0.1:4444:5173"
+      - "127.0.0.1:4444:4444"
       - "127.0.0.1:4445:4445"
-    # RustFS uses the public issuer for discovery, token exchange and JWKS.
-    # Resolve it inside Docker without requiring a route back to Windows.
-    environment:
-      SERVE_PUBLIC_PORT: "5173"
-    networks:
-      app_network:
-        aliases: [web.127.0.0.1.nip.io]
+
+  # Vite owns host port 5173. Reuse the Web proxy for the HTTPS issuer
+  # inside Docker and the standalone console without building the SPA.
+  web:
+    build:
+      target: proxy
+    ports: !override
+      - "127.0.0.1:9001:9001"
 
   rustfs:
     # Restore the S3 listener for Vite and Go even when Traefik owns the UI.

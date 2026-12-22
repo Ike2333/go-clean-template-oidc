@@ -28,8 +28,8 @@ function devServer(mode: string) {
     cors: false as const,
     proxy: {
       'api:/': upstream(env.BACKEND_URL || 'http://127.0.0.1:8080', ca),
-      's3:/': upstream(env.RUSTFS_API_URL || 'https://127.0.0.1:9000', ca),
-      'hydra:/': upstream(env.HYDRA_PUBLIC_URL || 'https://127.0.0.1:4444', ca),
+      's3:/': upstream(env.RUSTFS_API_URL || 'http://127.0.0.1:9000', ca),
+      'hydra:/': upstream(env.HYDRA_PUBLIC_URL || 'http://127.0.0.1:4444', ca),
     },
   };
 }

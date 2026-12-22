@@ -23,7 +23,7 @@ x-backend-app-environment: &x-backend-app-environment
   USERNAME_BLOOM_EXPECTED_INSERTIONS: "${USERNAME_BLOOM_EXPECTED_INSERTIONS:-100000000}"
   USERNAME_BLOOM_FPP: "${USERNAME_BLOOM_FPP:-0.001}"
   USERNAME_BLOOM_MAX_GENERATIONS: "${USERNAME_BLOOM_MAX_GENERATIONS:-64}"
-  S3_ENDPOINT: "https://rustfs:9000"
+  S3_ENDPOINT: "http://rustfs:9000"
   S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://s3.127.0.0.1.nip.io:5173}"
   SSL_CERT_DIR: /etc/ssl/certs:/certs
   S3_REGION: "${S3_REGION:-us-east-1}"
@@ -80,9 +80,6 @@ services:
     environment:
       DSN: *hydra-dsn
       SECRETS_SYSTEM: "${HYDRA_SYSTEM_SECRET:-local-development-only-replace-before-use}"
-      SERVE_PUBLIC_TLS_ENABLED: "true"
-      SERVE_PUBLIC_TLS_CERT_PATH: /certs/dev-server.crt
-      SERVE_PUBLIC_TLS_KEY_PATH: /certs/dev-server.key
       URLS_SELF_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       URLS_SELF_ADMIN: "http://hydra:4445"
       URLS_LOGIN: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/login"
@@ -91,9 +88,6 @@ services:
       URLS_POST_LOGOUT_REDIRECT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/login"
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_SCOPE: openid,profile,email,groups
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_CLAIMS: sub,preferred_username,email,email_verified,groups
-    volumes:
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt:/certs/dev-server.crt:ro
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.key:/certs/dev-server.key:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
       interval: 3s
@@ -110,22 +104,19 @@ services:
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
-      RUSTFS_TLS_PATH: /opt/tls
-      SSL_CERT_FILE: /opt/tls/dev-ca.crt
+      # Outbound OIDC discovery, JWKS and token requests use the HTTPS issuer.
+      SSL_CERT_FILE: /certs/dev-ca.crt
       RUSTFS_BROWSER_REDIRECT_URL: "https://127.0.0.1.nip.io:9001"
       RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
       RUSTFS_OBS_LOGGER_LEVEL: warn
     ports:
       # The host-side Go process uses 9000. Browser uploads use the S3 subdomain.
       - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
     volumes:
       - rustfs_data:/data
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt:/opt/tls/rustfs_cert.pem:ro
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-server.key:/opt/tls/rustfs_key.pem:ro
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/opt/tls/dev-ca.crt:ro
+      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "--cacert", "/opt/tls/dev-ca.crt", "https://127.0.0.1:9000/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9000/health"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -162,7 +153,7 @@ services:
     container_name: jaeger
     image: jaegertracing/all-in-one:1.76.0
     ports:
-      - "16686:16686"   # Jaeger UI
+      - "127.0.0.1:16686:16686"   # Jaeger UI
       - "4317:4317"     # OTLP gRPC
       - "4318:4318"     # OTLP HTTP
       - "6831:6831/udp" # Jaeger agent UDP
@@ -191,8 +182,8 @@ services:
     volumes:
       - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
     ports:
-      - "8080:8080"
-      - "8081:8081"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
     depends_on:
       migration:
         condition: service_completed_successfully
@@ -226,6 +217,7 @@ services:
       - ${DEV_TLS_DIR:-./.local-tls}:/etc/nginx/tls:ro
     ports:
       - "127.0.0.1:5173:5173"
+      - "127.0.0.1:9001:9001"
     healthcheck:
       test: ["CMD", "nginx", "-t", "-q"]
       interval: 2s

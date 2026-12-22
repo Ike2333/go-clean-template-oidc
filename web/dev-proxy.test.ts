@@ -25,8 +25,8 @@ describe('local console proxy', () => {
     expect(proxyRoute(host, url)).toBe(expected);
   });
 
-  it('preserves the public Host and raw signed path and query', () => {
-    const proxy = upstream('https://127.0.0.1:9000');
+  it.each(['http', 'https'])('preserves the signed Host, path and query over %s', (scheme) => {
+    const proxy = upstream(`${scheme}://127.0.0.1:9000`);
     const path = '/bms/a%2Fb//avatar%20x.jpg?X-Amz-Credential=a%2Fb&part=1&part=2';
     expect(proxy.changeOrigin).toBe(false);
     expect(proxy.rewrite?.('s3:' + path)).toBe(path);

@@ -1,6 +1,9 @@
 # Optional local WebUI routes on the existing Traefik "proxy" network.
-# gct-rustfs@file verifies the upstream against this project's development CA.
 services:
+  web:
+    ports: !override
+      - "127.0.0.1:5173:5173"
+
   jaeger:
     networks: [app_network, proxy]
     ports: !override
@@ -38,8 +41,6 @@ services:
       traefik.http.middlewares.gct-rustfs-console.redirectregex.replacement: https://rustfs.docker.localhost/rustfs/console/
       traefik.http.middlewares.gct-rustfs-local.ipallowlist.sourcerange: "${TRAEFIK_LOCAL_CIDRS:-127.0.0.1/32,::1/128}"
       traefik.http.services.gct-rustfs.loadbalancer.server.port: "9001"
-      traefik.http.services.gct-rustfs.loadbalancer.server.scheme: https
-      traefik.http.services.gct-rustfs.loadbalancer.serverstransport: gct-rustfs@file
 
 networks:
   proxy:

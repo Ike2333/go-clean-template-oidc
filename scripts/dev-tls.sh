@@ -31,7 +31,7 @@ cat >"$work/extensions" <<'EOF'
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:web.127.0.0.1.nip.io,DNS:api.127.0.0.1.nip.io,DNS:s3.127.0.0.1.nip.io,DNS:127.0.0.1.nip.io,DNS:localhost,DNS:rustfs,IP:127.0.0.1,IP:::1
+subjectAltName=DNS:web.127.0.0.1.nip.io,DNS:api.127.0.0.1.nip.io,DNS:s3.127.0.0.1.nip.io,DNS:127.0.0.1.nip.io,DNS:localhost,IP:127.0.0.1,IP:::1
 EOF
 openssl x509 -req -in "$work/request" -CA "$work/dev-ca.crt" -CAkey "$work/ca.key" \
     -set_serial "0x$(openssl rand -hex 16)" -days 365 -extfile "$work/extensions" -out "$work/dev-server.crt"

@@ -8,8 +8,9 @@ COPY . .
 ARG VITE_API_BASE_URL
 RUN bun run --bun build
 
-FROM nginx:1.31.11-alpine
+FROM nginx:1.31.11-alpine AS proxy
 COPY nginx.conf /etc/nginx/templates/default.conf.template
-COPY --from=builder /build/dist /usr/share/nginx/html
+EXPOSE 5173 9001
 
-EXPOSE 5173
+FROM proxy AS console
+COPY --from=builder /build/dist /usr/share/nginx/html
