@@ -5,6 +5,7 @@ COPY go.mod go.sum /modules/
 
 WORKDIR /modules
 
+ARG GOPROXY
 RUN go mod download
 
 # Step 2: Tests

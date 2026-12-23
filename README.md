@@ -77,6 +77,8 @@ cp .env.example .env
 
 The `.env` defaults use `DEV_TLS_DIR=./.local-tls` and port `5173` for Web, API and S3.
 
+If the [default Go module proxy](https://go.dev/ref/mod#environment-variables) is unreachable, set `GOPROXY` in `.env` before building. For example, use `GOPROXY=https://goproxy.cn,direct`. Choose a proxy reachable from the build environment and keep credentials out of the URL.
+
 ### 2. Create a self-signed certificate
 
 Web, API and S3 share **one certificate and one private key** on port `5173`. Web Nginx (or Vite during development) terminates HTTPS. The browser uploads to the presigned URL on `s3.127.0.0.1.nip.io:5173`. The Web proxy forwards the request over HTTP to RustFS on port `9000`, preserving the signed Host, path and query. This works without Traefik.
@@ -259,6 +261,7 @@ Signup and administrator-created users populate the current generation. Only def
 
 | Setting | Default | Purpose |
 |---|---|---|
+| `GOPROXY` | `https://proxy.golang.org,direct` | Go module proxy for local Make targets, Compose builds of the server, migrator and integration tests, and the integration test runner. |
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |

@@ -11,6 +11,9 @@ x-web-trust: &web-trust
   source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-server.crt}
   target: /certs/web-trust.crt
 
+x-go-build-args: &go-build-args
+  GOPROXY: "${GOPROXY:-https://proxy.golang.org,direct}"
+
 x-db-environment: &x-db-environment
   POSTGRES_SSL_MODE: "disable"
   POSTGRES_HOST: "db"
@@ -187,6 +190,7 @@ services:
     platform: linux/amd64
     build:
       context: .
+      args: *go-build-args
       target: migration
     environment:
       PG_URL: *app-pg-url
@@ -201,6 +205,7 @@ services:
     pid: "host"
     build:
       context: .
+      args: *go-build-args
     environment:
       <<: *x-backend-app-environment
     volumes:

@@ -77,6 +77,8 @@ cp .env.example .env
 
 `.env` 默认使用 `DEV_TLS_DIR=./.local-tls`，Web、API 和 S3 共用 `5173` 端口。
 
+如果无法访问 [Go 默认模块代理](https://go.dev/ref/mod#environment-variables)，可在构建前修改 `.env` 中的 `GOPROXY`，例如 `GOPROXY=https://goproxy.cn,direct`。请选择构建环境可访问的代理，避免在地址中填写凭据。
+
 ### 2. 生成自签名证书
 
 Web、API 和 S3 共用 `5173` 端口上的**一张证书和一把私钥**。Web Nginx（本地开发时为 Vite）负责处理 HTTPS。浏览器向 `s3.127.0.0.1.nip.io:5173` 上的预签名 URL 上传文件，Web 代理保留签名中的 Host、路径和查询参数，通过 HTTP 转发到 RustFS 的 `9000` 端口。整个上传流程无需 Traefik。
@@ -256,6 +258,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 
 | 配置项 | 默认值 | 用途 |
 |---|---|---|
+| `GOPROXY` | `https://proxy.golang.org,direct` | 本地 Make 目标、Compose 构建服务端、迁移程序和集成测试镜像，以及容器内运行集成测试时使用的 Go 模块代理。 |
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |

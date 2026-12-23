@@ -5,6 +5,7 @@ COPY go.mod go.sum /modules/
 
 WORKDIR /modules
 
+ARG GOPROXY
 RUN go mod download
 
 # Step 2: Builder
@@ -15,6 +16,7 @@ COPY . /app
 
 WORKDIR /app
 
+ARG GOPROXY
 ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 
 FROM builder AS migration-builder
