@@ -7,15 +7,10 @@ endif
 export
 
 BASE_STACK = docker compose -f docker-compose.yml
-# Detect the shared network only during startup. Other targets need no Docker daemon.
-ifneq ($(filter compose-up compose-up-dev compose-up-all,$(MAKECMDGOALS)),)
-USE_TRAEFIK := $(or $(TRAEFIK),$(if $(shell docker network ls -q --filter "name=^proxy$$"),1,0))
-endif
-CONSOLE_STACK = $(BASE_STACK)$(if $(filter 1,$(USE_TRAEFIK)), -f docker-compose-traefik.yml)
-DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
+TRAEFIK_STACK = $(BASE_STACK) -f docker-compose-traefik.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
-.PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
+.PHONY: help dev-tls compose-up compose-up-all compose-up-traefik restart-rustfs compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run migrate migrate-dry-run build-migration linter-golangci test mock \
 	bin-deps pre-commit
 
@@ -32,14 +27,13 @@ else
 endif
 
 compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
-	$(DEV_STACK) up -d db redis rustfs && $(DEV_STACK) logs -f db redis rustfs
+	$(BASE_STACK) up -d db redis rustfs && $(BASE_STACK) logs -f db redis rustfs
 
-compose-up-dev: ## Run dependencies for a host-side Go server and Vite
-	$(CONSOLE_STACK) stop example-server
-	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve example-web
+compose-up-all: ## Start the full stack in standalone Nginx HTTPS mode (https://ip:port/path)
+	$(BASE_STACK) up --build -d --remove-orphans
 
-compose-up-all: ## Start the full stack (TRAEFIK=0/1 overrides proxy network detection)
-	$(CONSOLE_STACK) up --build -d --remove-orphans
+compose-up-traefik: ## Start the full stack behind Traefik (https://platform.<TRAEFIK_HOST>)
+	$(TRAEFIK_STACK) up --build -d --remove-orphans
 
 restart-rustfs: ## Restart RustFS after changing its console settings
 	$(BASE_STACK) restart rustfs

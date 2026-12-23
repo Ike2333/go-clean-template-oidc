@@ -112,48 +112,30 @@ docker compose logs --no-color 2>&1 | grep -F 'Temporary password:' | tail -n 1
 
 Expect `API health: HTTP 200`. The `migration` and `hydra-migrate` containers should exit with code `0`. Open the [administration console](https://127.0.0.1:5173) (or `https://<WEB_HOST>:<WEB_PORT>` when configured with a LAN IP), sign in as `admin` with the password between brackets in the last log line, then change it. Until you change it, the temporary password rotates whenever the server starts.
 
-Use `make compose-down` to stop the stack and keep the data volumes. Run `make compose-up-all` to start it again with the same certificate (pass `TRAEFIK=0` to skip the optional Traefik overlay when a `proxy` network exists). For a failed startup, check `docker compose logs --tail 100`.
+Use `make compose-down` to stop the stack and keep the data volumes. Run `make compose-up-all` to start it again in standalone Nginx mode, or `make compose-up-traefik` to run behind Traefik (see below). For a failed startup, check `docker compose logs --tail 100`.
 
-### Network settings and optional Traefik
+### Network settings and Traefik mode
 
-Without an external Docker network named `proxy` (or with `TRAEFIK=0`), `make compose-up-all` uses `docker-compose.yml` alone. Web, API, Hydra and S3 work over `https://<ip>:<port>/<path>` without Traefik.
+`make compose-up-all` uses `docker-compose.yml` alone (standalone Nginx mode). Web, API, Hydra and S3 work over `https://<ip>:<port>/<path>` without Traefik, and the [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) listen on `CONSOLE_BIND_IP` over HTTP.
 
-For [RustFS single sign-on](docs/domains.md#openid-connect) at `http://127.0.0.1:9001`, register the login and logout callbacks in the platform. In RustFS, leave **Redirect URI** empty and enable **Use Dynamic Redirect URI**. Because `127.0.0.1` inside the `rustfs` container refers to the container's own loopback interface, set `WEB_HOST` to a non-loopback host IP (and `WEB_BIND_IP=0.0.0.0` or that IP) when using RustFS OIDC discovery inside Docker, then regenerate the certificate with `make dev-tls FORCE=1`.
+For [RustFS single sign-on](docs/domains.md#openid-connect) at `http://127.0.0.1:9001`, register the login and logout callbacks in the platform. In RustFS, leave **Redirect URI** empty and enable **Use Dynamic Redirect URI**. Because `127.0.0.1` inside the `rustfs` container refers to the container's own loopback interface, set `WEB_HOST` to a non-loopback host IP (and `WEB_BIND_IP=0.0.0.0` or that IP) when using RustFS OIDC discovery in standalone Nginx mode, then regenerate the certificate with `make dev-tls FORCE=1`.
 
-PostgreSQL listens on host loopback at `127.0.0.1:5432`. Web Nginx uses `WEB_BIND_IP` (default `127.0.0.1`) and `WEB_PORT` (default `5173`) to publish HTTPS. For LAN or remote access, set `WEB_HOST` to the reachable IP, set `WEB_BIND_IP` to `0.0.0.0` (or that IP), keep `HYDRA_ISSUER=https://<WEB_HOST>:<WEB_PORT>` and `S3_PRESIGN_ENDPOINT=https://<WEB_HOST>:<WEB_PORT>/s3` aligned, include the origin in `S3_CORS_ALLOWED_ORIGINS`, and regenerate the TLS certificate with `make dev-tls FORCE=1`.
+PostgreSQL listens on host loopback at `127.0.0.1:5432`. Web Nginx uses `WEB_BIND_IP` (default `127.0.0.1`) and `WEB_PORT` (default `5173`) to publish HTTPS. For LAN or remote access in standalone Nginx mode, set `WEB_HOST` to the reachable IP, set `WEB_BIND_IP` to `0.0.0.0` (or that IP), keep `HYDRA_ISSUER=https://<WEB_HOST>:<WEB_PORT>` and `S3_PRESIGN_ENDPOINT=https://<WEB_HOST>:<WEB_PORT>/s3` aligned, include the origin in `S3_CORS_ALLOWED_ORIGINS`, and regenerate the TLS certificate with `make dev-tls FORCE=1`. For management network HTTP access to the two consoles, set `CONSOLE_BIND_IP` to a trusted private IP and restrict both ports in the firewall.
 
-Both local development and the full stack publish the [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) on loopback over HTTP. For access from a trusted management network, set `CONSOLE_BIND_IP` to the host’s private IP and restrict both ports in the firewall. Direct connections bypass Traefik’s IP allowlist.
-
-`make compose-up`, `make compose-up-dev` and `make compose-up-all` add `docker-compose-traefik.yml` when the Docker network `proxy` exists. Use `TRAEFIK=0` to skip the overlay or `TRAEFIK=1` to require the network. Integration tests use neither the overlay nor the console ports.
-
-For HTTPS, connect Traefik to `proxy`, enable its Docker provider and configure `websecure` on port `443`. Set `TRAEFIK_HOST` to the base domain (default `docker.localhost`). For `ops.example.com`, configure DNS and TLS for `rustfs-console.ops.example.com` and `openobserve-console.ops.example.com`. Include the management addresses seen by Traefik in `TRAEFIK_LOCAL_CIDRS`. Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for each console origin you use.
-
-### Local development
-
-Run PostgreSQL, Redis, RustFS, OpenObserve and Hydra in WSL2, with Go and Vite on Windows. `make compose-up-dev` stops this project’s `example-server`, runs only Nginx in `example-web`, frees host port 5173 and reuses the data volumes. Use `make compose-up` for PostgreSQL, Redis and RustFS alone.
+To run behind Traefik instead, connect Traefik to the external Docker network `proxy`, enable its Docker provider, configure `websecure` on port `443` with a TLS certificate covering `*.${TRAEFIK_HOST}` (default `*.docker.localhost`), set `TRAEFIK_TRUST_CERT` to the public CA certificate that signed Traefik's certificate (so `rustfs` and `example-server` trust `https://platform.${TRAEFIK_HOST}` inside Docker), and start the stack explicitly:
 
 ```sh
-# WSL2
-make compose-up-dev
-# Windows, terminal 1
-make migrate-dry-run  # Optional preview
-make migrate
-make run
-# Windows, terminal 2
-cd web
-bun install --frozen-lockfile
-bun run dev
+make compose-up-traefik
 ```
 
-On Windows, open the [local console](https://127.0.0.1:5173) after trusting your local CA certificate. Vite connects to three loopback endpoints by default. Override these values in `web/.env.local` and restart Vite to use different upstreams.
+In Traefik mode (`docker-compose.yml` + `docker-compose-traefik.yml`):
 
-```dotenv
-BACKEND_URL=http://127.0.0.1:8080
-RUSTFS_API_URL=http://127.0.0.1:9000
-HYDRA_PUBLIC_URL=http://127.0.0.1:4444
-```
+- Traefik terminates TLS on port `443` and forwards `https://platform.${TRAEFIK_HOST}` (default `https://platform.docker.localhost`) over internal HTTP (`proxy` network) to `example-web` Nginx (port `80`), which continues to reverse-proxy `/v1/`, `/healthz`, `/metrics`, `/swagger/`, Hydra OIDC endpoints and `/s3/` without extra subdomains. Sensitive paths (`/s3/`, `/oidc/`, `/oauth2/`, `/.well-known/`, `/userinfo`, `/credentials`) disable Traefik access logs.
+- `https://rustfs-console.${TRAEFIK_HOST}` and `https://openobserve-console.${TRAEFIK_HOST}` route to `rustfs:9001` and `openobserve:5080`, restricted by `TRAEFIK_LOCAL_CIDRS`.
+- Standalone port `5173` and direct HTTP console ports (`9001`, `5080`) are closed, and `example-web` does not require `.local-tls` certificate mounts. `HYDRA_ISSUER` and `S3_PRESIGN_ENDPOINT` automatically switch to `https://platform.${TRAEFIK_HOST}` and `https://platform.${TRAEFIK_HOST}/s3`.
+- Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for `https://rustfs-console.${TRAEFIK_HOST}` and set RustFS's discovery URL to `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`.
 
-Vite routes `/v1/`, `/healthz`, `/metrics` and `/swagger/` to Go, strips `/s3` before forwarding S3 requests to RustFS, and forwards public OIDC endpoints to Hydra. Go still needs direct access to PostgreSQL, Redis, RustFS, OpenObserve OTLP/gRPC (`127.0.0.1:5081`) and Hydra Admin (`http://127.0.0.1:4445`). Vite and Go reach the S3 API on loopback port `9000`. To return to the full Docker stack, stop Go and Vite on Windows and run `make compose-up-all`.
+Integration tests use neither `docker-compose-traefik.yml` nor the console ports.
 
 ### Integration tests (can be run in CI)
 
@@ -168,27 +150,25 @@ make compose-up-integration-test
 
 **Before upgrading an existing database**, stop Hydra, keep the old `hydra-db` instance and volume, and back up both databases. New volumes run `scripts/init-hydra.sql` automatically. For an existing application volume, first run the same script as a database administrator with `psql` and set `HYDRA_DB_PASSWORD` to match Hydra. Restore the old `pg_dump -Fc` backup into the empty `hydra` database with `pg_restore --no-owner --role=hydra`. Verify the data and signing keys before stopping the old instance. The `make compose-up-all` target removes orphaned containers.
 
-- [Administration console](https://127.0.0.1:5173) (or `https://<WEB_HOST>:<WEB_PORT>`)
+- [Administration console](https://127.0.0.1:5173) (`https://<WEB_HOST>:<WEB_PORT>` in standalone Nginx mode, or [via Traefik](https://platform.docker.localhost))
   The console defaults to Simplified Chinese. Open the globe menu at the top right of the sign-in page or to the right of search in the console and select **中文** or **English**. The button beside the globe switches between light and dark modes. The browser remembers both settings for this site.
 - REST API:
   - http://127.0.0.1:8080/healthz
-  - https://127.0.0.1:5173/healthz
-  - https://127.0.0.1:5173/metrics
-  - https://127.0.0.1:5173/swagger/index.html
+  - https://127.0.0.1:5173/healthz (or https://platform.docker.localhost/healthz)
+  - https://127.0.0.1:5173/metrics (or https://platform.docker.localhost/metrics)
+  - https://127.0.0.1:5173/swagger/index.html (or https://platform.docker.localhost/swagger/index.html)
 - gRPC:
   - URL: `tcp://127.0.0.1:8081`
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](http://127.0.0.1:9001/rustfs/console/) or [RustFS via Traefik](https://rustfs-console.docker.localhost/) and S3 at `https://127.0.0.1:5173/s3`
+- [RustFS console](http://127.0.0.1:9001/rustfs/console/) (standalone mode) or [RustFS via Traefik](https://rustfs-console.docker.localhost/), and S3 at `https://127.0.0.1:5173/s3` (or `https://platform.docker.localhost/s3`)
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [OpenObserve UI](http://127.0.0.1:5080/) or [OpenObserve via Traefik](https://openobserve-console.docker.localhost/)
+- [OpenObserve UI](http://127.0.0.1:5080/) (standalone mode) or [OpenObserve via Traefik](https://openobserve-console.docker.localhost/)
 
-Traefik forwards HTTPS requests over HTTP to `rustfs:9001` and `openobserve:5080`. The `example-server` container exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
-
-Web Nginx or Vite accepts HTTPS on `WEB_PORT` (`5173`) and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`) by path. Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses the mounted trust certificate to verify the local OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
+In Traefik mode, Traefik terminates HTTPS on port `443` and forwards HTTP over `proxy` to `example-web:80` (which proxies Go, Hydra Public and RustFS S3 by path), `rustfs:9001` and `openobserve:5080`. In standalone Nginx mode, `example-web` terminates HTTPS on `WEB_PORT` (`5173`) directly. In both modes, `example-server` connects directly to PostgreSQL, Redis, RustFS S3 (`rustfs:9000`), Hydra Admin (`hydra:4445`) and OpenObserve OTLP/gRPC (`openobserve:5081`) over `app_network`. Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `/certs/web-trust.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
 ## Observability
 
@@ -263,9 +243,10 @@ Signup and administrator-created users populate the current generation. Only def
 | `WEB_HOST` | `127.0.0.1` | Public IP or hostname used to derive `HYDRA_ISSUER`, `S3_PRESIGN_ENDPOINT`, and certificate SANs. |
 | `WEB_PORT` | `5173` | HTTPS port exposed by Web Nginx and Vite. |
 | `WEB_BIND_IP` | `127.0.0.1` | Host IP for Web Nginx on `WEB_PORT`. Vite stays on loopback by default. |
-| `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles. |
-| `TRAEFIK_HOST` | `docker.localhost` | Base domain for the consoles, without a scheme, port or path. |
-| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the consoles through Traefik. |
+| `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles in standalone Nginx mode. |
+| `TRAEFIK_HOST` | `docker.localhost` | Base domain for Traefik mode (`platform`, `rustfs-console` and `openobserve-console` subdomains), without a scheme, port or path. |
+| `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the RustFS and OpenObserve consoles through Traefik. |
+| `TRAEFIK_TRUST_CERT` | `${DEV_TLS_DIR}/${DEV_TLS_TRUST_CERT}` | Optional path to the public CA certificate that signed Traefik's TLS certificate, mounted at `/certs/web-trust.crt` in Traefik mode. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `DEV_TLS_TRUST_CERT` | `dev-ca.crt` | Public certificate in `DEV_TLS_DIR` that containers trust for HTTPS (`dev-ca.crt` from `scripts/dev-tls.sh`, or `dev-server.crt` for a single self-signed cert). |
 | `TLS_EXTRA_SANS` | empty | Optional extra comma-separated IPs or DNS names passed to `scripts/dev-tls.sh`. |

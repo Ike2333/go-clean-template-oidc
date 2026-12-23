@@ -21,8 +21,10 @@ different settings than CI. Use the target, not the tool.
 | Regenerate Swagger | `make swag-v1` | `swag init` — the target passes `--parseDependency -g internal/controller/restapi/router.go` |
 | Regenerate protobuf | `make proto-v1` | `protoc ...` |
 | Tidy / verify modules | `make deps` | `go mod tidy` |
-| Start PostgreSQL | `make compose-up` | `docker compose up` |
-| Start the whole stack including the app | `make compose-up-all` | `docker compose up` |
+| Generate local TLS certs | `make dev-tls` | `openssl ...` |
+| Start PostgreSQL, Redis and RustFS | `make compose-up` | `docker compose up` |
+| Start full stack (standalone Nginx HTTPS) | `make compose-up-all` | `docker compose up` |
+| Start full stack behind Traefik | `make compose-up-traefik` | `docker compose -f ... up` |
 | Tear down | `make compose-down` | `docker compose down` |
 | Build the standalone Goose migrator | `make build-migration` | `go build ./cmd/migration` |
 | Preview pending SQL without writing | `make migrate-dry-run` | `go run ./cmd/migration --dry-run` |

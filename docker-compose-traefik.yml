@@ -1,6 +1,62 @@
-# Optional HTTPS routes. Both consoles retain their direct HTTP listeners.
+# Traefik HTTPS mode:
+# - Platform (Web, API, Hydra OIDC, S3): https://platform.<TRAEFIK_HOST> -> Traefik -> Nginx (HTTP :80)
+# - RustFS console: https://rustfs-console.<TRAEFIK_HOST> -> Traefik -> RustFS (:9001)
+# - OpenObserve UI: https://openobserve-console.<TRAEFIK_HOST> -> Traefik -> OpenObserve (:5080)
+# Direct host HTTP ports (9001, 5080) and standalone Nginx HTTPS port (5173) are closed.
+x-traefik-trust: &traefik-trust
+  type: bind
+  source: ${TRAEFIK_TRUST_CERT:-${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-ca.crt}}
+  target: /certs/web-trust.crt
+  read_only: true
+  bind:
+    create_host_path: false
+
 services:
+  hydra:
+    environment:
+      URLS_SELF_ISSUER: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
+      URLS_LOGIN: "https://platform.${TRAEFIK_HOST:-docker.localhost}/oidc/login"
+      URLS_CONSENT: "https://platform.${TRAEFIK_HOST:-docker.localhost}/oidc/consent"
+      URLS_LOGOUT: "https://platform.${TRAEFIK_HOST:-docker.localhost}/oidc/logout"
+      URLS_POST_LOGOUT_REDIRECT: "https://platform.${TRAEFIK_HOST:-docker.localhost}/login"
+
+  example-server:
+    environment:
+      HYDRA_ISSUER: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
+      S3_PRESIGN_ENDPOINT: "https://platform.${TRAEFIK_HOST:-docker.localhost}/s3"
+      S3_CORS_ALLOWED_ORIGINS: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
+    extra_hosts:
+      - "platform.${TRAEFIK_HOST:-docker.localhost}:host-gateway"
+    volumes: !override
+      - *traefik-trust
+
+  example-web:
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates-traefik
+      HYDRA_ISSUER: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
+    ports: !reset []
+    volumes: !reset []
+    networks: [proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.gct-platform.rule: Host(`platform.${TRAEFIK_HOST:-docker.localhost}`)
+      traefik.http.routers.gct-platform.entrypoints: websecure
+      traefik.http.routers.gct-platform.tls: "true"
+      traefik.http.routers.gct-platform.service: gct-platform
+      # Keep S3 presigned URLs, OIDC challenges and OAuth codes out of Traefik access logs.
+      traefik.http.routers.gct-platform-sensitive.rule: >-
+        Host(`platform.${TRAEFIK_HOST:-docker.localhost}`) &&
+        (PathPrefix(`/s3/`) || PathPrefix(`/oidc/`) || PathPrefix(`/oauth2/`) ||
+        PathPrefix(`/.well-known/`) || Path(`/userinfo`) || Path(`/credentials`))
+      traefik.http.routers.gct-platform-sensitive.entrypoints: websecure
+      traefik.http.routers.gct-platform-sensitive.tls: "true"
+      traefik.http.routers.gct-platform-sensitive.service: gct-platform
+      traefik.http.routers.gct-platform-sensitive.observability.accesslogs: "false"
+      traefik.http.services.gct-platform.loadbalancer.server.port: "80"
+
   openobserve:
+    ports: !reset []
     networks: [proxy]
     labels:
       traefik.enable: "true"
@@ -13,6 +69,14 @@ services:
       traefik.http.services.gct-openobserve.loadbalancer.server.port: "5080"
 
   rustfs:
+    ports: !reset []
+    environment:
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
+    extra_hosts:
+      - "platform.${TRAEFIK_HOST:-docker.localhost}:host-gateway"
+    volumes: !override
+      - rustfs_data:/data
+      - *traefik-trust
     networks: [proxy]
     labels:
       traefik.enable: "true"
