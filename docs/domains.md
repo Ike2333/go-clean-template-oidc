@@ -129,7 +129,7 @@ Use the callback URLs for the console origins you need. This example uses `TRAEF
 | Console | Login callback | Post-logout callback |
 | --- | --- | --- |
 | [Direct](http://127.0.0.1:9001/rustfs/console/) | `http://127.0.0.1:9001/rustfs/admin/v3/oidc/callback/platform` | `http://127.0.0.1:9001/rustfs/console/auth/login` |
-| [Traefik](https://rustfs-console.docker.localhost/) | `https://rustfs-console.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs-console.docker.localhost/rustfs/console/auth/login` |
+| [Traefik](https://rustfs.docker.localhost/) | `https://rustfs.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs.docker.localhost/rustfs/console/auth/login` |
 
 1. In the global organization, open [OIDC clients](https://127.0.0.1:5173/oidc-clients) (`https://<WEB_HOST>:<WEB_PORT>/oidc-clients` in standalone mode, or `https://platform.docker.localhost/oidc-clients` in Traefik mode). Register `rustfs` with the exact login and logout URLs for the console origin you use and copy the generated secret.
 2. In the RustFS console, open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://<WEB_HOST>:<WEB_PORT>/.well-known/openid-configuration` (standalone mode with a non-loopback host IP) or `https://platform.<TRAEFIK_HOST>/.well-known/openid-configuration` (Traefik mode), scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
@@ -284,7 +284,7 @@ Web 容器在单一 HTTPS 入口提供 Web、API、Hydra 和 S3 服务，无需�
 | 控制台 | 登录回调 | 退出回调 |
 | --- | --- | --- |
 | [直连](http://127.0.0.1:9001/rustfs/console/) | `http://127.0.0.1:9001/rustfs/admin/v3/oidc/callback/platform` | `http://127.0.0.1:9001/rustfs/console/auth/login` |
-| [Traefik](https://rustfs-console.docker.localhost/) | `https://rustfs-console.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs-console.docker.localhost/rustfs/console/auth/login` |
+| [Traefik](https://rustfs.docker.localhost/) | `https://rustfs.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs.docker.localhost/rustfs/console/auth/login` |
 
 1. 在全局组织打开 [OIDC 接入方](https://127.0.0.1:5173/oidc-clients)（纯 Nginx 模式为 `https://<WEB_HOST>:<WEB_PORT>/oidc-clients`，Traefik 模式为 `https://platform.docker.localhost/oidc-clients`），注册 `rustfs`，按实际使用的控制台入口精确填写登录和退出回调地址，并复制生成的密钥。
 2. 在 RustFS 控制台打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://<WEB_HOST>:<WEB_PORT>/.well-known/openid-configuration`（纯 Nginx 模式需使用非回环宿主机 IP）或 `https://platform.<TRAEFIK_HOST>/.well-known/openid-configuration`（Traefik 模式），作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。

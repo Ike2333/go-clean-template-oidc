@@ -131,9 +131,9 @@ make compose-up-traefik
 在 Traefik 模式（`docker-compose.yml` + `docker-compose-traefik.yml`）下：
 
 - Traefik 在 `443` 端口终止 TLS，将 `https://platform.${TRAEFIK_HOST}`（默认 `https://platform.docker.localhost`）经内部 `proxy` 网络以 HTTP 转发给 `example-web` Nginx（`80` 端口），再由 Nginx 按路径继续反代 `/v1/`、`/healthz`、`/metrics`、`/swagger/`、Hydra OIDC 公开协议端点及 `/s3/`，无需额外子域名。敏感路径（`/s3/`、`/oidc/`、`/oauth2/`、`/.well-known/`、`/userinfo`、`/credentials`）已关闭 Traefik 访问日志。
-- `https://rustfs-console.${TRAEFIK_HOST}` 和 `https://openobserve-console.${TRAEFIK_HOST}` 分别反代 `rustfs:9001` 与 `openobserve:5080`，并受 `TRAEFIK_LOCAL_CIDRS` IP 白名单保护。
+- `https://rustfs.${TRAEFIK_HOST}` 和 `https://openobserve.${TRAEFIK_HOST}` 分别反代 `rustfs:9001` 与 `openobserve:5080`，并受 `TRAEFIK_LOCAL_CIDRS` IP 白名单保护。
 - 独立 `5173` 端口以及两个控制台的直连 HTTP 端口（`9001`、`5080`）均会关闭，`example-web` 不再需要挂载 `.local-tls` 证书。`HYDRA_ISSUER` 和 `S3_PRESIGN_ENDPOINT` 会自动切换为 `https://platform.${TRAEFIK_HOST}` 和 `https://platform.${TRAEFIK_HOST}/s3`。
-- 按 `https://rustfs-console.${TRAEFIK_HOST}` 注册 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)，并将 RustFS 中的发现地址设为 `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`。
+- 按 `https://rustfs.${TRAEFIK_HOST}` 注册 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)，并将 RustFS 中的发现地址设为 `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`。
 
 集成测试不加载 `docker-compose-traefik.yml`，也不发布控制台端口。
 
@@ -162,11 +162,11 @@ make compose-up-integration-test
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/)（纯 Nginx 模式）或[通过 Traefik 访问 RustFS](https://rustfs-console.docker.localhost/)，S3 服务地址为 `https://127.0.0.1:5173/s3`（或 `https://platform.docker.localhost/s3`）
+- [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/)（纯 Nginx 模式）或[通过 Traefik 访问 RustFS](https://rustfs.docker.localhost/)，S3 服务地址为 `https://127.0.0.1:5173/s3`（或 `https://platform.docker.localhost/s3`）
 - Redis 位于 `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [OpenObserve 控制台](http://127.0.0.1:5080/)（纯 Nginx 模式）或[通过 Traefik 访问 OpenObserve](https://openobserve-console.docker.localhost/)
+- [OpenObserve 控制台](http://127.0.0.1:5080/)（纯 Nginx 模式）或[通过 Traefik 访问 OpenObserve](https://openobserve.docker.localhost/)
 
 在 Traefik 模式下，Traefik 在 `443` 端口终止 HTTPS 并经 `proxy` 网络以 HTTP 转发至 `example-web:80`（由 Nginx 继续按路径转发 Go、Hydra Public 和 RustFS S3）、`rustfs:9001` 与 `openobserve:5080`。在纯 Nginx 模式下，`example-web` 直接在 `WEB_PORT`（`5173`）终止 HTTPS。两种模式下 `example-server` 均经内部 `app_network` 直连 PostgreSQL、Redis、RustFS S3（`rustfs:9000`）、Hydra Admin（`hydra:4445`）和 OpenObserve OTLP/gRPC（`openobserve:5081`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `/certs/web-trust.crt` 验证本地 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
@@ -241,7 +241,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `WEB_PORT` | `5173` | Web Nginx 与 Vite 监听的 HTTPS 端口。 |
 | `WEB_BIND_IP` | `127.0.0.1` | Web Nginx 发布 `WEB_PORT` 时使用的宿主机 IP。Vite 默认仍使用回环地址。 |
 | `CONSOLE_BIND_IP` | `127.0.0.1` | 纯 Nginx 模式下通过 HTTP 直连 RustFS 和 OpenObserve 控制台时使用的宿主机 IP。 |
-| `TRAEFIK_HOST` | `docker.localhost` | Traefik 模式的基础域名（`platform`、`rustfs-console` 与 `openobserve-console` 子域），不含协议、端口和路径。 |
+| `TRAEFIK_HOST` | `docker.localhost` | Traefik 模式的基础域名（`platform`、`rustfs` 与 `openobserve` 子域），不含协议、端口和路径。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可通过 Traefik 访问 RustFS 和 OpenObserve 控制台的来源网段。 |
 | `TRAEFIK_TRUST_CERT` | `${DEV_TLS_DIR}/${DEV_TLS_TRUST_CERT}` | 可选，签发 Traefik TLS 证书的 CA 公钥文件路径，Traefik 模式下挂载至 `/certs/web-trust.crt`。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |

@@ -18,7 +18,7 @@ func TestLogoutCallbacks(t *testing.T) {
 		{"optional", nil, true},
 		{"clear", []string{}, true},
 		{"absolute", []string{"https://app.example.org/logout"}, true},
-		{"local subdomain", []string{"http://rustfs-console.docker.localhost/logout"}, true},
+		{"local subdomain", []string{"http://rustfs.docker.localhost/logout"}, true},
 		{"loopback", []string{"http://127.0.0.2:8080/logout", "http://[::1]/logout"}, true},
 		{"private network", []string{"http://192.168.1.20/logout"}, false},
 		{"wildcard", []string{"https://*.example.org/logout"}, false},

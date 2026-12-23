@@ -131,9 +131,9 @@ make compose-up-traefik
 In Traefik mode (`docker-compose.yml` + `docker-compose-traefik.yml`):
 
 - Traefik terminates TLS on port `443` and forwards `https://platform.${TRAEFIK_HOST}` (default `https://platform.docker.localhost`) over internal HTTP (`proxy` network) to `example-web` Nginx (port `80`), which continues to reverse-proxy `/v1/`, `/healthz`, `/metrics`, `/swagger/`, Hydra OIDC endpoints and `/s3/` without extra subdomains. Sensitive paths (`/s3/`, `/oidc/`, `/oauth2/`, `/.well-known/`, `/userinfo`, `/credentials`) disable Traefik access logs.
-- `https://rustfs-console.${TRAEFIK_HOST}` and `https://openobserve-console.${TRAEFIK_HOST}` route to `rustfs:9001` and `openobserve:5080`, restricted by `TRAEFIK_LOCAL_CIDRS`.
+- `https://rustfs.${TRAEFIK_HOST}` and `https://openobserve.${TRAEFIK_HOST}` route to `rustfs:9001` and `openobserve:5080`, restricted by `TRAEFIK_LOCAL_CIDRS`.
 - Standalone port `5173` and direct HTTP console ports (`9001`, `5080`) are closed, and `example-web` does not require `.local-tls` certificate mounts. `HYDRA_ISSUER` and `S3_PRESIGN_ENDPOINT` automatically switch to `https://platform.${TRAEFIK_HOST}` and `https://platform.${TRAEFIK_HOST}/s3`.
-- Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for `https://rustfs-console.${TRAEFIK_HOST}` and set RustFS's discovery URL to `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`.
+- Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for `https://rustfs.${TRAEFIK_HOST}` and set RustFS's discovery URL to `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`.
 
 Integration tests use neither `docker-compose-traefik.yml` nor the console ports.
 
@@ -162,11 +162,11 @@ make compose-up-integration-test
   - [v1/auth.proto](docs/proto/v1/auth.proto)
   - [v1/task.proto](docs/proto/v1/task.proto)
   - [v1/translation.history.proto](docs/proto/v1/translation.history.proto)
-- [RustFS console](http://127.0.0.1:9001/rustfs/console/) (standalone mode) or [RustFS via Traefik](https://rustfs-console.docker.localhost/), and S3 at `https://127.0.0.1:5173/s3` (or `https://platform.docker.localhost/s3`)
+- [RustFS console](http://127.0.0.1:9001/rustfs/console/) (standalone mode) or [RustFS via Traefik](https://rustfs.docker.localhost/), and S3 at `https://127.0.0.1:5173/s3` (or `https://platform.docker.localhost/s3`)
 - Redis at `127.0.0.1:6379`
 - PostgreSQL:
   - `postgres://user:myAwEsOm3pa55@w0rd@127.0.0.1:5432/db`
-- [OpenObserve UI](http://127.0.0.1:5080/) (standalone mode) or [OpenObserve via Traefik](https://openobserve-console.docker.localhost/)
+- [OpenObserve UI](http://127.0.0.1:5080/) (standalone mode) or [OpenObserve via Traefik](https://openobserve.docker.localhost/)
 
 In Traefik mode, Traefik terminates HTTPS on port `443` and forwards HTTP over `proxy` to `example-web:80` (which proxies Go, Hydra Public and RustFS S3 by path), `rustfs:9001` and `openobserve:5080`. In standalone Nginx mode, `example-web` terminates HTTPS on `WEB_PORT` (`5173`) directly. In both modes, `example-server` connects directly to PostgreSQL, Redis, RustFS S3 (`rustfs:9000`), Hydra Admin (`hydra:4445`) and OpenObserve OTLP/gRPC (`openobserve:5081`) over `app_network`. Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `/certs/web-trust.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
@@ -244,7 +244,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `WEB_PORT` | `5173` | HTTPS port exposed by Web Nginx and Vite. |
 | `WEB_BIND_IP` | `127.0.0.1` | Host IP for Web Nginx on `WEB_PORT`. Vite stays on loopback by default. |
 | `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles in standalone Nginx mode. |
-| `TRAEFIK_HOST` | `docker.localhost` | Base domain for Traefik mode (`platform`, `rustfs-console` and `openobserve-console` subdomains), without a scheme, port or path. |
+| `TRAEFIK_HOST` | `docker.localhost` | Base domain for Traefik mode (`platform`, `rustfs` and `openobserve` subdomains), without a scheme, port or path. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the RustFS and OpenObserve consoles through Traefik. |
 | `TRAEFIK_TRUST_CERT` | `${DEV_TLS_DIR}/${DEV_TLS_TRUST_CERT}` | Optional path to the public CA certificate that signed Traefik's TLS certificate, mounted at `/certs/web-trust.crt` in Traefik mode. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
