@@ -79,7 +79,7 @@ describe('OIDC client page secret echo and copy', () => {
     };
     const clients: OidcClient[] = [existing];
     vi.mocked(listOidcClients).mockImplementation(async () => ({
-      issuer: 'https://web.127.0.0.1.nip.io:5173',
+      issuer: 'https://127.0.0.1:5173',
       devMode: false,
       clients: [...clients],
       nextPageToken: null,
@@ -123,7 +123,7 @@ describe('OIDC client page secret echo and copy', () => {
   it('uses the server development policy for HTTP login and logout callbacks', async () => {
     const client = { clientId: 'portal', redirectUris: ['https://portal.example.org/cb'] };
     vi.mocked(listOidcClients).mockResolvedValue({
-      issuer: 'https://web.127.0.0.1.nip.io:5173', devMode: true, clients: [client], nextPageToken: null,
+      issuer: 'https://127.0.0.1:5173', devMode: true, clients: [client], nextPageToken: null,
     });
     vi.mocked(saveOidcClient).mockResolvedValue(client);
     renderClientPage();

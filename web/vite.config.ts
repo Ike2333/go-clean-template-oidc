@@ -9,12 +9,13 @@ import { installProxyRoutes, upstream } from './dev-proxy.ts';
 function devServer(mode: string) {
   const web = fileURLToPath(new URL('.', import.meta.url));
   const root = resolve(web, '..');
-  const env = loadEnv(mode, web, ['BACKEND_URL', 'RUSTFS_API_URL', 'HYDRA_PUBLIC_URL', 'DEV_TLS_DIR']);
-  const tlsDir = resolve(root, env.DEV_TLS_DIR || loadEnv(mode, root, 'DEV_TLS_DIR').DEV_TLS_DIR || '.local-tls');
+  const rootEnv = loadEnv(mode, root, ['DEV_TLS_DIR', 'WEB_PORT']);
+  const env = loadEnv(mode, web, ['BACKEND_URL', 'RUSTFS_API_URL', 'HYDRA_PUBLIC_URL', 'DEV_TLS_DIR', 'VITE_HOST', 'WEB_PORT']);
+  const tlsDir = resolve(root, env.DEV_TLS_DIR || rootEnv.DEV_TLS_DIR || '.local-tls');
 
   return {
-    host: '127.0.0.1',
-    port: 5173,
+    host: env.VITE_HOST || '127.0.0.1',
+    port: Number(env.WEB_PORT || rootEnv.WEB_PORT) || 5173,
     strictPort: true,
     https: {
       cert: readFileSync(resolve(tlsDir, 'dev-server.crt')),
@@ -24,7 +25,7 @@ function devServer(mode: string) {
     cors: false as const,
     proxy: {
       'api:/': upstream(env.BACKEND_URL || 'http://127.0.0.1:8080'),
-      's3:/': upstream(env.RUSTFS_API_URL || 'http://127.0.0.1:9000'),
+      's3:/': upstream(env.RUSTFS_API_URL || 'http://127.0.0.1:9000', '/s3'),
       'hydra:/': upstream(env.HYDRA_PUBLIC_URL || 'http://127.0.0.1:4444'),
     },
   };

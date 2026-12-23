@@ -39,7 +39,7 @@ Registration, login, and JWT-based authorization.
 
 ### Task Management
 
-The [My tasks](https://web.127.0.0.1.nip.io:5173/tasks) and [Translation](https://web.127.0.0.1.nip.io:5173/translation) pages show only granted operations. Only the administrator role receives these grants automatically. Assign other roles in the console. REST and gRPC check the same permissions in the selected organization (`X-Organization-Id` header or `x-organization-id` metadata). Tasks and history remain private to each user.
+The [My tasks](https://127.0.0.1:5173/tasks) and [Translation](https://127.0.0.1:5173/translation) pages show only granted operations. Only the administrator role receives these grants automatically. Assign other roles in the console. REST and gRPC check the same permissions in the selected organization (`X-Organization-Id` header or `x-organization-id` metadata). Tasks and history remain private to each user.
 
 | Operation  | REST                         | gRPC                         | Permission |
 |------------|------------------------------|------------------------------|---|
@@ -116,9 +116,9 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 `/oidc/login` shows a dedicated username and password form for signed-out users. Signed-in users proceed to `/oidc/consent`. Canceling sign-in or denying consent returns `access_denied` through Hydra.
 
-The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
+The web container uses `web/nginx.conf` to serve Web, API, Hydra and S3 on one HTTPS origin (`https://<ip>:<port>/<path>`, default port `5173`) without subdomains. The stack leaves host port `80` free. Login, OIDC consent and API requests (`/v1/`) all use the same origin, and the refresh cookie stays scoped to `/v1/auth`. Avatars and logos upload directly to `https://<ip>:<port>/s3/...` before the API confirms them; Nginx strips `/s3` and preserves the signed host, port, upstream bucket path and query.
 
-Supply the [Web TLS files](../README.md#quick-start) before startup. Web Nginx and Vite use `dev-server.crt` and `dev-server.key`. RustFS and Go receive only the public certificate for verifying the local OIDC issuer. With a private CA, set `DEV_TLS_TRUST_CERT` to its public certificate filename. After changing hosts, update the issuer, upload endpoint and any configured discovery URLs, then sign in again.
+Supply the [Web TLS files](../README.md#quick-start) with `scripts/dev-tls.sh` before startup. Web Nginx and Vite use `dev-server.crt` and `dev-server.key`. RustFS and Go receive only the public trust certificate (`DEV_TLS_TRUST_CERT`, default `dev-ca.crt`) for verifying the local OIDC issuer. After changing `WEB_HOST` or `WEB_PORT`, regenerate the certificate and update the issuer, upload endpoint and any configured discovery URLs, then sign in again.
 
 For production, use HTTPS for login and logout callbacks. By default, HTTP is limited to `localhost`, its subdomains (such as `app.docker.localhost`) and loopback IPs. This check uses the host in the URL, so `127.0.0.1.nip.io` still requires HTTPS. Each logout callback must match the scheme, host and port of a registered login callback.
 
@@ -131,8 +131,8 @@ Use the callback URLs for the console origins you need. This example uses `TRAEF
 | [Direct](http://127.0.0.1:9001/rustfs/console/) | `http://127.0.0.1:9001/rustfs/admin/v3/oidc/callback/platform` | `http://127.0.0.1:9001/rustfs/console/auth/login` |
 | [Traefik](https://rustfs-console.docker.localhost/) | `https://rustfs-console.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs-console.docker.localhost/rustfs/console/auth/login` |
 
-1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with the exact login and logout URLs for each origin and copy the generated secret.
-2. In the RustFS console, open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
+1. In the global organization, open [OIDC clients](https://127.0.0.1:5173/oidc-clients) (or `https://<WEB_HOST>:<WEB_PORT>/oidc-clients`). Register `rustfs` with the exact login and logout URLs for each origin and copy the generated secret.
+2. In the RustFS console, open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://<WEB_HOST>:<WEB_PORT>/.well-known/openid-configuration` (use a non-loopback host IP for `WEB_HOST` inside Docker), scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
 3. For direct access on `127.0.0.1` or when using both origins, clear **Redirect URI** in RustFS before enabling **Use Dynamic Redirect URI**. RustFS 1.0.7 rejects static loopback URLs and gives a saved static URI priority over dynamic redirects. If you use only the HTTPS console, you can disable dynamic redirects and enter its registered login callback.
 4. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
 
@@ -140,7 +140,7 @@ With Traefik, declining consent returns the browser to the RustFS login page wit
 
 ### External identity providers
 
-In the global organization, open [OIDC identity providers](https://web.127.0.0.1.nip.io:5173/oidc-providers). Register an application with the external provider using the HTTPS callback shown in the form. Enter an immutable provider ID, display name, HTTPS discovery URL ending in `/.well-known/openid-configuration`, client ID and secret. Use comma-separated scopes including `openid`. Other audiences allow additional ID token audiences alongside this client ID.
+In the global organization, open [OIDC identity providers](https://127.0.0.1:5173/oidc-providers). Register an application with the external provider using the HTTPS callback shown in the form. Enter an immutable provider ID, display name, HTTPS discovery URL ending in `/.well-known/openid-configuration`, client ID and secret. Use comma-separated scopes including `openid`. Other audiences allow additional ID token audiences alongside this client ID.
 
 Dynamic redirects use `HYDRA_ISSUER` and `/oidc/callback/{providerId}`. A fixed URI must match that same trusted console route. Leave the secret empty on edits to keep it. Changing the discovery URL or client ID requires a new secret. Save to update the login page immediately. Updating or removing a provider invalidates pending logins and preserves existing accounts and bindings.
 
@@ -194,7 +194,7 @@ REST 错误响应遵循 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)�
 
 ### 任务管理
 
-[我的任务](https://web.127.0.0.1.nip.io:5173/tasks) 和 [文本翻译](https://web.127.0.0.1.nip.io:5173/translation) 页面仅显示已授权的操作。只有管理员角色默认获权，其他角色由管理员在控制台分配。REST 和 gRPC 按所选组织校验相同的权限（请求头 `X-Organization-Id` 或元数据 `x-organization-id`）。任务和翻译历史仍按用户隔离。
+[我的任务](https://127.0.0.1:5173/tasks) 和 [文本翻译](https://127.0.0.1:5173/translation) 页面仅显示已授权的操作。只有管理员角色默认获权，其他角色由管理员在控制台分配。REST 和 gRPC 按所选组织校验相同的权限（请求头 `X-Organization-Id` 或元数据 `x-organization-id`）。任务和翻译历史仍按用户隔离。
 
 | 操作   | REST                         | gRPC                         | 权限 |
 |------|------------------------------|------------------------------|---|
@@ -271,9 +271,9 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 未登录用户在 `/oidc/login` 的独立表单中填写用户名和密码，已登录用户直接进入 `/oidc/consent`。取消登录或拒绝授权时，平台通过 Hydra 返回 `access_denied`。
 
-Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
+Web 容器通过 `web/nginx.conf` 在单一 HTTPS 入口（`https://<ip>:<port>/<path>`，默认端口 `5173`）提供 Web、API、Hydra 和 S3 服务，无需子域名。完整环境不占用宿主机 `80` 端口。登录、OIDC 授权和接口请求（`/v1/`）共用同一来源，续期 Cookie 作用域保持在 `/v1/auth`。头像和 Logo 直接上传到 `https://<ip>:<port>/s3/...`，上传成功后再调用 API 确认；Nginx 剥离 `/s3` 并保留签名中的主机名、端口、上游桶路径和查询参数。
 
-启动前请准备 [Web TLS 文件](../README_CN.md#快速开始)。Web Nginx 和 Vite 使用 `dev-server.crt` 和 `dev-server.key`。RustFS 和 Go 容器只挂载公钥证书，用于验证本地 OIDC 签发地址。若使用私有 CA，将 `DEV_TLS_TRUST_CERT` 设为该 CA 的公钥证书文件名。切换域名后，请更新签发地址、上传地址和已配置的发现地址，再重新登录。
+启动前请使用 `scripts/dev-tls.sh` 准备 [Web TLS 文件](../README_CN.md#快速开始)。Web Nginx 和 Vite 使用 `dev-server.crt` 和 `dev-server.key`。RustFS 和 Go 容器只挂载信任的公钥证书（`DEV_TLS_TRUST_CERT`，默认 `dev-ca.crt`），用于验证本地 OIDC 签发地址。切换 `WEB_HOST` 或 `WEB_PORT` 后，请重新生成证书，更新签发地址、上传地址和已配置的发现地址，再重新登录。
 
 生产环境的登录和退出回调都应使用 HTTPS。默认仅允许 `localhost`、其子域（如 `app.docker.localhost`）和回环 IP 使用 HTTP。校验依据是 URL 中的主机名，因此 `127.0.0.1.nip.io` 仍需 HTTPS。每个退出回调的协议、主机和端口都必须与某个已登记的登录回调一致。
 
@@ -286,8 +286,8 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 | [直连](http://127.0.0.1:9001/rustfs/console/) | `http://127.0.0.1:9001/rustfs/admin/v3/oidc/callback/platform` | `http://127.0.0.1:9001/rustfs/console/auth/login` |
 | [Traefik](https://rustfs-console.docker.localhost/) | `https://rustfs-console.docker.localhost/rustfs/admin/v3/oidc/callback/platform` | `https://rustfs-console.docker.localhost/rustfs/console/auth/login` |
 
-1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，按实际使用的每个入口精确填写登录和退出回调地址，并复制生成的密钥。
-2. 在 RustFS 控制台打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
+1. 在全局组织打开 [OIDC 接入方](https://127.0.0.1:5173/oidc-clients)（或 `https://<WEB_HOST>:<WEB_PORT>/oidc-clients`），注册 `rustfs`，按实际使用的每个入口精确填写登录和退出回调地址，并复制生成的密钥。
+2. 在 RustFS 控制台打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://<WEB_HOST>:<WEB_PORT>/.well-known/openid-configuration`（在 Docker 内请为 `WEB_HOST` 配置非回环宿主机 IP），作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
 3. 通过 `127.0.0.1` 直连或同时使用两个入口时，在 RustFS 中先清空 **Redirect URI**，再开启 **Use Dynamic Redirect URI**。RustFS 1.0.7 不允许将回环地址设为静态回调，且已保存的静态地址优先于动态回调。仅使用 HTTPS 控制台时，可以关闭动态回调并填写已登记的登录回调地址。
 4. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
 
@@ -295,7 +295,7 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 ### 第三方身份提供方
 
-在全局组织中打开 [OIDC 身份提供方](https://web.127.0.0.1.nip.io:5173/oidc-providers)。使用页面显示的 HTTPS 回调地址在第三方注册应用。填写保存后不可更改的提供方 ID、显示名称、以 `/.well-known/openid-configuration` 结尾的 HTTPS 配置地址、客户端 ID 和密钥。授权范围用英文逗号分隔，必须包含 `openid`。其他受众用于允许 ID 令牌在当前客户端 ID 之外携带指定的附加受众。
+在全局组织中打开 [OIDC 身份提供方](https://127.0.0.1:5173/oidc-providers)。使用页面显示的 HTTPS 回调地址在第三方注册应用。填写保存后不可更改的提供方 ID、显示名称、以 `/.well-known/openid-configuration` 结尾的 HTTPS 配置地址、客户端 ID 和密钥。授权范围用英文逗号分隔，必须包含 `openid`。其他受众用于允许 ID 令牌在当前客户端 ID 之外携带指定的附加受众。
 
 动态回调使用 `HYDRA_ISSUER` 加上 `/oidc/callback/{providerId}` 生成地址。固定地址必须与同一受信任的控制台回调地址一致。编辑时密钥留空可保留原值，变更配置地址或客户端 ID 时需要重新填写密钥。保存后登录入口立即更新。修改或删除提供方会使未完成的登录失效，已有账号及绑定关系会保留。
 

@@ -31,9 +31,9 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-先按[快速开始](../README_CN.md#快速开始)准备一张覆盖 Web、API 和 S3 三个域名的证书及对应私钥。从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 `example-server` 最近一次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
+先按[快速开始](../README_CN.md#快速开始)执行 `scripts/dev-tls.sh`（或 `make dev-tls`）准备覆盖目标 IP 的证书及对应私钥。从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://127.0.0.1:5173)（或 `https://<WEB_HOST>:<WEB_PORT>`），使用 `admin` 和 `example-server` 最近一次启动日志中的临时密码登录，随后修改密码。Docker 控制台通过同源 `/v1` 调用 Go 服务，通过 `/s3` 上传和展示图片，通过同源公开协议路径代理至 Hydra。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
 
-完整部署和本地调试都能直连 [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve](http://127.0.0.1:5080/)。启动时若检测到 Docker 网络 `proxy`，Makefile 会同时加载 [Traefik 配置](../README_CN.md#快速开始)，可通过 HTTPS 访问 [RustFS 控制台](https://rustfs-console.docker.localhost/) 和 [OpenObserve](https://openobserve-console.docker.localhost/)。S3 子域由 Web Nginx 或 Vite 反代，只转发存储请求，不提供控制台和管理接口。
+完整部署和本地调试都能直连 [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve](http://127.0.0.1:5080/)。启动时若检测到 Docker 网络 `proxy` 且未设置 `TRAEFIK=0`，Makefile 会同时加载 [Traefik 配置](../README_CN.md#快速开始)，可通过 HTTPS 访问 [RustFS 控制台](https://rustfs-console.docker.localhost/) 和 [OpenObserve](https://openobserve-console.docker.localhost/)。`/s3/` 路径由 Web Nginx 或 Vite 反代，只转发存储请求，不提供控制台和管理接口。
 
 在 WSL2 中执行 `make compose-up-dev`，再在 Windows 项目根目录执行 `make run`。使用 Node.js 24+ 和 [Bun](https://bun.sh/) 1.4+，另开一个 Windows 终端运行以下命令。
 
@@ -43,9 +43,9 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 从 `DEV_TLS_DIR`（默认是项目根目录下的 `.local-tls/`）读取证书和私钥。请在 Windows 中信任自己生成的 `dev-server.crt`。通过 Web 域名访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
+访问 [本地控制台](https://127.0.0.1:5173)。Vite 从 `DEV_TLS_DIR`（默认是项目根目录下的 `.local-tls/`）读取证书和私钥。请在 Windows 中信任生成的 `dev-ca.crt`。通过同一 `https://<ip>:<port>` 地址访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
 
-从完整 Docker 环境切换到 Windows 调试时，WSL2 镜像网络可能暂时保留旧连接。若 Vite 提示 `Port 5173 is already in use`，先确认没有其他服务监听该端口，待旧连接释放后再运行 `bun run dev`。保持端口为 `5173`，以匹配现有签发者和上传签名。
+从完整 Docker 环境切换到 Windows 调试时，WSL2 镜像网络可能暂时保留旧连接。若 Vite 提示 `Port 5173 is already in use`，先确认没有其他服务监听该端口，待旧连接释放后再运行 `bun run dev`。保持端口与 `WEB_PORT` 一致，以匹配现有签发者和上传签名。
 
 要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。默认只通过本机回环地址用 HTTP 连接上游。自定义 HTTPS 上游使用 Node.js 的证书信任设置，如需私有 CA，可在启动 Vite 前设置 `NODE_EXTRA_CA_CERTS`。浏览器入口、S3 预签名地址和 OIDC 签发地址仍使用 HTTPS。
 
@@ -55,9 +55,9 @@ RUSTFS_API_URL=http://127.0.0.1:9000
 HYDRA_PUBLIC_URL=http://127.0.0.1:4444
 ```
 
-- `api.127.0.0.1.nip.io:5173` 和 Web 同源的 `/v1/` 转发到 Go。API 域名也支持 `/healthz`、`/metrics` 和 `/swagger/`。
-- `s3.127.0.0.1.nip.io:5173` 转发到 RustFS 的 S3 API。Go 的 `S3_PRESIGN_ENDPOINT` 应指向该外部 HTTPS 地址，签名后必须保持 Host、路径和查询参数不变。
-- Web 域名的 `/oauth2/`、发现文档、JWKS、`/userinfo` 和 `/credentials` 转发到 Hydra Public。`/oidc/*` 由 React 处理。Hydra Admin 仅供 Go 访问。
+- `/v1/`、`/healthz`、`/metrics` 和 `/swagger/` 转发到 Go。
+- `/s3/` 剥离前缀后转发到 RustFS 的 S3 API。Go 的 `S3_PRESIGN_ENDPOINT` 应指向 `https://<ip>:<port>/s3`，代理会保留签名中的 Host、上游桶路径和查询参数。
+- `/oauth2/`、发现文档、JWKS、`/userinfo` 和 `/credentials` 转发到 Hydra Public。`/oidc/*` 由 React 处理。Hydra Admin 仅供 Go 访问。
 
 ## 认证与会话设计
 
@@ -146,7 +146,7 @@ bun run build
 - 将 `dist/` 部署为静态站点，并配置 SPA fallback 到 `index.html`。
 - 推荐让前端与后端处于**同一站点**，由反向代理统一转发 `/v1/` 到后端。
 - 刷新令牌 Cookie 固定使用 `Secure; SameSite=Strict; Path=/v1/auth`，浏览器通过同站 HTTPS 访问认证接口。跨源直连需额外配置 CORS `allowCredentials` 和明确的来源。
-- `VITE_API_BASE_URL` 指定浏览器使用的 API 地址。开发时从 Web 子域打开默认使用 API 子域，显式设为空字符串可使用同源 `/v1/`。
+- `VITE_API_BASE_URL` 指定浏览器使用的 API 地址，默认留空以使用同源 `/v1/`。
 
 ## 设计来源与许可
 

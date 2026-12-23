@@ -5,10 +5,10 @@ x-tls-file: &tls-file
   bind:
     create_host_path: false
 
-# HTTPS clients trust the public Web certificate. Only Nginx gets the key.
+# HTTPS clients trust the public CA or Web certificate. Only Nginx gets the key.
 x-web-trust: &web-trust
   <<: *tls-file
-  source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-server.crt}
+  source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-ca.crt}
   target: /certs/web-trust.crt
 
 x-go-build-args: &go-build-args
@@ -40,19 +40,19 @@ x-backend-app-environment: &x-backend-app-environment
   USERNAME_BLOOM_FPP: "${USERNAME_BLOOM_FPP:-0.001}"
   USERNAME_BLOOM_MAX_GENERATIONS: "${USERNAME_BLOOM_MAX_GENERATIONS:-64}"
   S3_ENDPOINT: "http://rustfs:9000"
-  S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://s3.127.0.0.1.nip.io:5173}"
+  S3_PRESIGN_ENDPOINT: "${S3_PRESIGN_ENDPOINT:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}/s3}"
   SSL_CERT_DIR: /etc/ssl/certs:/certs
   S3_REGION: "${S3_REGION:-us-east-1}"
   S3_ACCESS_KEY: "${S3_ACCESS_KEY:-admin}"
   S3_SECRET_KEY: "${S3_SECRET_KEY:-password}"
   S3_BUCKET: "${S3_BUCKET:-bms}"
-  S3_CORS_ALLOWED_ORIGINS: "${S3_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://web.127.0.0.1.nip.io:5173}"
+  S3_CORS_ALLOWED_ORIGINS: "${S3_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173,https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}"
   S3_AVATAR_PRESIGN_TTL: "${S3_AVATAR_PRESIGN_TTL:-5m}"
   S3_LOGO_PRESIGN_TTL: "${S3_LOGO_PRESIGN_TTL:-10m}"
   S3_UPLOAD_CLEANUP_GRACE: "${S3_UPLOAD_CLEANUP_GRACE:-1m}"
   S3_MAX_UPLOAD_SIZE: "${S3_MAX_UPLOAD_SIZE:-1048576}"
   HYDRA_ADMIN_URL: "http://hydra:4445"
-  HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+  HYDRA_ISSUER: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}"
   HYDRA_DEV_MODE: "${HYDRA_DEV_MODE:-false}"
   OIDC_PROVIDER_KEY: "${OIDC_PROVIDER_KEY:-}"
   OIDC_REMEMBER_FOR: "${OIDC_REMEMBER_FOR:-8h}"
@@ -99,12 +99,12 @@ services:
     environment:
       DSN: *hydra-dsn
       SECRETS_SYSTEM: "${HYDRA_SYSTEM_SECRET:-local-development-only-replace-before-use}"
-      URLS_SELF_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+      URLS_SELF_ISSUER: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}"
       URLS_SELF_ADMIN: "http://hydra:4445"
-      URLS_LOGIN: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/login"
-      URLS_CONSENT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/consent"
-      URLS_LOGOUT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/oidc/logout"
-      URLS_POST_LOGOUT_REDIRECT: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}/login"
+      URLS_LOGIN: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}/oidc/login"
+      URLS_CONSENT: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}/oidc/consent"
+      URLS_LOGOUT: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}/oidc/logout"
+      URLS_POST_LOGOUT_REDIRECT: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}/login"
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_SCOPE: openid,profile,email,groups
       WEBFINGER_OIDC_DISCOVERY_SUPPORTED_CLAIMS: sub,preferred_username,email,email_verified,groups
     healthcheck:
@@ -126,7 +126,7 @@ services:
       RUSTFS_CONSOLE_ADDRESS: ":9001"
       # Outbound OIDC discovery, JWKS and token requests use the HTTPS issuer.
       SSL_CERT_FILE: /certs/web-trust.crt
-      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}"
       RUSTFS_OBS_LOGGER_LEVEL: warn
     # Only the console is published. Signed S3 requests go through example-web.
     ports:
@@ -237,12 +237,12 @@ services:
     build:
       context: ./web
       args:
-        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-https://api.127.0.0.1.nip.io:5173}"
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"
     environment:
       BACKEND_HOST: example-server
       BACKEND_PORT: "8080"
-      WEB_PORT: "5173"
-      HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+      WEB_PORT: "${WEB_PORT:-5173}"
+      HYDRA_ISSUER: "${HYDRA_ISSUER:-https://${WEB_HOST:-127.0.0.1}:${WEB_PORT:-5173}}"
     volumes:
       - <<: *tls-file
         source: ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt
@@ -251,7 +251,7 @@ services:
         source: ${DEV_TLS_DIR:-./.local-tls}/dev-server.key
         target: /etc/nginx/tls/dev-server.key
     ports:
-      - "${WEB_BIND_IP:-127.0.0.1}:5173:5173"
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-5173}:${WEB_PORT:-5173}"
     healthcheck:
       test: ["CMD", "nginx", "-t", "-q"]
       interval: 2s
@@ -260,9 +260,7 @@ services:
     depends_on:
       hydra:
         condition: service_healthy
-    networks:
-      app_network:
-        aliases: ["127.0.0.1.nip.io", "web.127.0.0.1.nip.io", "api.127.0.0.1.nip.io", "s3.127.0.0.1.nip.io"]
+    networks: [app_network]
 
 
 networks:

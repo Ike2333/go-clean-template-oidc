@@ -15,12 +15,21 @@ CONSOLE_STACK = $(BASE_STACK)$(if $(filter 1,$(USE_TRAEFIK)), -f docker-compose-
 DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
-.PHONY: help compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
+.PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run migrate migrate-dry-run build-migration linter-golangci test mock \
 	bin-deps pre-commit
 
 help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+DEV_TLS_DIR ?= ./.local-tls
+
+dev-tls: ## Generate local HTTPS certificates for WEB_HOST (FORCE=1 to overwrite)
+ifeq ($(OS),Windows_NT)
+	wsl.exe -- sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
+else
+	sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
+endif
 
 compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
 	$(DEV_STACK) up -d db redis rustfs && $(DEV_STACK) logs -f db redis rustfs
@@ -60,7 +69,8 @@ format: ## Run code formatter
 	go fix ./...
 	go tool golangci-lint fmt
 
-run: export S3_PRESIGN_ENDPOINT := $(or $(S3_PRESIGN_ENDPOINT),https://s3.127.0.0.1.nip.io:5173)
+run: export S3_PRESIGN_ENDPOINT := $(or $(S3_PRESIGN_ENDPOINT),https://$(or $(WEB_HOST),127.0.0.1):$(or $(WEB_PORT),5173)/s3)
+run: export HYDRA_ISSUER := $(or $(HYDRA_ISSUER),https://$(or $(WEB_HOST),127.0.0.1):$(or $(WEB_PORT),5173))
 run: export SSL_CERT_DIR := $(or $(DEV_TLS_DIR),./.local-tls):/etc/ssl/certs
 run: ## Run the application locally after make migrate
 	go run ./cmd/app

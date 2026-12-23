@@ -15,6 +15,7 @@ func TestOIDCIssuer(t *testing.T) {
 		normal, development bool
 	}{
 		{"https", "https://login.example.org", true, true},
+		{"https ip port", "https://192.168.3.186:5173", true, true},
 		{"http loopback", "http://127.0.0.1:4444", false, true},
 		{"http domain", "http://login.example.org", false, true},
 		{"empty", "", false, false},
@@ -36,6 +37,22 @@ func TestOIDCIssuer(t *testing.T) {
 			require.Equal(t, tc.development, cfg.valid(), "development mode")
 		})
 	}
+}
+
+func TestMediaPresignPathEndpoint(t *testing.T) {
+	t.Parallel()
+
+	cfg := Media{
+		Endpoint:        "http://rustfs:9000",
+		PresignEndpoint: "https://192.168.3.186:5173/s3",
+		Bucket:          "bms",
+		AvatarTTL:       5 * time.Minute,
+		LogoTTL:         10 * time.Minute,
+		Grace:           time.Minute,
+		MaxSize:         1024,
+	}
+	require.NoError(t, cfg.validate())
+	require.Equal(t, "https://192.168.3.186:5173/s3/bms", cfg.PublicBase())
 }
 
 func TestOTLPHeaders(t *testing.T) {

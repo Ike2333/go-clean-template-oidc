@@ -5,20 +5,21 @@ import type { Connect, ProxyOptions } from 'vite';
 
 // Keep the public protocol routes in sync with nginx.conf. /oidc/* belongs to React.
 const hydraPaths = /^\/(?:oauth2\/|(?:\.well-known\/(?:openid-configuration|jwks\.json|oauth-authorization-server)|userinfo|credentials)(?:\?|$))/;
+const apiPaths = /^\/(?:v1\/|swagger(?:\/|$)|(?:healthz|metrics)(?:\?|$))/;
 
-export function proxyRoute(authority: string, path: string) {
-  const host = authority.split(':', 1)[0]?.toLowerCase();
-  if (host === 's3.127.0.0.1.nip.io') {
+export function proxyRoute(_authority: string, path: string) {
+  if (path.startsWith('/s3/')) {
     // Match the Nginx management route exclusion without changing signed URLs.
     try {
-      const pathname = posix.normalize(decodeURIComponent(path.split('?', 1)[0]));
+      const stripped = path.slice('/s3'.length);
+      const pathname = posix.normalize(decodeURIComponent(stripped.split('?', 1)[0]));
       if (/^\/(rustfs|minio)\/(admin|console)(\/|$)/i.test(pathname)) return 'blocked';
     } catch {
       return 'blocked';
     }
     return 's3';
   }
-  if (host === 'api.127.0.0.1.nip.io' || path.startsWith('/v1/')) return 'api';
+  if (apiPaths.test(path)) return 'api';
   if (hydraPaths.test(path)) return 'hydra';
 }
 
@@ -50,7 +51,7 @@ export function installProxyRoutes(server: { middlewares: Connect.Server }) {
   });
 }
 
-export function upstream(target: string): ProxyOptions {
+export function upstream(target: string, stripPrefix = ''): ProxyOptions {
   const url = new URL(target);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
       url.pathname !== '/' || url.search || url.hash) {
@@ -59,7 +60,10 @@ export function upstream(target: string): ProxyOptions {
   return {
     target: url.origin,
     changeOrigin: false,
-    rewrite: (path) => path.slice(path.indexOf(':') + 1),
+    rewrite: (path) => {
+      const rest = path.slice(path.indexOf(':') + 1);
+      return stripPrefix && rest.startsWith(stripPrefix) ? rest.slice(stripPrefix.length) : rest;
+    },
     // Verify TLS against the upstream, even though the signed HTTP Host is public.
     agent: url.protocol === 'https:'
       ? new Agent({ servername: isIP(url.hostname) ? '' : url.hostname })

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -114,6 +115,10 @@ func (s *storage) Presign(ctx context.Context, obj *entity.MediaObject, ttl time
 	if err != nil {
 		return nil, fmt.Errorf("MediaStorage - PUT: %w", err)
 	}
+
+	// Sign the upstream bucket/key path when PublicBase includes a reverse-proxy prefix.
+	prefix := stripBucketPrefix(req.URL, s.bucket, obj.Key)
+
 	// Sign Content-Length but let the browser supply it from the actual Blob.
 	req.ContentLength = obj.Size
 	req.Header.Set("Content-Type", entity.JPEG)
@@ -121,12 +126,46 @@ func (s *storage) Presign(ctx context.Context, obj *entity.MediaObject, ttl time
 	req.URL.RawQuery = "X-Amz-Expires=" + strconv.FormatInt(int64(ttl/time.Second), 10)
 	now := time.Now().UTC().Truncate(time.Second)
 
-	url, _, err := s.signer.PresignHTTP(ctx, s.credentials, req, "UNSIGNED-PAYLOAD", "s3", s.region, now)
+	signed, _, err := s.signer.PresignHTTP(ctx, s.credentials, req, "UNSIGNED-PAYLOAD", "s3", s.region, now)
 	if err != nil {
 		return nil, fmt.Errorf("MediaStorage - sign PUT: %w", err)
 	}
 
-	return &entity.Upload{Key: obj.Key, URL: url, Headers: map[string]string{"Content-Type": entity.JPEG, "If-None-Match": "*"}, ExpiresAt: now.Add(ttl)}, nil
+	if prefix != "" {
+		signed, err = addPathPrefix(signed, prefix)
+		if err != nil {
+			return nil, fmt.Errorf("MediaStorage - prefix PUT: %w", err)
+		}
+	}
+
+	return &entity.Upload{Key: obj.Key, URL: signed, Headers: map[string]string{"Content-Type": entity.JPEG, "If-None-Match": "*"}, ExpiresAt: now.Add(ttl)}, nil
+}
+
+func stripBucketPrefix(u *url.URL, bucket, key string) string {
+	bucketPath := "/" + bucket + "/" + key
+
+	prefix := strings.TrimSuffix(u.Path, bucketPath)
+	if prefix == "" || prefix == u.Path {
+		return ""
+	}
+
+	u.Path = bucketPath
+
+	return prefix
+}
+
+func addPathPrefix(raw, prefix string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+
+	u.Path = prefix + u.Path
+	if u.RawPath != "" {
+		u.RawPath = prefix + u.RawPath
+	}
+
+	return u.String(), nil
 }
 
 func (s *storage) Matches(ctx context.Context, obj *entity.MediaObject) (bool, error) {

@@ -9,11 +9,15 @@ services:
   example-web:
     build:
       target: proxy
+    environment:
+      WEB_PORT: "5173"
+      HYDRA_ISSUER: "https://example-web:5173"
     ports: !reset []
     depends_on: !reset {}
   example-server:
     environment:
-      S3_PRESIGN_ENDPOINT: "https://s3.127.0.0.1.nip.io:5173"
+      HYDRA_ISSUER: "https://example-web:5173"
+      S3_PRESIGN_ENDPOINT: "https://example-web:5173/s3"
     depends_on:
       example-web:
         condition: service_healthy
@@ -34,7 +38,7 @@ services:
       SSL_CERT_DIR: /etc/ssl/certs:/certs
     volumes:
       - type: bind
-        source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-server.crt}
+        source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-ca.crt}
         target: /certs/web-trust.crt
         read_only: true
         bind:
