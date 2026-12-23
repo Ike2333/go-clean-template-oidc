@@ -50,6 +50,7 @@ x-backend-app-environment: &x-backend-app-environment
   S3_MAX_UPLOAD_SIZE: "${S3_MAX_UPLOAD_SIZE:-1048576}"
   HYDRA_ADMIN_URL: "http://hydra:4445"
   HYDRA_ISSUER: "${HYDRA_ISSUER:-https://web.127.0.0.1.nip.io:5173}"
+  HYDRA_DEV_MODE: "${HYDRA_DEV_MODE:-false}"
   OIDC_PROVIDER_KEY: "${OIDC_PROVIDER_KEY:-}"
   OIDC_REMEMBER_FOR: "${OIDC_REMEMBER_FOR:-8h}"
   OIDC_ROLE_GROUP_MAPPINGS: "${OIDC_ROLE_GROUP_MAPPINGS-role_admin=consoleAdmin}"
@@ -88,7 +89,7 @@ services:
   hydra:
     container_name: hydra
     image: oryd/hydra:v26.2.0
-    command: serve all
+    command: ["serve", "all", "--dev=${HYDRA_DEV_MODE:-false}"]
     depends_on:
       hydra-migrate:
         condition: service_completed_successfully

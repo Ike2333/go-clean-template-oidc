@@ -80,6 +80,7 @@ describe('OIDC client page secret echo and copy', () => {
     const clients: OidcClient[] = [existing];
     vi.mocked(listOidcClients).mockImplementation(async () => ({
       issuer: 'https://web.127.0.0.1.nip.io:5173',
+      devMode: false,
       clients: [...clients],
       nextPageToken: null,
     }));
@@ -117,5 +118,22 @@ describe('OIDC client page secret echo and copy', () => {
     await userEvent.click(copyButtons[1]!);
     expect(writeText).toHaveBeenCalledExactlyOnceWith(fullSecret);
     expect(notify).toHaveBeenCalledWith('已复制 Client Secret 到剪贴板。');
+  });
+
+  it('uses the server development policy for HTTP login and logout callbacks', async () => {
+    const client = { clientId: 'portal', redirectUris: ['https://portal.example.org/cb'] };
+    vi.mocked(listOidcClients).mockResolvedValue({
+      issuer: 'https://web.127.0.0.1.nip.io:5173', devMode: true, clients: [client], nextPageToken: null,
+    });
+    vi.mocked(saveOidcClient).mockResolvedValue(client);
+    renderClientPage();
+    await userEvent.click(await screen.findByRole('button', { name: '编辑' }));
+    expect(screen.getByText(/Hydra 开发模式已开启/)).toBeInTheDocument();
+    const redirectUris = ['http://192.168.1.20:8080/cb', 'http://portal.example.org/cb'];
+    const postLogoutRedirectUris = ['http://192.168.1.20:8080/login'];
+    fireEvent.change(screen.getByLabelText(/登录回调地址/), { target: { value: redirectUris.join('\n') } });
+    fireEvent.change(screen.getByLabelText(/退出回调地址/), { target: { value: postLogoutRedirectUris[0] } });
+    await userEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(saveOidcClient).toHaveBeenCalledWith({ clientId: 'portal', redirectUris, postLogoutRedirectUris }, false);
   });
 });

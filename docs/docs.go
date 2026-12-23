@@ -5539,6 +5539,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_evrone_go-clean-template_internal_entity.OIDCClient"
                     }
                 },
+                "devMode": {
+                    "type": "boolean"
+                },
                 "issuer": {
                     "type": "string"
                 },

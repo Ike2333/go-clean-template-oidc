@@ -120,7 +120,11 @@ The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hos
 
 Supply the [Web TLS files](../README.md#quick-start) before startup. Web Nginx and Vite use `dev-server.crt` and `dev-server.key`. RustFS and Go receive only the public certificate for verifying the local OIDC issuer. With a private CA, set `DEV_TLS_TRUST_CERT` to its public certificate filename. After changing hosts, update the issuer, upload endpoint and any configured discovery URLs, then sign in again.
 
-Use the callback URLs for the console origins you need. This example uses `TRAEFIK_HOST=docker.localhost`. The platform accepts HTTP callbacks only for `127.0.0.1`, `localhost` and `::1`. Use HTTPS for remote SSO, including on a private network.
+For production, use HTTPS for login and logout callbacks. By default, HTTP is limited to `localhost`, its subdomains (such as `app.docker.localhost`) and loopback IPs. This check uses the host in the URL, so `127.0.0.1.nip.io` still requires HTTPS. Each logout callback must match the scheme, host and port of a registered login callback.
+
+For isolated testing with an HTTP client on a LAN or another domain, set `HYDRA_DEV_MODE=true` in `.env` and run `make compose-up-all`. Compose applies this setting to Hydra and the Go server. Keep the Web issuer on HTTPS. The editor reads `devMode` from `GET /v1/oidc-client`. When running Hydra separately, match its `--dev` flag to the server setting. Development mode relaxes several security checks and HTTP can expose authorization codes. Replace non-loopback HTTP callbacks with HTTPS before switching back to `false` and running the same command.
+
+Use the callback URLs for the console origins you need. This example uses `TRAEFIK_HOST=docker.localhost`.
 
 | Console | Login callback | Post-logout callback |
 | --- | --- | --- |
@@ -271,7 +275,11 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 启动前请准备 [Web TLS 文件](../README_CN.md#快速开始)。Web Nginx 和 Vite 使用 `dev-server.crt` 和 `dev-server.key`。RustFS 和 Go 容器只挂载公钥证书，用于验证本地 OIDC 签发地址。若使用私有 CA，将 `DEV_TLS_TRUST_CERT` 设为该 CA 的公钥证书文件名。切换域名后，请更新签发地址、上传地址和已配置的发现地址，再重新登录。
 
-按实际使用的控制台入口选择回调地址。以下示例使用 `TRAEFIK_HOST=docker.localhost`。平台只允许 `127.0.0.1`、`localhost` 和 `::1` 使用 HTTP 回调。远程单点登录需使用 HTTPS，内网地址也一样。
+生产环境的登录和退出回调都应使用 HTTPS。默认仅允许 `localhost`、其子域（如 `app.docker.localhost`）和回环 IP 使用 HTTP。校验依据是 URL 中的主机名，因此 `127.0.0.1.nip.io` 仍需 HTTPS。每个退出回调的协议、主机和端口都必须与某个已登记的登录回调一致。
+
+在隔离测试环境中，如需通过内网 IP 或其他域名使用 HTTP 回调，在 `.env` 中设置 `HYDRA_DEV_MODE=true` 并运行 `make compose-up-all`。Compose 会将设置同时应用到 Hydra 和 Go 服务。Web 签发地址继续使用 HTTPS。接入方表单从 `GET /v1/oidc-client` 读取 `devMode`。若单独部署 Hydra，需确保其 `--dev` 参数与服务端设置一致。开发模式会放宽多项安全检查，HTTP 可能暴露授权码。切回普通模式前，先将非回环 HTTP 回调改为 HTTPS，再把开关设为 `false` 并重新执行同一命令。
+
+按实际使用的控制台入口选择回调地址。以下示例使用 `TRAEFIK_HOST=docker.localhost`。
 
 | 控制台 | 登录回调 | 退出回调 |
 | --- | --- | --- |

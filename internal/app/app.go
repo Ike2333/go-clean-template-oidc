@@ -105,8 +105,14 @@ func initUseCases(ctx context.Context, pg *postgres.Postgres, jwtManager *jwt.Ma
 	}
 
 	return useCases{
-		federation:  federation.New(providers, store, external.New(), users, cfg.OIDC.Issuer),
-		oidc:        oidc.New(provider, userRepo, jwtManager, &oidc.Options{Issuer: cfg.OIDC.Issuer, CookieKey: cfg.JWT.Secret, Remember: cfg.OIDC.Remember, Mappings: cfg.OIDC.Mappings}),
+		federation: federation.New(providers, store, external.New(), users, cfg.OIDC.Issuer),
+		oidc: oidc.New(provider, userRepo, jwtManager, &oidc.Options{
+			Issuer:    cfg.OIDC.Issuer,
+			CookieKey: cfg.JWT.Secret,
+			Remember:  cfg.OIDC.Remember,
+			Mappings:  cfg.OIDC.Mappings,
+			DevMode:   cfg.OIDC.DevMode,
+		}),
 		monitor:     monitor.New(store.Monitor(monitorRepo.New(pg))),
 		rbac:        rb,
 		user:        users,

@@ -26,6 +26,13 @@ func TestOIDCRegistration(t *testing.T) {
 	}{
 		{"https://app.example.org/return?app=1", true},
 		{"http://localhost:9001/cb", true},
+		{"http://app.docker.localhost:9001/cb", true},
+		{"http://127.1.2.3:8080/cb", true},
+		{"http://[::1]:8080/cb", true},
+		{"http://notlocalhost/cb", false},
+		{"http://localhost.example.org/cb", false},
+		{"http://127.0.0.1.nip.io/cb", false},
+		{"http://192.168.1.20:9001/cb", false},
 		{"https://*.example.org", false},
 		{"http://app.example.org", false},
 		{"https://example.org/#callback", false},
@@ -47,6 +54,48 @@ func TestOIDCRegistration(t *testing.T) {
 				require.NoError(t, err)
 			} else {
 				require.ErrorIs(t, err, entity.ErrInvalidInput)
+			}
+		})
+	}
+}
+
+func TestOIDCClientDevMode(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		dev  bool
+	}{
+		{"default", false},
+		{"development", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := NewMockHydra(gomock.NewController(t))
+			uc := oidc.New(h, nil, nil, &oidc.Options{DevMode: tc.dev})
+			h.EXPECT().Clients(gomock.Any(), "").Return(&entity.OIDCPage{}, nil)
+			page, err := uc.Clients(t.Context(), "")
+			require.NoError(t, err)
+			require.Equal(t, tc.dev, page.DevMode)
+
+			c := &entity.OIDCClient{
+				ID: "portal", Secret: "secret-example",
+				Redirects:       []string{"http://app.example.org/cb"},
+				LogoutRedirects: []string{"http://app.example.org/logout"},
+			}
+
+			for _, create := range []bool{true, false} {
+				if tc.dev {
+					h.EXPECT().SaveClient(gomock.Any(), c, create).Return(c, nil)
+				}
+
+				_, err = uc.SaveClient(t.Context(), c, create)
+				if tc.dev {
+					require.NoError(t, err)
+				} else {
+					require.ErrorIs(t, err, entity.ErrInvalidInput)
+				}
 			}
 		})
 	}

@@ -34,6 +34,7 @@ type (
 		ProviderKey string            `env:"OIDC_PROVIDER_KEY"`
 		Admin       string            `env:"HYDRA_ADMIN_URL" envDefault:"http://127.0.0.1:4445"`
 		Issuer      string            `env:"HYDRA_ISSUER" envDefault:"https://web.127.0.0.1.nip.io:5173"`
+		DevMode     bool              `env:"HYDRA_DEV_MODE" envDefault:"false"`
 		Remember    time.Duration     `env:"OIDC_REMEMBER_FOR" envDefault:"8h"`
 		Mappings    map[string]string `env:"OIDC_ROLE_GROUP_MAPPINGS" envSeparator:";" envKeyValSeparator:"=" envDefault:"role_admin=consoleAdmin"`
 	}
@@ -197,7 +198,11 @@ func validEndpoint(endpoint string) bool {
 }
 
 func (o *OIDC) valid() bool {
-	if !strings.HasPrefix(o.Issuer, "https://") || strings.HasSuffix(o.Issuer, "/") || !validEndpoint(o.Issuer) || !validEndpoint(o.Admin) || o.Remember < time.Second {
+	if !o.DevMode && !strings.HasPrefix(o.Issuer, "https://") {
+		return false
+	}
+
+	if strings.HasSuffix(o.Issuer, "/") || !validEndpoint(o.Issuer) || !validEndpoint(o.Admin) || o.Remember < time.Second {
 		return false
 	}
 

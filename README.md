@@ -270,7 +270,8 @@ Signup and administrator-created users populate the current generation. Only def
 | `DEV_TLS_TRUST_CERT` | `dev-server.crt` | Public certificate in `DEV_TLS_DIR` that containers trust for HTTPS. For a private CA, use its public certificate filename. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | API origin used when building the Docker web image. |
-| `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |
+| `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | Public origin without a trailing slash. The Go server requires HTTPS unless `HYDRA_DEV_MODE=true`, even on loopback. Keep HTTPS for the bundled Web proxy. |
+| `HYDRA_DEV_MODE` | `false` | Enables Hydra's `--dev` mode and permits [HTTP client callbacks](docs/domains.md#openid-connect) beyond loopback. This relaxes multiple security checks. Use only for isolated testing. |
 | `HYDRA_DB_PASSWORD` | `hydra-dev-only` | Development PostgreSQL password. Use a random URL-safe value. |
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | Replace with a stable random secret before deployment. |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra login and remembered consent lifetime. |

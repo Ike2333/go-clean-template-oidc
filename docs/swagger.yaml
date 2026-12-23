@@ -645,6 +645,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_evrone_go-clean-template_internal_entity.OIDCClient'
         type: array
+      devMode:
+        type: boolean
       issuer:
         type: string
       nextPageToken:

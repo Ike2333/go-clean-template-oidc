@@ -9,20 +9,27 @@ import type { OidcClient } from '../../lib/api-types';
 import { describeApiError } from '../../lib/error-messages';
 import { generateClientSecret } from './secret-utils';
 
-function validCallback(value: string) {
+function validCallback(value: string, devMode: boolean) {
   if (value.length > 2048 || /[#*\\\s]/.test(value)) return false;
+  const authority = /^https?:\/\/([^/?]+)/i.exec(value)?.[1];
+  if (!authority || authority.includes('@') || authority.endsWith(':')) return false;
   try {
     const url = new URL(value);
-    if (url.username || url.password || url.port === '0') return false;
-    const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
-    return url.protocol === 'https:' || (local && url.protocol === 'http:');
+    if (url.port === '0') return false;
+    if (url.protocol === 'https:' || devMode) return true;
+    // Hydra checks the literal localhost suffix. URL normalizes IPv6 addresses.
+    const host = authority.replace(/:\d+$/, '');
+    return host === 'localhost' || host.endsWith('.localhost') ||
+      (host === url.hostname && /^127\.\d+\.\d+\.\d+$/.test(host)) ||
+      url.hostname === '[::1]' || /^\[::ffff:7f[\da-f]{2}:[\da-f]{1,4}\]$/.test(url.hostname);
   } catch {
     return false;
   }
 }
 
-export function ClientDialog({ client, onClose, onSaved }: {
+export function ClientDialog({ client, devMode = false, onClose, onSaved }: {
   client: OidcClient | 'new';
+  devMode?: boolean;
   onClose: () => void;
   onSaved: (saved: OidcClient) => void;
 }) {
@@ -49,8 +56,10 @@ export function ClientDialog({ client, onClose, onSaved }: {
     if (!redirectUris.length) return setError(t('请填写至少一个登录回调地址。'));
     if (new Set(redirectUris).size !== redirectUris.length) return setError(t('登录回调地址不能重复。'));
     if (new Set(postLogoutRedirectUris).size !== postLogoutRedirectUris.length) return setError(t('退出回调地址不能重复。'));
-    if (![...redirectUris, ...postLogoutRedirectUris].every(validCallback)) {
-      return setError(t('请填写完整的 HTTPS 地址，不允许通配符、片段和用户信息。本地回环地址可使用 HTTP。'));
+    if (![...redirectUris, ...postLogoutRedirectUris].every((uri) => validCallback(uri, devMode))) {
+      return setError(devMode
+        ? t('请填写完整的 HTTP 或 HTTPS 地址，不允许通配符、片段和用户信息。')
+        : t('请填写完整的 HTTPS 地址，不允许通配符、片段和用户信息。仅 localhost、其子域和回环 IP 可使用 HTTP。'));
     }
     setBusy(true);
     setError('');
@@ -75,6 +84,9 @@ export function ClientDialog({ client, onClose, onSaved }: {
       <DialogTitle>{initial ? t('编辑接入方') : t('新增接入方')}</DialogTitle>
       <DialogContent dividers>
         <Stack sx={{ gap: 2.5, pt: 1 }}>
+          {devMode && <Alert severity='warning'>
+            {t('Hydra 开发模式已开启。HTTP 回调可能暴露授权码，仅限隔离测试环境使用。')}
+          </Alert>}
           <TextField label='Client ID' required disabled={!!initial} autoComplete='off'
             value={id} onChange={(e) => setId(e.target.value)} />
           <Stack direction='row' sx={{ gap: 1.5, alignItems: 'flex-start' }}>

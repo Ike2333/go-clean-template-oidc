@@ -414,6 +414,7 @@ export interface OidcClientReq extends OidcClient {
 
 export interface OidcClientPage {
   issuer: string;
+  devMode: boolean;
   clients: OidcClient[];
   nextPageToken: string | null;
 }

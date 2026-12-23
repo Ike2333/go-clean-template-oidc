@@ -33,6 +33,7 @@ type Options struct {
 	Issuer, CookieKey string
 	Remember          time.Duration
 	Mappings          map[string]string
+	DevMode           bool
 }
 
 type UseCase struct {
@@ -53,6 +54,7 @@ func (uc *UseCase) Clients(ctx context.Context, token string) (*entity.OIDCPage,
 	}
 
 	page.Issuer = uc.options.Issuer
+	page.DevMode = uc.options.DevMode
 
 	return page, nil
 }
@@ -66,7 +68,7 @@ func (uc *UseCase) Client(ctx context.Context, id string) (*entity.OIDCClient, e
 }
 
 func (uc *UseCase) SaveClient(ctx context.Context, client *entity.OIDCClient, create bool) (*entity.OIDCClient, error) {
-	if !client.Valid(create) {
+	if !client.Valid(create, uc.options.DevMode) {
 		return nil, entity.ErrInvalidInput
 	}
 

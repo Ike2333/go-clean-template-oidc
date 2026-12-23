@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -30,7 +31,7 @@ func ValidClientID(id string) bool {
 	return err == nil && ok
 }
 
-func (c *OIDCClient) Valid(create bool) bool {
+func (c *OIDCClient) Valid(create, devMode bool) bool {
 	if !ValidClientID(c.ID) || len(c.Redirects) == 0 {
 		return false
 	}
@@ -41,13 +42,13 @@ func (c *OIDCClient) Valid(create bool) bool {
 		}
 	}
 
-	return validCallbacks(c.Redirects) && validCallbacks(c.LogoutRedirects)
+	return validCallbacks(c.Redirects, devMode) && validCallbacks(c.LogoutRedirects, devMode)
 }
 
-func validCallbacks(uris []string) bool {
+func validCallbacks(uris []string, devMode bool) bool {
 	seen := make(map[string]bool)
 	for _, raw := range uris {
-		if seen[raw] || !validCallback(raw) {
+		if seen[raw] || !validCallback(raw, devMode) {
 			return false
 		}
 
@@ -61,16 +62,16 @@ func validSecret(secret string) bool {
 	return strings.TrimSpace(secret) != "" && utf8.RuneCountInString(secret) >= _minSecret && len(secret) <= _maxSecret
 }
 
-func validCallback(raw string) bool {
+func validCallback(raw string, devMode bool) bool {
 	u, err := url.Parse(raw)
 	if err != nil || len(raw) > _maxRedirect || strings.ContainsAny(raw, "*#\\ \t\n\r") || u.User != nil || u.Hostname() == "" || strings.HasSuffix(u.Host, ":") {
 		return false
 	}
 
-	return validTarget(u)
+	return validTarget(u, devMode)
 }
 
-func validTarget(u *url.URL) bool {
+func validTarget(u *url.URL, devMode bool) bool {
 	if u.Port() != "" {
 		port, e := strconv.ParseUint(u.Port(), 10, 16)
 		if e != nil || port == 0 {
@@ -78,11 +79,22 @@ func validTarget(u *url.URL) bool {
 		}
 	}
 
-	return u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"))
+	return u.Scheme == "https" || (u.Scheme == "http" && (devMode || localCallbackHost(u.Hostname())))
+}
+
+func localCallbackHost(host string) bool {
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return true
+	}
+
+	ip, err := netip.ParseAddr(host)
+
+	return err == nil && ip.IsLoopback()
 }
 
 type OIDCPage struct {
 	Issuer  string       `json:"issuer"`
+	DevMode bool         `json:"devMode"`
 	Clients []OIDCClient `json:"clients"`
 	Next    *string      `json:"nextPageToken"`
 }

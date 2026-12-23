@@ -63,6 +63,10 @@ describe('OIDC client editor', () => {
 
   it.each([
     'http://app.example.org/callback',
+    'http://192.168.1.20:8080/callback',
+    'http://notlocalhost/callback',
+    'http://localhost.example.org/callback',
+    'http://127.0.0.1.nip.io/callback',
     'https://app.example.org/callback#fragment',
     'https://app.example.org/*',
     'https://user@app.example.org/callback',
@@ -79,10 +83,30 @@ describe('OIDC client editor', () => {
     render(<ClientDialog client={client} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.getByLabelText(/Client ID/)).toBeDisabled();
     expect(screen.getByLabelText(/Client Secret/)).toHaveValue('');
-    const redirectUris = ['http://localhost:8080/callback'];
-    change(/登录回调地址/, redirectUris[0]);
+    const redirectUris = [
+      'http://localhost:8080/callback', 'http://app.docker.localhost:9001/callback',
+      'http://127.1.2.3:8080/callback', 'http://[::1]:8080/callback',
+    ];
+    change(/登录回调地址/, redirectUris.join('\n'));
     await userEvent.click(screen.getByRole('button', { name: '保存' }));
     expect(vi.mocked(saveOidcClient).mock.calls).toStrictEqual([[{ ...client, redirectUris }, false]]);
+  });
+
+  it('rejects HTTP logout callbacks on a private network by default', async () => {
+    render(<ClientDialog client={client} onClose={vi.fn()} onSaved={vi.fn()} />);
+    change(/退出回调地址/, 'http://192.168.1.20:8080/login');
+    await userEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTPS');
+    expect(saveOidcClient).not.toHaveBeenCalled();
+  });
+
+  it.each(['ftp://app.test/login', 'http:///login', 'http://*.test/login', 'http://user@app.test/login',
+    'http://app.test/login#fragment', 'http://app.test:0/login'])('still rejects %s in development', async (invalid) => {
+    render(<ClientDialog client={client} devMode onClose={vi.fn()} onSaved={vi.fn()} />);
+    change(/退出回调地址/, invalid);
+    await userEvent.click(screen.getByRole('button', { name: '保存' }));
+    expect(await screen.findByText(/请填写完整的 HTTP 或 HTTPS 地址/)).toBeInTheDocument();
+    expect(saveOidcClient).not.toHaveBeenCalled();
   });
 
   it('submits the new secret only when changed and preserves the registered callbacks', async () => {

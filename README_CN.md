@@ -267,7 +267,8 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `DEV_TLS_TRUST_CERT` | `dev-server.crt` | 容器验证 HTTPS 时信任的公钥证书文件名，文件位于 `DEV_TLS_DIR`。若使用私有 CA，请填写该 CA 的公钥证书文件名。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | 构建 Docker 前端镜像时使用的 API 源地址。 |
-| `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | 对外 HTTPS 源地址，结尾不带斜杠。 |
+| `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | 对外源地址，结尾不带斜杠。Go 服务默认要求 HTTPS，回环地址也一样。仅当 `HYDRA_DEV_MODE=true` 时允许 HTTP。使用项目自带的 Web 代理时请保留 HTTPS。 |
+| `HYDRA_DEV_MODE` | `false` | 启用 Hydra 的 `--dev` 模式，允许非回环地址使用 [HTTP 接入方回调](docs/domains.md#openid-connect-单点登录)。此模式会放宽多项安全检查，仅限隔离测试环境。 |
 | `HYDRA_DB_PASSWORD` | `hydra-dev-only` | 开发环境的 PostgreSQL 密码，请替换成适合放入 URL 的随机值。 |
 | `HYDRA_SYSTEM_SECRET` | `local-development-only-replace-before-use` | 部署前请替换为持久保管的随机密钥。 |
 | `OIDC_REMEMBER_FOR` | `8h` | Hydra 登录及记住授权的时长。 |

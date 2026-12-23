@@ -213,7 +213,7 @@ export default function ClientPage() {
           <Button disabled={!next} onClick={() => next && setTokens([...tokens, next])}>{t('下一页')}</Button>
         </Stack>}
       </Stack>
-      {editing && <ClientDialog client={editing} onClose={() => setEditing(null)} onSaved={(saved) => {
+      {editing && <ClientDialog client={editing} devMode={data?.devMode === true} onClose={() => setEditing(null)} onSaved={(saved) => {
         if (saved.clientSecret) {
           setSavedSecrets((prev) => ({ ...prev, [saved.clientId]: saved.clientSecret! }));
           setLatestSaved({ clientId: saved.clientId, secret: saved.clientSecret });
