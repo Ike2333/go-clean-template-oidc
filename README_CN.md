@@ -70,12 +70,12 @@ golang服务的整洁架构模板
 ### 1. 拉取代码库
 
 ```sh
-git clone -c core.symlinks=false https://github.com/Ike2333/go-clean-template.git
+git clone https://github.com/Ike2333/go-clean-template.git
 cd go-clean-template
 cp .env.example .env
 ```
 
-克隆命令中的选项会将 `AGENTS.md` 检出为普通文件。`.env` 默认使用 `DEV_TLS_DIR=./.local-tls`，Web、API 和 S3 共用 `5173` 端口。
+`.env` 默认使用 `DEV_TLS_DIR=./.local-tls`，Web、API 和 S3 共用 `5173` 端口。
 
 ### 2. 生成自签名证书
 

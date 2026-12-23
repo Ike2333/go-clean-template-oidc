@@ -70,12 +70,12 @@ Start Docker and run the three steps in one terminal as a user with Docker acces
 ### 1. Clone the repository
 
 ```sh
-git clone -c core.symlinks=false https://github.com/Ike2333/go-clean-template.git
+git clone https://github.com/Ike2333/go-clean-template.git
 cd go-clean-template
 cp .env.example .env
 ```
 
-The clone option checks out `AGENTS.md` as a regular file. The `.env` defaults use `DEV_TLS_DIR=./.local-tls` and port `5173` for Web, API and S3.
+The `.env` defaults use `DEV_TLS_DIR=./.local-tls` and port `5173` for Web, API and S3.
 
 ### 2. Create a self-signed certificate
 
