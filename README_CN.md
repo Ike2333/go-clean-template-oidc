@@ -202,6 +202,7 @@ Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 
   controller → usecase → repo / webapi。
 - 设置 `TRACING_ENABLED=false` 可停止所有 OTLP 导出。终端日志和 Prometheus 接口仍可独立工作。
 - `LOG_LEVEL` 同时过滤终端和 OpenObserve 的应用日志。初始管理员密码仅输出到本地终端。HTTP 访问日志省略查询参数。
+- Compose 通过 `RUST_LOG=warn` 将 OpenObserve 自身的日志级别设为警告。该设置不影响通过 OTLP/gRPC 接收的应用日志。
 - 设置 `METRICS_ENABLED=true` 后，`/metrics` 与 OTLP 共用 HTTP、运行时和进程指标，每 15 秒导出一次。在 OpenObserve 中可按应用名查找数据。
 - **采样** —— `TRACING_SAMPLE_RATE` 为 parent-based 比例。本地使用 `1.0`；生产环境请调低（`0.1` / `0.01`）。
 - 内部路由（`/healthz`、`/metrics`、`/swagger`）不参与链路追踪 —— 仅对带版本的 API 分组插桩。

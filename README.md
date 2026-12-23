@@ -202,6 +202,7 @@ Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP t
   shows the full path: controller → usecase → repo / webapi.
 - Set `TRACING_ENABLED=false` to stop all OTLP exports. Terminal logging and the Prometheus endpoint work independently.
 - `LOG_LEVEL` filters application logs for both the terminal and OpenObserve. The initial administrator password stays on the local console. HTTP access logs omit query strings.
+- Compose sets `RUST_LOG=warn` for OpenObserve's own logs. This setting does not filter application logs received over OTLP/gRPC.
 - With `METRICS_ENABLED=true`, the same HTTP, runtime and process collectors serve `/metrics` and export every 15 seconds. Use the application name to find its signals in OpenObserve.
 - **Sampling** — `TRACING_SAMPLE_RATE` is a parent-based ratio. Use `1.0` locally; lower it (`0.1` / `0.01`) in
   production.
