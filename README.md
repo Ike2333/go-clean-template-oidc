@@ -60,6 +60,71 @@ The service exposes the following domains.
 
 ## Quick start
 
+### Prerequisites
+
+- Docker Desktop or Docker Engine with Compose v2 or later
+- Linux or WSL2 with Git, Bash, curl and [OpenSSL 3](https://docs.openssl.org/3.0/man1/openssl-req/)
+
+Start Docker and run the three steps in one terminal as a user with Docker access. The example uses local development credentials and a fresh database. For an existing database, read [Database upgrades and service URLs](#database-upgrades-and-service-urls) first.
+
+### 1. Clone the repository
+
+```sh
+git clone -c core.symlinks=false https://github.com/Ike2333/go-clean-template.git
+cd go-clean-template
+cp .env.example .env
+```
+
+The clone option checks out `AGENTS.md` as a regular file. The `.env` defaults use `DEV_TLS_DIR=./.local-tls` and port `5173` for Web, API and S3.
+
+### 2. Create a self-signed certificate
+
+Web, API and S3 share **one certificate and one private key** on port `5173`. Web Nginx (or Vite during development) terminates HTTPS. The browser uploads to the presigned URL on `s3.127.0.0.1.nip.io:5173`. The Web proxy forwards the request over HTTP to RustFS on port `9000`, preserving the signed Host, path and query. This works without Traefik.
+
+For local development, run this once at the repository root. Skip it if you already have the two files. The command stops if `.local-tls` exists.
+
+```bash
+mkdir -m 700 .local-tls &&
+openssl req -x509 -newkey rsa:2048 -noenc -days 365 \
+  -keyout .local-tls/dev-server.key -out .local-tls/dev-server.crt \
+  -subj '/CN=web.127.0.0.1.nip.io' \
+  -addext 'basicConstraints=critical,CA:FALSE' \
+  -addext 'extendedKeyUsage=serverAuth' \
+  -addext 'subjectAltName=DNS:web.127.0.0.1.nip.io,DNS:api.127.0.0.1.nip.io,DNS:s3.127.0.0.1.nip.io' &&
+chmod 644 .local-tls/dev-server.crt
+```
+
+Only the Web proxy needs `dev-server.key`. Trust the public `dev-server.crt` you generated in your browser or OS. For a Windows browser, you can use [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) from WSL2 to add it to the current user's trusted roots.
+
+```bash
+certutil.exe -user -addstore Root "$(wslpath -w "$PWD/.local-tls/dev-server.crt")"
+```
+
+In production, use a certificate from a trusted CA covering your actual hostnames. If you use the previous private CA setup, keep your existing files and set `DEV_TLS_TRUST_CERT=dev-ca.crt` in `.env` so containers can verify the Web certificate.
+
+### 3. Start the application with Docker Compose
+
+```sh
+docker compose up --build -d
+docker compose ps -a
+curl --noproxy '*' --cacert .local-tls/dev-server.crt -fsS --retry 10 --retry-delay 2 \
+  --retry-connrefused -w 'API health: HTTP %{http_code}\n' \
+  https://api.127.0.0.1.nip.io:5173/healthz
+docker compose logs --no-color 2>&1 | grep -F 'Temporary password:' | tail -n 1
+```
+
+Expect `API health: HTTP 200`. The `migration` and `hydra-migrate` containers should exit with code `0`. Open the [administration console](https://web.127.0.0.1.nip.io:5173), sign in as `admin` with the password between brackets in the last log line, then change it. Until you change it, the temporary password rotates whenever the server starts.
+
+Use `docker compose down` to stop the stack and keep the data volumes. Run `docker compose up -d` to start it again with the same certificate. For a failed startup, check `docker compose logs --tail 100`.
+
+### Network settings and optional Traefik
+
+The command above uses `docker-compose.yml` alone. Web, API and S3 work without Traefik.
+
+For [RustFS single sign-on](docs/domains.md#openid-connect) at `http://127.0.0.1:9001`, register the login and logout callbacks in the platform. In RustFS, leave **Redirect URI** empty and enable **Use Dynamic Redirect URI**.
+
+PostgreSQL listens on host loopback at `127.0.0.1:5432`. Only Web Nginx uses `WEB_BIND_IP` (default `127.0.0.1`) to publish port `5173`. Changing the bind address alone leaves the default loopback hostnames in place. For remote access, align DNS, certificate names, Nginx server names, browser URLs, CORS and OIDC settings with the deployment.
+
 Both local development and the full stack publish the [RustFS console](http://127.0.0.1:9001/rustfs/console/) and [OpenObserve UI](http://127.0.0.1:5080/) on loopback over HTTP. For access from a trusted management network, set `CONSOLE_BIND_IP` to the host’s private IP and restrict both ports in the firewall. Direct connections bypass Traefik’s IP allowlist.
 
 `make compose-up`, `make compose-up-dev` and `make compose-up-all` add `docker-compose-traefik.yml` when the Docker network `proxy` exists. Use `TRAEFIK=0` to skip the overlay or `TRAEFIK=1` to require the network. Integration tests use neither the overlay nor the console ports.
@@ -83,7 +148,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Trust your locally generated `.local-tls/dev-ca.crt` on Windows and open the [local console](https://web.127.0.0.1.nip.io:5173). Vite connects to three loopback endpoints by default. Override these values in `web/.env.local` and restart Vite to use different upstreams.
+On Windows, open the [local console](https://web.127.0.0.1.nip.io:5173) after trusting your local Web certificate. Vite connects to three loopback endpoints by default. Override these values in `web/.env.local` and restart Vite to use different upstreams.
 
 ```dotenv
 BACKEND_URL=http://127.0.0.1:8080
@@ -95,22 +160,18 @@ Vite keeps the API and S3 subdomains and forwards only public OIDC endpoints to 
 
 ### Integration tests (can be run in CI)
 
-The upload test uses the same presigned HTTPS URL as the browser. The test container trusts the development CA. The Web proxy forwards uploads to RustFS over HTTP on the Docker network without publishing a Web port on the host.
+The upload test uses the same presigned HTTPS URL as the browser. Local tests use the supplied files. GitHub Actions provisions a one-day certificate for the S3 test host in its isolated runner. The Web proxy forwards uploads to RustFS over HTTP on the Docker network without publishing a Web port on the host.
 
 ```sh
 # DB, app + migrations, integration tests
 make compose-up-integration-test
 ```
 
-### Full docker stack with reverse proxy
+### Database upgrades and service URLs
 
 **Before upgrading an existing database**, stop Hydra, keep the old `hydra-db` instance and volume, and back up both databases. New volumes run `scripts/init-hydra.sql` automatically. For an existing application volume, first run the same script as a database administrator with `psql` and set `HYDRA_DB_PASSWORD` to match Hydra. Restore the old `pg_dump -Fc` backup into the empty `hydra` database with `pg_restore --no-owner --role=hydra`. Verify the data and signing keys before stopping the old instance. The `make compose-up-all` target removes orphaned containers.
 
-```sh
-make compose-up-all
-```
-
-- [Administration console](https://web.127.0.0.1.nip.io:5173). Sign in as `admin` with the latest temporary password from the app logs and change it.
+- [Administration console](https://web.127.0.0.1.nip.io:5173)
   The console defaults to Simplified Chinese. Open the globe menu at the top right of the sign-in page or to the right of search in the console and select **中文** or **English**. The button beside the globe switches between light and dark modes. The browser remembers both settings for this site.
 - REST API:
   - http://127.0.0.1:8080/healthz
@@ -130,7 +191,7 @@ make compose-up-all
 
 Traefik forwards HTTPS requests over HTTP to `rustfs:9001` and `openobserve:5080`. The `example-server` container exports traces, logs and metrics directly to `openobserve:5081` over the internal Docker network.
 
-Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses `dev-ca.crt` to verify the OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
+Web Nginx or Vite accepts HTTPS on port `5173` and forwards requests over HTTP to Go (`8080`), the RustFS S3 API (`9000`) and Hydra Public (`4444`). Keep `S3_PRESIGN_ENDPOINT` and `HYDRA_ISSUER` on HTTPS. RustFS uses the public Web certificate to verify the local OIDC issuer. REST and gRPC debugging ports (`8080`, `8081`) bind to host loopback only. Use this setup on trusted single-host Docker networks.
 
 ## Observability
 
@@ -200,10 +261,12 @@ Signup and administrator-created users populate the current generation. Only def
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | Initial capacity per generation. Redis allocates the filter when the generation is created. |
 | `USERNAME_BLOOM_FPP` | `0.001` | Target false positive probability per generation. |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | The final generation expands internally in Redis when full. |
+| `WEB_BIND_IP` | `127.0.0.1` | Host IP for Web Nginx on port `5173`. Vite stays on loopback. |
 | `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles. |
 | `TRAEFIK_HOST` | `docker.localhost` | Base domain for the consoles, without a scheme, port or path. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the consoles through Traefik. |
-| `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
+| `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-server.crt` and `dev-server.key`. |
+| `DEV_TLS_TRUST_CERT` | `dev-server.crt` | Public certificate in `DEV_TLS_DIR` that containers trust for HTTPS. For a private CA, use its public certificate filename. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | API origin used when building the Docker web image. |
 | `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | Public HTTPS origin without a trailing slash. |

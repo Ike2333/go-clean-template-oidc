@@ -21,3 +21,4 @@ web
 
 certs
 .local-tls
+**/dev-server.key

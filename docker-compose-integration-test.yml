@@ -30,7 +30,12 @@ services:
       REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
       SSL_CERT_DIR: /etc/ssl/certs:/certs
     volumes:
-      - ${DEV_TLS_DIR:-./.local-tls}/dev-ca.crt:/certs/dev-ca.crt:ro
+      - type: bind
+        source: ${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-server.crt}
+        target: /certs/web-trust.crt
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       - example-server
     networks: [app_network]

@@ -79,5 +79,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Provide a one-day certificate for the S3 upload test
+        run: |
+          mkdir -m 700 .local-tls
+          cd .local-tls
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj '/CN=s3.127.0.0.1.nip.io' \
+            -addext 'subjectAltName=DNS:s3.127.0.0.1.nip.io' \
+            -addext 'basicConstraints=critical,CA:FALSE' \
+            -keyout dev-server.key -out dev-server.crt
       - name: Integration tests
         run: "make compose-up-integration-test"

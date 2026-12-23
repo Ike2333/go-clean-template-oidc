@@ -31,7 +31,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 
 ## 本地运行
 
-从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 `example-server` 最近一次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。请在本机开发环境信任首次启动生成的 `.local-tls/dev-ca.crt`。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
+先按[快速开始](../README_CN.md#快速开始)准备一张覆盖 Web、API 和 S3 三个域名的证书及对应私钥。从项目根目录执行 `make compose-up-all` 可以启动控制台和后端。打开 [本地控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和 `example-server` 最近一次启动日志中的临时密码登录，随后修改密码。Docker 控制台使用 `https://api.127.0.0.1.nip.io:5173/v1` 调用 Go 服务，使用 `https://s3.127.0.0.1.nip.io:5173` 上传和展示图片。Web 域名下的 OIDC 公开协议端点代理至 Hydra。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
 
 完整部署和本地调试都能直连 [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve](http://127.0.0.1:5080/)。启动时若检测到 Docker 网络 `proxy`，Makefile 会同时加载 [Traefik 配置](../README_CN.md#快速开始)，可通过 HTTPS 访问 [RustFS 控制台](https://rustfs-console.docker.localhost/) 和 [OpenObserve](https://openobserve-console.docker.localhost/)。S3 子域由 Web Nginx 或 Vite 反代，只转发存储请求，不提供控制台和管理接口。
 
@@ -43,11 +43,11 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 使用项目根目录 `.local-tls/` 的证书，需在 Windows 信任本次生成的开发 CA。通过 Web 域名访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
+访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 从 `DEV_TLS_DIR`（默认是项目根目录下的 `.local-tls/`）读取证书和私钥。请在 Windows 中信任自己生成的 `dev-server.crt`。通过 Web 域名访问可保持 Hydra 签发者、回调、Cookie 和上传地址与 Docker 环境一致。
 
 从完整 Docker 环境切换到 Windows 调试时，WSL2 镜像网络可能暂时保留旧连接。若 Vite 提示 `Port 5173 is already in use`，先确认没有其他服务监听该端口，待旧连接释放后再运行 `bun run dev`。保持端口为 `5173`，以匹配现有签发者和上传签名。
 
-要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。默认只通过本机回环地址用 HTTP 连接上游。浏览器入口、S3 预签名地址和 OIDC 签发地址仍使用 HTTPS。
+要切换服务地址，在 `web/.env.local` 中覆盖下列默认值并重启 Vite。地址只包含协议、主机和端口。三个变量只供开发服务器使用。默认只通过本机回环地址用 HTTP 连接上游。自定义 HTTPS 上游使用 Node.js 的证书信任设置，如需私有 CA，可在启动 Vite 前设置 `NODE_EXTRA_CA_CERTS`。浏览器入口、S3 预签名地址和 OIDC 签发地址仍使用 HTTPS。
 
 ```dotenv
 BACKEND_URL=http://127.0.0.1:8080

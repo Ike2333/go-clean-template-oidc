@@ -2,6 +2,7 @@
 node_modules
 dist
 .env*.local
+**/dev-server.key
 
 # VCS / IDE / 文档
 .git

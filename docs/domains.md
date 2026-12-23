@@ -118,7 +118,7 @@ Client management requires global permissions. Provide `clientId`, `redirectUris
 
 The web container uses `web/nginx.conf` to serve Web, API and S3 on separate hosts over HTTPS port `5173`. The stack leaves host port `80` free. Login and OIDC consent use the Web host. The browser calls `https://api.127.0.0.1.nip.io:5173/v1` and sends the refresh cookie only to the API host. Avatars and logos upload directly to `https://s3.127.0.0.1.nip.io:5173` before the API confirms them. The proxy preserves the signed host, port, path and query.
 
-`make compose-up`, `make compose-up-dev`, `make run`, `make compose-up-all` and `make compose-up-integration-test` run `make dev-tls` automatically. The first run requires OpenSSL. It generates a local certificate chain in `.local-tls/` and discards the CA private key. Trust only your own generated `.local-tls/dev-ca.crt` in your development environment. If an older `.env` overrides the certificate directory, issuer or upload endpoint, update those settings from `.env.example`. Sign in again and update any configured OIDC discovery URLs after switching hosts.
+Supply the [Web TLS files](../README.md#quick-start) before startup. Web Nginx and Vite use `dev-server.crt` and `dev-server.key`. RustFS and Go receive only the public certificate for verifying the local OIDC issuer. With a private CA, set `DEV_TLS_TRUST_CERT` to its public certificate filename. After changing hosts, update the issuer, upload endpoint and any configured discovery URLs, then sign in again.
 
 Use the callback URLs for the console origins you need. This example uses `TRAEFIK_HOST=docker.localhost`. The platform accepts HTTP callbacks only for `127.0.0.1`, `localhost` and `::1`. Use HTTPS for remote SSO, including on a private network.
 
@@ -129,7 +129,7 @@ Use the callback URLs for the console origins you need. This example uses `TRAEF
 
 1. In the global organization, open [OIDC clients](https://web.127.0.0.1.nip.io:5173/oidc-clients). Register `rustfs` with the exact login and logout URLs for each origin and copy the generated secret.
 2. In the RustFS console, open **OIDC Settings → Add Provider**. Set the ID to `platform`, name to `Go Clean`, client ID to `rustfs` and paste the secret. Use `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`, scopes `openid,profile,groups`, claim `groups` and username claim `preferred_username`.
-3. For one origin, set **Redirect URI** to its registered login callback. For both origins, clear **Redirect URI** before enabling **Use Dynamic Redirect URI**. RustFS 1.0.7 gives a saved static URI priority even when dynamic redirects are enabled.
+3. For direct access on `127.0.0.1` or when using both origins, clear **Redirect URI** in RustFS before enabling **Use Dynamic Redirect URI**. RustFS 1.0.7 rejects static loopback URLs and gives a saved static URI priority over dynamic redirects. If you use only the HTTPS console, you can disable dynamic redirects and enter its registered login callback.
 4. Validate and save. Run `make restart-rustfs`, sign out of RustFS and choose **Login with Go Clean**. The RustFS volume stores provider settings. Hydra stores clients in its own `hydra` database and uses the `hydra` login on the shared PostgreSQL server. A platform logout does not end an existing RustFS session.
 
 With Traefik, declining consent returns the browser to the RustFS login page without creating a RustFS session. The redirect discards the callback query string. RustFS still handles authorization codes and all other OIDC errors. The RustFS OIDC and login redirect routers disable Traefik access logs to keep authorization codes and state out of those logs.
@@ -269,7 +269,7 @@ Hydra 处理授权码流程，通过 `client_secret_post` 验证客户端。只�
 
 Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API 和 S3 三个子域的服务。完整环境不占用宿主机 `80` 端口。登录与 OIDC 授权使用 Web 域名。浏览器通过 `https://api.127.0.0.1.nip.io:5173/v1` 请求接口，续期 Cookie 仅发往 API 主机。头像和 Logo 直接上传到 `https://s3.127.0.0.1.nip.io:5173`，上传成功后再调用 API 确认。代理保留签名中的主机名、端口、路径和查询参数。
 
-`make compose-up`、`make compose-up-dev`、`make run`、`make compose-up-all` 和 `make compose-up-integration-test` 均会自动执行 `make dev-tls`。首次运行需要 OpenSSL，脚本在 `.local-tls/` 中生成本机证书并删除 CA 私钥。请只在本地开发环境信任自己生成的 `.local-tls/dev-ca.crt`。旧版 `.env` 若显式指定了证书目录、签发地址或上传地址，请按 `.env.example` 更新。切换域名后请重新登录并更新已配置的 OIDC 发现地址。
+启动前请准备 [Web TLS 文件](../README_CN.md#快速开始)。Web Nginx 和 Vite 使用 `dev-server.crt` 和 `dev-server.key`。RustFS 和 Go 容器只挂载公钥证书，用于验证本地 OIDC 签发地址。若使用私有 CA，将 `DEV_TLS_TRUST_CERT` 设为该 CA 的公钥证书文件名。切换域名后，请更新签发地址、上传地址和已配置的发现地址，再重新登录。
 
 按实际使用的控制台入口选择回调地址。以下示例使用 `TRAEFIK_HOST=docker.localhost`。平台只允许 `127.0.0.1`、`localhost` 和 `::1` 使用 HTTP 回调。远程单点登录需使用 HTTPS，内网地址也一样。
 
@@ -280,7 +280,7 @@ Web 容器通过 `web/nginx.conf` 在 HTTPS 端口 `5173` 上提供 Web、API �
 
 1. 在全局组织打开 [OIDC 接入方](https://web.127.0.0.1.nip.io:5173/oidc-clients)，注册 `rustfs`，按实际使用的每个入口精确填写登录和退出回调地址，并复制生成的密钥。
 2. 在 RustFS 控制台打开 **OIDC Settings → Add Provider**。提供方 ID 填 `platform`，名称填 `Go Clean`，客户端 ID 填 `rustfs`，粘贴密钥。发现地址填 `https://web.127.0.0.1.nip.io:5173/.well-known/openid-configuration`，作用域填 `openid,profile,groups`，策略声明填 `groups`，用户名声明填 `preferred_username`。
-3. 只使用一个入口时，将 **Redirect URI** 填为对应的登录回调地址。同时使用两个入口时，先清空 **Redirect URI**，再打开 **Use Dynamic Redirect URI**。RustFS 1.0.7 即使启用了动态回调也会优先使用已保存的静态地址。
+3. 通过 `127.0.0.1` 直连或同时使用两个入口时，在 RustFS 中先清空 **Redirect URI**，再开启 **Use Dynamic Redirect URI**。RustFS 1.0.7 不允许将回环地址设为静态回调，且已保存的静态地址优先于动态回调。仅使用 HTTPS 控制台时，可以关闭动态回调并填写已登记的登录回调地址。
 4. 校验并保存，执行 `make restart-rustfs`，退出 RustFS 后选择 **Login with Go Clean**。提供方配置保存在 RustFS 数据卷中，Hydra 在共用的 PostgreSQL 实例中使用独立的 `hydra` 数据库和 `hydra` 账号保存接入方信息。退出平台不会结束已有的 RustFS 会话。
 
 通过 Traefik 访问时，拒绝授权会返回 RustFS 登录页，不会创建 RustFS 会话。重定向会丢弃回调的查询参数。授权码和其他 OIDC 错误仍由 RustFS 处理。RustFS 的 OIDC 路由和登录重定向路由关闭了 Traefik 访问日志，避免记录授权码和状态参数。

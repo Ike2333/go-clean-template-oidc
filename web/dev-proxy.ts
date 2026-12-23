@@ -1,7 +1,6 @@
 import { Agent } from 'node:https';
 import { isIP } from 'node:net';
 import { posix } from 'node:path';
-import { rootCertificates } from 'node:tls';
 import type { Connect, ProxyOptions } from 'vite';
 
 // Keep the public protocol routes in sync with nginx.conf. /oidc/* belongs to React.
@@ -51,7 +50,7 @@ export function installProxyRoutes(server: { middlewares: Connect.Server }) {
   });
 }
 
-export function upstream(target: string, ca?: Buffer): ProxyOptions {
+export function upstream(target: string): ProxyOptions {
   const url = new URL(target);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
       url.pathname !== '/' || url.search || url.hash) {
@@ -63,10 +62,7 @@ export function upstream(target: string, ca?: Buffer): ProxyOptions {
     rewrite: (path) => path.slice(path.indexOf(':') + 1),
     // Verify TLS against the upstream, even though the signed HTTP Host is public.
     agent: url.protocol === 'https:'
-      ? new Agent({
-          ca: ca ? [...rootCertificates, ca] : undefined,
-          servername: isIP(url.hostname) ? '' : url.hostname,
-        })
+      ? new Agent({ servername: isIP(url.hostname) ? '' : url.hostname })
       : undefined,
   };
 }

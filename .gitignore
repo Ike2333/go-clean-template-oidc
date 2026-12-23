@@ -25,3 +25,4 @@ vendor/
 coverage.txt
 
 .local-tls/
+dev-server.key

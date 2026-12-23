@@ -15,36 +15,27 @@ CONSOLE_STACK = $(BASE_STACK)$(if $(filter 1,$(USE_TRAEFIK)), -f docker-compose-
 DEV_STACK = $(CONSOLE_STACK) -f docker-compose-dev.yml
 INTEGRATION_TEST_STACK = $(BASE_STACK) -f docker-compose-integration-test.yml
 
-.PHONY: help dev-tls compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
+.PHONY: help compose-up compose-up-dev compose-up-all restart-rustfs compose-up-integration-test compose-down \
 	swag-v1 proto-v1 deps format run migrate migrate-dry-run build-migration linter-golangci test mock \
 	bin-deps pre-commit
 
 help: ## Display this help screen
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-compose-up: dev-tls ## Start PostgreSQL, Redis and RustFS and follow their logs
+compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs
 	$(DEV_STACK) up -d db redis rustfs && $(DEV_STACK) logs -f db redis rustfs
 
-DEV_TLS_DIR ?= ./.local-tls
-
-dev-tls: ## Prepare local HTTPS certificates for the console and upload hosts
-ifeq ($(OS),Windows_NT)
-	wsl.exe -- sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
-else
-	sh scripts/dev-tls.sh "$(DEV_TLS_DIR)"
-endif
-
-compose-up-dev: dev-tls ## Run dependencies for a host-side Go server and Vite
+compose-up-dev: ## Run dependencies for a host-side Go server and Vite
 	$(CONSOLE_STACK) stop example-server
 	$(DEV_STACK) up -d --build --wait db redis hydra rustfs openobserve example-web
 
-compose-up-all: dev-tls ## Start the full stack (TRAEFIK=0/1 overrides proxy network detection)
+compose-up-all: ## Start the full stack (TRAEFIK=0/1 overrides proxy network detection)
 	$(CONSOLE_STACK) up --build -d --remove-orphans
 
 restart-rustfs: ## Restart RustFS after changing its console settings
 	$(BASE_STACK) restart rustfs
 
-compose-up-integration-test: dev-tls ## Run the integration suite and its dependencies
+compose-up-integration-test: ## Run the integration suite and its dependencies
 	$(INTEGRATION_TEST_STACK) up --build -d example-server && \
 	$(INTEGRATION_TEST_STACK) run --rm --no-deps --build integration-test; exit_code=$$?; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
@@ -70,8 +61,8 @@ format: ## Run code formatter
 	go tool golangci-lint fmt
 
 run: export S3_PRESIGN_ENDPOINT := $(or $(S3_PRESIGN_ENDPOINT),https://s3.127.0.0.1.nip.io:5173)
-run: export SSL_CERT_DIR := $(DEV_TLS_DIR):/etc/ssl/certs
-run: dev-tls ## Run the application locally after make migrate
+run: export SSL_CERT_DIR := $(or $(DEV_TLS_DIR),./.local-tls):/etc/ssl/certs
+run: ## Run the application locally after make migrate
 	go run ./cmd/app
 
 MIGRATION_BIN := ./bin/migration$(if $(filter Windows_NT,$(OS)),.exe)

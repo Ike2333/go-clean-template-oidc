@@ -60,6 +60,71 @@ golang服务的整洁架构模板
 
 ## 快速开始
 
+### 前置条件
+
+- Docker Desktop 或 Docker Engine，配备 Docker Compose v2 或更高版本
+- Linux 或 WSL2，已安装 Git、Bash、curl 和 [OpenSSL 3](https://docs.openssl.org/3.0/man1/openssl-req/)
+
+启动 Docker 后，使用有权访问 Docker 的用户，在同一终端中依次执行以下三步。示例使用本地开发凭据和全新数据库。已有数据库请先阅读[数据库升级与服务地址](#数据库升级与服务地址)。
+
+### 1. 拉取代码库
+
+```sh
+git clone -c core.symlinks=false https://github.com/Ike2333/go-clean-template.git
+cd go-clean-template
+cp .env.example .env
+```
+
+克隆命令中的选项会将 `AGENTS.md` 检出为普通文件。`.env` 默认使用 `DEV_TLS_DIR=./.local-tls`，Web、API 和 S3 共用 `5173` 端口。
+
+### 2. 生成自签名证书
+
+Web、API 和 S3 共用 `5173` 端口上的**一张证书和一把私钥**。Web Nginx（本地开发时为 Vite）负责处理 HTTPS。浏览器向 `s3.127.0.0.1.nip.io:5173` 上的预签名 URL 上传文件，Web 代理保留签名中的 Host、路径和查询参数，通过 HTTP 转发到 RustFS 的 `9000` 端口。整个上传流程无需 Traefik。
+
+在仓库根目录执行一次以下命令即可。已有这两个文件时可跳过。如果 `.local-tls` 目录已存在，命令会停止，避免覆盖文件。
+
+```bash
+mkdir -m 700 .local-tls &&
+openssl req -x509 -newkey rsa:2048 -noenc -days 365 \
+  -keyout .local-tls/dev-server.key -out .local-tls/dev-server.crt \
+  -subj '/CN=web.127.0.0.1.nip.io' \
+  -addext 'basicConstraints=critical,CA:FALSE' \
+  -addext 'extendedKeyUsage=serverAuth' \
+  -addext 'subjectAltName=DNS:web.127.0.0.1.nip.io,DNS:api.127.0.0.1.nip.io,DNS:s3.127.0.0.1.nip.io' &&
+chmod 644 .local-tls/dev-server.crt
+```
+
+只有 Web 代理需要 `dev-server.key` 私钥。请在浏览器或操作系统中信任自己生成的 `dev-server.crt` 公钥证书。如果使用 Windows 浏览器，可在 WSL2 中执行以下 [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) 命令，将其加入当前用户的受信任根证书库。
+
+```bash
+certutil.exe -user -addstore Root "$(wslpath -w "$PWD/.local-tls/dev-server.crt")"
+```
+
+生产环境请使用受信任 CA 为实际域名签发的证书。沿用旧版私有 CA 时，保留原有文件，并在 `.env` 中设置 `DEV_TLS_TRUST_CERT=dev-ca.crt`，让容器能验证 Web 证书。
+
+### 3. 通过 Docker Compose 运行项目
+
+```sh
+docker compose up --build -d
+docker compose ps -a
+curl --noproxy '*' --cacert .local-tls/dev-server.crt -fsS --retry 10 --retry-delay 2 \
+  --retry-connrefused -w 'API health: HTTP %{http_code}\n' \
+  https://api.127.0.0.1.nip.io:5173/healthz
+docker compose logs --no-color 2>&1 | grep -F 'Temporary password:' | tail -n 1
+```
+
+健康检查应输出 `API health: HTTP 200`。`migration` 和 `hydra-migrate` 两个容器以状态码 `0` 退出属于正常情况。打开[管理控制台](https://web.127.0.0.1.nip.io:5173)，使用 `admin` 和最后一条日志中方括号内的临时密码登录，然后修改密码。修改前，每次启动后端都会重新生成临时密码。
+
+执行 `docker compose down` 可停止项目并保留数据卷，之后用 `docker compose up -d` 复用原证书启动。启动失败时，执行 `docker compose logs --tail 100` 查看日志。
+
+### 网络配置与可选的 Traefik 代理
+
+上述启动命令只加载 `docker-compose.yml`。Web、API 和 S3 无需 Traefik 即可使用。
+
+通过 `http://127.0.0.1:9001` 使用 [RustFS 单点登录](docs/domains.md#openid-connect-单点登录)时，在平台登记登录和退出回调地址。在 RustFS 中将 **Redirect URI** 留空，并开启 **Use Dynamic Redirect URI**。
+
+PostgreSQL 在宿主机上仅通过 `127.0.0.1:5432` 提供访问。只有 Web Nginx 使用 `WEB_BIND_IP`（默认 `127.0.0.1`）发布 `5173` 端口。单独修改绑定地址后，默认域名仍指向回环地址。如需远程访问，请按部署环境同步调整 DNS、证书域名、Nginx 服务域名、浏览器访问地址、CORS 和 OIDC 配置。
+
 本地开发和完整部署都可以通过回环地址直接访问 [RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 和 [OpenObserve 控制台](http://127.0.0.1:5080/)。如果需要在可信管理网内通过 HTTP 直连，请将 `CONSOLE_BIND_IP` 设为宿主机的内网 IP，并用防火墙限制这两个端口的访问来源。直连流量不经过 Traefik 的 IP 白名单。
 
 `make compose-up`、`make compose-up-dev` 和 `make compose-up-all` 会在检测到 Docker 网络 `proxy` 时加载 `docker-compose-traefik.yml`。可用 `TRAEFIK=0` 跳过加载，或用 `TRAEFIK=1` 强制要求该网络存在。集成测试不加载此配置，也不发布控制台端口。
@@ -83,7 +148,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-在 Windows 中信任本机生成的 `.local-tls/dev-ca.crt` 后，访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 默认通过回环地址连接三个上游。若地址不同，在 `web/.env.local` 中覆盖以下值并重启 Vite。
+在 Windows 中信任自己的 Web 开发证书后，访问 [本地控制台](https://web.127.0.0.1.nip.io:5173)。Vite 默认通过回环地址连接三个上游。若地址不同，在 `web/.env.local` 中覆盖以下值并重启 Vite。
 
 ```dotenv
 BACKEND_URL=http://127.0.0.1:8080
@@ -95,22 +160,18 @@ Vite 保留 API 和 S3 子域，只将 OIDC 公开协议请求转发给 Hydra。
 
 ### 集成测试（可在 CI 中运行）
 
-集成测试通过与浏览器相同的 HTTPS 预签名地址上传文件。测试容器信任开发 CA，Web 代理在 Docker 网络内通过 HTTP 转发到 RustFS，无需在宿主机发布 Web 端口。
+集成测试通过与浏览器相同的 HTTPS 预签名地址上传文件。本地测试使用自行提供的文件。GitHub Actions 在隔离的运行器中为 S3 测试域名准备一天有效的证书。Web 代理在 Docker 网络内通过 HTTP 转发到 RustFS，无需在宿主机发布 Web 端口。
 
 ```sh
 # DB, app + migrations, integration tests
 make compose-up-integration-test
 ```
 
-### 包含反向代理的完整 Docker 环境
+### 数据库升级与服务地址
 
 **升级旧数据库前**，先停止 Hydra 服务，保留旧 `hydra-db` 实例及其数据卷，备份两个数据库。新数据卷会自动执行 `scripts/init-hydra.sql`。已有业务卷需先用管理员账号通过 `psql` 执行同一脚本，环境变量 `HYDRA_DB_PASSWORD` 需与 Hydra 配置一致。将旧库的 `pg_dump -Fc` 备份通过 `pg_restore --no-owner --role=hydra` 恢复到新的空 `hydra` 库中。核对数据和签名密钥后再停旧实例。升级时请注意，`make compose-up-all` 会清理不在配置中的容器。
 
-```sh
-make compose-up-all
-```
-
-- [管理控制台](https://web.127.0.0.1.nip.io:5173)。使用 `admin` 和应用日志中最新的临时密码登录后修改密码。
+- [管理控制台](https://web.127.0.0.1.nip.io:5173)
   控制台默认使用简体中文。点击登录页右上角或控制台搜索框右侧的地球图标，在下拉菜单中选择 **中文** 或 **English**。点击地球图标右侧的按钮可切换深色和浅色模式。浏览器会记住当前站点的这两项偏好。
 - REST API:
   - http://127.0.0.1:8080/healthz
@@ -130,7 +191,7 @@ make compose-up-all
 
 Traefik 接收 HTTPS 请求，通过 HTTP 转发到 `rustfs:9001` 和 `openobserve:5080`。`example-server` 容器通过内部 Docker 网络直接向 `openobserve:5081` 导出链路、日志和指标。
 
-Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 `dev-ca.crt` 验证 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
+Web Nginx 或 Vite 在 `5173` 端口接收 HTTPS 请求，通过 HTTP 转发到 Go（`8080`）、RustFS S3 API（`9000`）和 Hydra Public（`4444`）。保留 HTTPS 的 `S3_PRESIGN_ENDPOINT` 和 `HYDRA_ISSUER`。RustFS 使用 Web 的公钥证书验证本地 OIDC 签发地址。REST 和 gRPC 调试端口（`8080`、`8081`）仅绑定宿主机回环地址。此配置适用于可信的单机 Docker 网络。
 
 ## 可观测性
 
@@ -197,10 +258,12 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `USERNAME_BLOOM_EXPECTED_INSERTIONS` | `100000000` | 每代的初始容量。Redis 在创建该代过滤器时分配内存。 |
 | `USERNAME_BLOOM_FPP` | `0.001` | 每代过滤器的目标误判率。 |
 | `USERNAME_BLOOM_MAX_GENERATIONS` | `64` | 最后一代写满后由 Redis 在内部扩容。 |
+| `WEB_BIND_IP` | `127.0.0.1` | Web Nginx 发布 `5173` 端口时使用的宿主机 IP。Vite 仍使用回环地址。 |
 | `CONSOLE_BIND_IP` | `127.0.0.1` | 通过 HTTP 直连 RustFS 和 OpenObserve 控制台时使用的宿主机 IP。 |
 | `TRAEFIK_HOST` | `docker.localhost` | 控制台基础域名，不含协议、端口和路径。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可通过 Traefik 访问控制台的来源网段。 |
-| `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
+| `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-server.crt` 和 `dev-server.key` 的目录。 |
+| `DEV_TLS_TRUST_CERT` | `dev-server.crt` | 容器验证 HTTPS 时信任的公钥证书文件名，文件位于 `DEV_TLS_DIR`。若使用私有 CA，请填写该 CA 的公钥证书文件名。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |
 | `VITE_API_BASE_URL` | `https://api.127.0.0.1.nip.io:5173` | 构建 Docker 前端镜像时使用的 API 源地址。 |
 | `HYDRA_ISSUER` | `https://web.127.0.0.1.nip.io:5173` | 对外 HTTPS 源地址，结尾不带斜杠。 |
