@@ -183,7 +183,7 @@ func (m *Media) validate() error {
 func (m *Media) validateEndpoints() error {
 	for _, endpoint := range []string{m.Endpoint, m.PublicBase()} {
 		if !validEndpoint(endpoint) {
-			return fmt.Errorf("S3 endpoint: %w", os.ErrInvalid)
+			return fmt.Errorf("s3 endpoint: %w", os.ErrInvalid)
 		}
 	}
 
