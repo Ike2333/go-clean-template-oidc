@@ -1,3 +1,5 @@
+# Traefik - Setup - Docker: https://doc.traefik.io/traefik/setup/docker/
+
 # Traefik HTTPS mode:
 # - Platform (Web, API, Hydra OIDC, S3): https://platform.<TRAEFIK_HOST> -> Traefik -> Nginx (HTTP :80)
 # - RustFS console: https://rustfs-console.<TRAEFIK_HOST> -> Traefik -> RustFS (:9001)
