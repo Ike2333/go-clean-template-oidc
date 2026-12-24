@@ -177,7 +177,7 @@ In Traefik mode, Traefik terminates HTTPS on port `443` and forwards HTTP over `
 - **Context propagation** — REST and gRPC propagate W3C `traceparent` and `baggage` through the [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) middleware and the [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) stats handler, respectively.
 - **Instrumented layers** — use cases and repositories are wrapped in tracing decorators (`*/tracing.go`), so a trace
   shows the full path: controller → usecase → repo / webapi.
-- Set `TRACING_ENABLED=false` to stop all OTLP exports. Terminal logging and the Prometheus endpoint work independently.
+- Set `TRACING_ENABLED=false` to stop all OTLP exports. Terminal logging and the Prometheus endpoint work independently. Set `METRICS_ENABLED=false` as well in `.env` to disable Prometheus collection and `/metrics`; once disabled, you can stop the `openobserve` container directly (`docker compose stop openobserve`).
 - `LOG_LEVEL` filters application logs for both the terminal and OpenObserve. The initial administrator password stays on the local console. HTTP access logs omit query strings.
 - Compose sets `RUST_LOG=warn` for OpenObserve's own logs. This setting does not filter application logs received over OTLP/gRPC.
 - With `METRICS_ENABLED=true`, the same HTTP, runtime and process collectors serve `/metrics` and export every 15 seconds. Use the application name to find its signals in OpenObserve.

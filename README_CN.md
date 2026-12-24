@@ -177,7 +177,7 @@ make compose-up-integration-test
 - **上下文传播** —— REST 使用 [otelgin](https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/github.com/gin-gonic/gin/otelgin) 中间件，gRPC 使用 [otelgrpc](https://github.com/open-telemetry/opentelemetry-go-contrib) 统计处理器，两者都传递 W3C `traceparent` 和 `baggage`。
 - **已插桩的层** —— use case 与 repository 都被包裹在链路追踪装饰器中（`*/tracing.go`），因此一条链路能展示完整路径：
   controller → usecase → repo / webapi。
-- 设置 `TRACING_ENABLED=false` 可停止所有 OTLP 导出。终端日志和 Prometheus 接口仍可独立工作。
+- 设置 `TRACING_ENABLED=false` 可停止所有 OTLP 导出。终端日志和 Prometheus 接口仍可独立工作。同时在 `.env` 中设置 `METRICS_ENABLED=false` 可关闭 Prometheus 采集和 `/metrics`；关闭相关配置后，可直接停用 `openobserve` 容器（`docker compose stop openobserve`）。
 - `LOG_LEVEL` 同时过滤终端和 OpenObserve 的应用日志。初始管理员密码仅输出到本地终端。HTTP 访问日志省略查询参数。
 - Compose 通过 `RUST_LOG=warn` 将 OpenObserve 自身的日志级别设为警告。该设置不影响通过 OTLP/gRPC 接收的应用日志。
 - 设置 `METRICS_ENABLED=true` 后，`/metrics` 与 OTLP 共用 HTTP、运行时和进程指标，每 15 秒导出一次。在 OpenObserve 中可按应用名查找数据。
