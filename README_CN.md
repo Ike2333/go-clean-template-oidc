@@ -91,7 +91,7 @@ make dev-tls
 make dev-tls FORCE=1
 ```
 
-脚本会生成本地 CA 公钥（`dev-ca.crt`，CA 私钥用后即毁）与服务端证书（`dev-server.crt` + `dev-server.key`），默认覆盖 `127.0.0.1`、`::1`、`localhost`、`example-web`、`WEB_HOST` 以及 `TLS_EXTRA_SANS`。只有 Web 代理需要 `dev-server.key` 私钥。请在浏览器或操作系统中信任生成的 `dev-ca.crt`。如果使用 Windows 浏览器，可在 WSL2 中执行以下 [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) 命令，将其加入当前用户的受信任根证书库。
+脚本会生成本地 CA 公钥（`dev-ca.crt`，CA 私钥用后即毁）与服务端证书（`dev-server.crt` + `dev-server.key`），默认覆盖 `127.0.0.1`、`::1`、`localhost`、`example-web`、`WEB_HOST`、`*.${TRAEFIK_HOST}`（配置了 `TRAEFIK_HOST` 时）以及 `TLS_EXTRA_SANS`。只有终止 HTTPS 的代理（纯 Nginx 模式下的 Nginx 或 Traefik 模式下内置的 Traefik）需要 `dev-server.key` 私钥。请在浏览器或操作系统中信任生成的 `dev-ca.crt`。如果使用 Windows 浏览器，可在 WSL2 中执行以下 [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) 命令，将其加入当前用户的受信任根证书库。
 
 ```bash
 certutil.exe -user -addstore Root "$(wslpath -w "$PWD/.local-tls/dev-ca.crt")"
@@ -122,7 +122,7 @@ docker compose logs --no-color 2>&1 | grep -F 'Temporary password:' | tail -n 1
 
 PostgreSQL 在宿主机上仅通过 `127.0.0.1:5432` 提供访问。Web Nginx 使用 `WEB_BIND_IP`（默认 `127.0.0.1`）和 `WEB_PORT`（默认 `5173`）发布 HTTPS 端口。纯 Nginx 模式下如需局域网或远程访问，请将 `WEB_HOST` 设为可达 IP、将 `WEB_BIND_IP` 设为 `0.0.0.0`（或该 IP），同步保持 `HYDRA_ISSUER=https://<WEB_HOST>:<WEB_PORT>` 与 `S3_PRESIGN_ENDPOINT=https://<WEB_HOST>:<WEB_PORT>/s3` 一致，将该来源加入 `S3_CORS_ALLOWED_ORIGINS`，再执行 `make dev-tls FORCE=1` 重新签发证书。如要在可信管理网内通过 HTTP 直连两个控制台，请将 `CONSOLE_BIND_IP` 设为宿主机内网 IP 并通过防火墙限制来源。
 
-如需通过 Traefik 运行，请先将 Traefik 接入外部 Docker 网络 `proxy`，启用 Docker 提供程序，并在 `443` 端口配置 `websecure` 入口及覆盖 `*.${TRAEFIK_HOST}`（默认 `*.docker.localhost`）的 TLS 证书；将 `TRAEFIK_TRUST_CERT` 设为签发 Traefik 证书的 CA 公钥路径（供 `rustfs` 与 `example-server` 在容器内验证 `https://platform.${TRAEFIK_HOST}`），然后显式启动：
+如需通过 Traefik 运行，请先停止占用 `80`/`443` 端口的其他 Traefik 实例（及旧的外部 `proxy` 网络），确保已配置 `TRAEFIK_HOST`（默认 `docker.localhost`）并执行过 `make dev-tls`（使 `dev-server.crt` 覆盖 `*.${TRAEFIK_HOST}`），然后显式启动：
 
 ```sh
 make compose-up-traefik
@@ -130,9 +130,10 @@ make compose-up-traefik
 
 在 Traefik 模式（`docker-compose.yml` + `docker-compose-traefik.yml`）下：
 
+- 内置 Traefik（`traefik:v3.8`）随栈一同启动并自动创建 `proxy` 网络，通过 `scripts/traefik-tls.yml` 加载证书，与纯 Nginx 模式共用 `DEV_TLS_DIR` 里的同一套证书（Traefik 使用 `dev-server.crt` / `dev-server.key`，`rustfs` 与 `example-server` 继续信任 `dev-ca.crt`）。
 - Traefik 在 `443` 端口终止 TLS，将 `https://platform.${TRAEFIK_HOST}`（默认 `https://platform.docker.localhost`）经内部 `proxy` 网络以 HTTP 转发给 `example-web` Nginx（`80` 端口），再由 Nginx 按路径继续反代 `/v1/`、`/healthz`、`/metrics`、`/swagger/`、Hydra OIDC 公开协议端点及 `/s3/`，无需额外子域名。敏感路径（`/s3/`、`/oidc/`、`/oauth2/`、`/.well-known/`、`/userinfo`、`/credentials`）已关闭 Traefik 访问日志。
 - `https://rustfs.${TRAEFIK_HOST}` 和 `https://openobserve.${TRAEFIK_HOST}` 分别反代 `rustfs:9001` 与 `openobserve:5080`，并受 `TRAEFIK_LOCAL_CIDRS` IP 白名单保护。
-- 独立 `5173` 端口以及两个控制台的直连 HTTP 端口（`9001`、`5080`）均会关闭，`example-web` 不再需要挂载 `.local-tls` 证书。`HYDRA_ISSUER` 和 `S3_PRESIGN_ENDPOINT` 会自动切换为 `https://platform.${TRAEFIK_HOST}` 和 `https://platform.${TRAEFIK_HOST}/s3`。
+- 独立 `5173` 端口以及两个控制台的直连 HTTP 端口（`9001`、`5080`）均会关闭，`example-web` 不再需要挂载 `.local-tls` 证书。`platform.${TRAEFIK_HOST}` 作为 Docker 网络别名直接绑定在 `traefik` 上，供容器通过内置 DNS 访问。`HYDRA_ISSUER` 和 `S3_PRESIGN_ENDPOINT` 会自动切换为 `https://platform.${TRAEFIK_HOST}` 和 `https://platform.${TRAEFIK_HOST}/s3`。
 - 按 `https://rustfs.${TRAEFIK_HOST}` 注册 [RustFS 的 OIDC 回调地址](docs/domains.md#openid-connect-单点登录)，并将 RustFS 中的发现地址设为 `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`。
 
 集成测试不加载 `docker-compose-traefik.yml`，也不发布控制台端口。
@@ -243,8 +244,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `CONSOLE_BIND_IP` | `127.0.0.1` | 纯 Nginx 模式下通过 HTTP 直连 RustFS 和 OpenObserve 控制台时使用的宿主机 IP。 |
 | `TRAEFIK_HOST` | `docker.localhost` | Traefik 模式的基础域名（`platform`、`rustfs` 与 `openobserve` 子域），不含协议、端口和路径。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可通过 Traefik 访问 RustFS 和 OpenObserve 控制台的来源网段。 |
-| `TRAEFIK_TRUST_CERT` | 无（Traefik 模式必填） | 签发 Traefik TLS 证书的 CA 公钥文件路径，Traefik 模式下挂载至 `/certs/web-trust.crt`，无回退默认值。 |
-| `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
+| `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录（纯 Nginx 与内置 Traefik 共用）。 |
 | `DEV_TLS_TRUST_CERT` | `dev-ca.crt` | 容器验证 HTTPS 时信任的公钥证书文件名，位于 `DEV_TLS_DIR`（`scripts/dev-tls.sh` 生成 `dev-ca.crt`，单张自签名证书可设为 `dev-server.crt`）。 |
 | `TLS_EXTRA_SANS` | 空 | 可选，传给 `scripts/dev-tls.sh` 的额外逗号分隔 IP 或域名列表。 |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | 私有管理接口，Compose 内部使用 `http://hydra:4445`。 |

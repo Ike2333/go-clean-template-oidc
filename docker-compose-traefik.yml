@@ -1,19 +1,55 @@
-# Traefik - Setup - Docker: https://doc.traefik.io/traefik/setup/docker/
-
-# Traefik HTTPS mode:
+# Traefik HTTPS mode (bundles Traefik and shares DEV_TLS_DIR certificates with standalone mode):
 # - Platform (Web, API, Hydra OIDC, S3): https://platform.<TRAEFIK_HOST> -> Traefik -> Nginx (HTTP :80)
 # - RustFS console: https://rustfs.<TRAEFIK_HOST> -> Traefik -> RustFS (:9001)
 # - OpenObserve UI: https://openobserve.<TRAEFIK_HOST> -> Traefik -> OpenObserve (:5080)
 # Direct host HTTP ports (9001, 5080) and standalone Nginx HTTPS port (5173) are closed.
-x-traefik-trust: &traefik-trust
+# Run `make dev-tls` before starting; stop any external Traefik on ports 80/443 first.
+x-traefik-tls-file: &traefik-tls-file
   type: bind
-  source: ${TRAEFIK_TRUST_CERT:?TRAEFIK_TRUST_CERT must be set to the public CA certificate that signed Traefik's TLS certificate}
-  target: /certs/web-trust.crt
   read_only: true
   bind:
     create_host_path: false
 
 services:
+  traefik:
+    container_name: traefik
+    image: traefik:v3.8
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./scripts/traefik-tls.yml:/dynamic/tls.yml:ro
+      - <<: *traefik-tls-file
+        source: ${DEV_TLS_DIR:-./.local-tls}/dev-server.crt
+        target: /certs/dev-server.crt
+      - <<: *traefik-tls-file
+        source: ${DEV_TLS_DIR:-./.local-tls}/dev-server.key
+        target: /certs/dev-server.key
+    command:
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.tls=true"
+      - "--providers.file.filename=/dynamic/tls.yml"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=proxy"
+      - "--log.level=WARN"
+      - "--accesslog=true"
+    networks:
+      proxy:
+        aliases:
+          - "platform.${TRAEFIK_HOST:-docker.localhost}"
+      app_network:
+        aliases:
+          - "platform.${TRAEFIK_HOST:-docker.localhost}"
+
   hydra:
     environment:
       URLS_SELF_ISSUER: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
@@ -27,10 +63,6 @@ services:
       HYDRA_ISSUER: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
       S3_PRESIGN_ENDPOINT: "https://platform.${TRAEFIK_HOST:-docker.localhost}/s3"
       S3_CORS_ALLOWED_ORIGINS: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
-    extra_hosts:
-      - "platform.${TRAEFIK_HOST:-docker.localhost}:host-gateway"
-    volumes: !override
-      - *traefik-trust
 
   example-web:
     environment:
@@ -74,11 +106,6 @@ services:
     ports: !reset []
     environment:
       RUSTFS_OUTBOUND_ALLOW_ORIGINS: "https://platform.${TRAEFIK_HOST:-docker.localhost}"
-    extra_hosts:
-      - "platform.${TRAEFIK_HOST:-docker.localhost}:host-gateway"
-    volumes: !override
-      - rustfs_data:/data
-      - *traefik-trust
     networks: [proxy]
     labels:
       traefik.enable: "true"
@@ -117,5 +144,4 @@ services:
 
 networks:
   proxy:
-    external: true
     name: proxy

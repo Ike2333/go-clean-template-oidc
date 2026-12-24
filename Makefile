@@ -19,11 +19,11 @@ help: ## Display this help screen
 
 DEV_TLS_DIR ?= ./.local-tls
 
-dev-tls: ## Generate local HTTPS certificates for WEB_HOST (FORCE=1 to overwrite)
+dev-tls: ## Generate local HTTPS certificates for WEB_HOST and *.TRAEFIK_HOST (FORCE=1 to overwrite)
 ifeq ($(OS),Windows_NT)
-	wsl.exe -- sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
+	wsl.exe -- env TRAEFIK_HOST="$(TRAEFIK_HOST)" sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
 else
-	sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
+	TRAEFIK_HOST="$(TRAEFIK_HOST)" sh scripts/dev-tls.sh $(if $(filter 1,$(FORCE)),--force) --dir "$(DEV_TLS_DIR)" $(WEB_HOST) $(TLS_EXTRA_SANS)
 endif
 
 compose-up: ## Start PostgreSQL, Redis and RustFS and follow their logs

@@ -32,7 +32,7 @@ BMS 后端的 Web 控制台，基于 **React 19 + Material UI 9 + React Router 7
 ## 运行方式
 
 - **纯 Nginx 模式**：先按[快速开始](../README_CN.md#快速开始)执行 `make dev-tls` 准备覆盖目标 IP 的证书，在项目根目录执行 `make compose-up-all` 启动全栈。打开 `https://<WEB_HOST>:<WEB_PORT>`（默认 [https://127.0.0.1:5173](https://127.0.0.1:5173)），使用 `admin` 和 `example-server` 最近一次启动日志中的临时密码登录并修改密码。控制台通过同源 `/v1` 调用 Go 服务，通过 `/s3` 上传和展示图片，通过同源公开协议路径代理至 Hydra；[RustFS 控制台](http://127.0.0.1:9001/rustfs/console/) 与 [OpenObserve](http://127.0.0.1:5080/) 通过直连 HTTP 端口访问。
-- **Traefik 模式**：在接入外部 `proxy` 网络且配置好 `*.docker.localhost` TLS 证书后，执行 `make compose-up-traefik`。Traefik 在 `443` 端口终止 HTTPS，按 `Traefik -> Nginx (HTTP :80) -> Go / Hydra / RustFS S3` 链路暴露 [https://platform.docker.localhost](https://platform.docker.localhost)，并将 [RustFS 控制台](https://rustfs.docker.localhost/) 和 [OpenObserve](https://openobserve.docker.localhost/) 分别通过独立子域名暴露（直连 `5173`、`9001`、`5080` 端口在 Traefik 模式下关闭）。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
+- **Traefik 模式**：停止占用 `80`/`443` 端口的其他 Traefik 实例，并确保已执行 `make dev-tls`（证书同时覆盖 `*.docker.localhost`）后，运行 `make compose-up-traefik`。内置 Traefik 与纯 Nginx 模式共用 `.local-tls/` 证书，在 `443` 端口终止 HTTPS，按 `Traefik -> Nginx (HTTP :80) -> Go / Hydra / RustFS S3` 链路暴露 [https://platform.docker.localhost](https://platform.docker.localhost)，并将 [RustFS 控制台](https://rustfs.docker.localhost/) 和 [OpenObserve](https://openobserve.docker.localhost/) 分别通过独立子域名暴露（直连 `5173`、`9001`、`5080` 端口在 Traefik 模式下关闭）。参见[单点登录配置](../docs/domains.md#openid-connect-单点登录)。
 
 Nginx（以及独立调试时的 Vite 代理）按如下路径规则转发：
 

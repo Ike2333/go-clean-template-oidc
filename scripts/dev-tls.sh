@@ -16,6 +16,7 @@ Options:
 Environment:
   DEV_TLS_DIR       Default output directory (./.local-tls)
   WEB_HOST          Primary IP or hostname added to SAN and used as CN
+  TRAEFIK_HOST      Base domain for Traefik mode (adds *.TRAEFIK_HOST to SAN)
   TLS_EXTRA_SANS    Additional comma- or space-separated IPs or DNS names
 EOF
 }
@@ -130,6 +131,10 @@ cn=""
 if [ -n "${WEB_HOST:-}" ]; then
     cn=$WEB_HOST
     add_san "$WEB_HOST"
+fi
+
+if [ -n "${TRAEFIK_HOST:-}" ]; then
+    add_san "DNS:*.${TRAEFIK_HOST}"
 fi
 
 if [ -n "${TLS_EXTRA_SANS:-}" ]; then

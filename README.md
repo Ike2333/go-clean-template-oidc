@@ -91,7 +91,7 @@ make dev-tls
 make dev-tls FORCE=1
 ```
 
-The script generates a short-lived local CA (`dev-ca.crt`, discarding the CA private key) and a server certificate (`dev-server.crt` + `dev-server.key`) with SANs for `127.0.0.1`, `::1`, `localhost`, `example-web`, `WEB_HOST`, and any `TLS_EXTRA_SANS`. Only the Web proxy needs `dev-server.key`. Trust `dev-ca.crt` in your browser or OS. For a Windows browser, you can use [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) from WSL2 to add it to the current user's trusted roots.
+The script generates a short-lived local CA (`dev-ca.crt`, discarding the CA private key) and a server certificate (`dev-server.crt` + `dev-server.key`) with SANs for `127.0.0.1`, `::1`, `localhost`, `example-web`, `WEB_HOST`, `*.${TRAEFIK_HOST}` (when `TRAEFIK_HOST` is set), and any `TLS_EXTRA_SANS`. Only the HTTPS proxy (Nginx in standalone mode, or bundled Traefik in Traefik mode) needs `dev-server.key`. Trust `dev-ca.crt` in your browser or OS. For a Windows browser, you can use [certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil#-addstore) from WSL2 to add it to the current user's trusted roots.
 
 ```bash
 certutil.exe -user -addstore Root "$(wslpath -w "$PWD/.local-tls/dev-ca.crt")"
@@ -122,7 +122,7 @@ For [RustFS single sign-on](docs/domains.md#openid-connect) at `http://127.0.0.1
 
 PostgreSQL listens on host loopback at `127.0.0.1:5432`. Web Nginx uses `WEB_BIND_IP` (default `127.0.0.1`) and `WEB_PORT` (default `5173`) to publish HTTPS. For LAN or remote access in standalone Nginx mode, set `WEB_HOST` to the reachable IP, set `WEB_BIND_IP` to `0.0.0.0` (or that IP), keep `HYDRA_ISSUER=https://<WEB_HOST>:<WEB_PORT>` and `S3_PRESIGN_ENDPOINT=https://<WEB_HOST>:<WEB_PORT>/s3` aligned, include the origin in `S3_CORS_ALLOWED_ORIGINS`, and regenerate the TLS certificate with `make dev-tls FORCE=1`. For management network HTTP access to the two consoles, set `CONSOLE_BIND_IP` to a trusted private IP and restrict both ports in the firewall.
 
-To run behind Traefik instead, connect Traefik to the external Docker network `proxy`, enable its Docker provider, configure `websecure` on port `443` with a TLS certificate covering `*.${TRAEFIK_HOST}` (default `*.docker.localhost`), set `TRAEFIK_TRUST_CERT` to the public CA certificate that signed Traefik's certificate (so `rustfs` and `example-server` trust `https://platform.${TRAEFIK_HOST}` inside Docker), and start the stack explicitly:
+To run behind Traefik instead, stop any existing Traefik instance occupying ports `80`/`443` (or external `proxy` network), make sure `make dev-tls` has been run with `TRAEFIK_HOST` set (default `docker.localhost`, so `dev-server.crt` covers `*.${TRAEFIK_HOST}`), and start the stack explicitly:
 
 ```sh
 make compose-up-traefik
@@ -130,9 +130,10 @@ make compose-up-traefik
 
 In Traefik mode (`docker-compose.yml` + `docker-compose-traefik.yml`):
 
+- Traefik (`traefik:v3.8`) is bundled directly in the stack, creates the `proxy` network, loads `scripts/traefik-tls.yml`, and shares the exact same `DEV_TLS_DIR` certificate set (`dev-server.crt` / `dev-server.key` on Traefik, `dev-ca.crt` on `rustfs` and `example-server`) with standalone mode.
 - Traefik terminates TLS on port `443` and forwards `https://platform.${TRAEFIK_HOST}` (default `https://platform.docker.localhost`) over internal HTTP (`proxy` network) to `example-web` Nginx (port `80`), which continues to reverse-proxy `/v1/`, `/healthz`, `/metrics`, `/swagger/`, Hydra OIDC endpoints and `/s3/` without extra subdomains. Sensitive paths (`/s3/`, `/oidc/`, `/oauth2/`, `/.well-known/`, `/userinfo`, `/credentials`) disable Traefik access logs.
 - `https://rustfs.${TRAEFIK_HOST}` and `https://openobserve.${TRAEFIK_HOST}` route to `rustfs:9001` and `openobserve:5080`, restricted by `TRAEFIK_LOCAL_CIDRS`.
-- Standalone port `5173` and direct HTTP console ports (`9001`, `5080`) are closed, and `example-web` does not require `.local-tls` certificate mounts. `HYDRA_ISSUER` and `S3_PRESIGN_ENDPOINT` automatically switch to `https://platform.${TRAEFIK_HOST}` and `https://platform.${TRAEFIK_HOST}/s3`.
+- Standalone port `5173` and direct HTTP console ports (`9001`, `5080`) are closed, and `example-web` does not require `.local-tls` certificate mounts. `platform.${TRAEFIK_HOST}` is registered as a Docker network alias on `traefik` so containers resolve it directly over internal DNS. `HYDRA_ISSUER` and `S3_PRESIGN_ENDPOINT` automatically switch to `https://platform.${TRAEFIK_HOST}` and `https://platform.${TRAEFIK_HOST}/s3`.
 - Register the [RustFS OIDC callbacks](docs/domains.md#openid-connect) for `https://rustfs.${TRAEFIK_HOST}` and set RustFS's discovery URL to `https://platform.${TRAEFIK_HOST}/.well-known/openid-configuration`.
 
 Integration tests use neither `docker-compose-traefik.yml` nor the console ports.
@@ -246,8 +247,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles in standalone Nginx mode. |
 | `TRAEFIK_HOST` | `docker.localhost` | Base domain for Traefik mode (`platform`, `rustfs` and `openobserve` subdomains), without a scheme, port or path. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the RustFS and OpenObserve consoles through Traefik. |
-| `TRAEFIK_TRUST_CERT` | none (required in Traefik mode) | Path to the public CA certificate that signed Traefik's TLS certificate, mounted at `/certs/web-trust.crt` in Traefik mode. No fallback. |
-| `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
+| `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key` (shared by standalone Nginx and bundled Traefik). |
 | `DEV_TLS_TRUST_CERT` | `dev-ca.crt` | Public certificate in `DEV_TLS_DIR` that containers trust for HTTPS (`dev-ca.crt` from `scripts/dev-tls.sh`, or `dev-server.crt` for a single self-signed cert). |
 | `TLS_EXTRA_SANS` | empty | Optional extra comma-separated IPs or DNS names passed to `scripts/dev-tls.sh`. |
 | `HYDRA_ADMIN_URL` | `http://127.0.0.1:4445` | Private API. Compose uses `http://hydra:4445` internally. |
