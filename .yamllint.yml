@@ -1,0 +1,10 @@
+extends: default
+
+ignore: |
+  docs/swagger.yaml
+  web/node_modules/
+
+rules:
+  document-start: disable
+  line-length: disable
+  truthy: disable

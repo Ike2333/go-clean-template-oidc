@@ -271,7 +271,7 @@ Signup and administrator-created users populate the current generation. Only def
 
 `JWT_TOKEN_EXPIRY` defaults to 15m. REST rotates a Secure HttpOnly refresh cookie with a 7-day sliding window and a 30-day maximum. Use HTTPS or localhost.
 
-Google Translate uses `TRANSLATION_PROXY` (default `http://127.0.0.1:7897`). In Docker, set it to a proxy reachable from the app container.
+Google Translate connects directly by default (`TRANSLATION_PROXY` is empty). Set `TRANSLATION_PROXY` if your network requires an HTTP or SOCKS proxy (in Docker, point it to a proxy reachable from the app container).
 
 The twelve-factor app stores config in environment variables (often shortened to `env vars` or `env`). Env vars are easy
 to change between deploys without changing any code; unlike config files, there is little chance of them being checked

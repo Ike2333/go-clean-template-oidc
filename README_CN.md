@@ -268,7 +268,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 
 `JWT_TOKEN_EXPIRY` 默认为 15m。REST 轮换 Secure HttpOnly 刷新 Cookie，滑动有效期 7 天，最长 30 天。请使用 HTTPS 或 localhost。
 
-Google 翻译使用 `TRANSLATION_PROXY`，默认值为 `http://127.0.0.1:7897`。在 Docker 中请指定应用容器可访问的代理地址。
+Google 翻译默认直连（`TRANSLATION_PROXY` 为空）。如网络环境需要代理，可设置 `TRANSLATION_PROXY` 为 HTTP 或 SOCKS 代理地址（在 Docker 中请指定应用容器可访问的代理地址）。
 
 12-Factor推荐将应用的配置存储于 环境变量 中（ `env vars`, `env` ）。环境变量可以非常方便地在不同的部署间做修改，却不动一行代码；
 与配置文件不同，不小心把它们签入代码库的概率微乎其微；与一些传统的解决配置问题的机制（比如 Java 的属性配置文件）相比，

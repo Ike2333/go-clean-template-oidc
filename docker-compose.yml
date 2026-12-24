@@ -30,7 +30,7 @@ x-backend-app-environment: &x-backend-app-environment
   # HTTP settings
   GIN_MODE: "debug"
   HTTP_PORT: "8080"
-  TRANSLATION_PROXY: "${TRANSLATION_PROXY:-http://127.0.0.1:7897}"
+  TRANSLATION_PROXY: "${TRANSLATION_PROXY:-}"
   # Logger
   LOG_LEVEL: "${LOG_LEVEL:-debug}"
   REDIS_ADDR: "redis:6379"

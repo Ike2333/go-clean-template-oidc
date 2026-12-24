@@ -19,7 +19,7 @@ type (
 		Bloom            Bloom
 		Redis            redis
 		App              app
-		TranslationProxy string `env:"TRANSLATION_PROXY" envDefault:"http://127.0.0.1:7897"`
+		TranslationProxy string `env:"TRANSLATION_PROXY"`
 		HTTP             http
 		Log              log
 		PG               pg

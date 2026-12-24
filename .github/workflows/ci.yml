@@ -22,30 +22,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: reviewdog/action-yamllint@v1
-        with:
-          fail_level: error
-          reporter: github-pr-review
-          yamllint_flags: '-d "{extends: default, rules: {truthy: disable}}" .'
+      - name: Install yamllint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends yamllint
+      - name: Run yamllint
+        run: yamllint -f github --strict .
 
   hadolint:
     name: runner / hadolint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: reviewdog/action-hadolint@v1
+      - name: Run hadolint
+        uses: hadolint/hadolint-action@v3.5.0
         with:
-          fail_level: error
-          reporter: github-pr-review
+          recursive: true
+          failure-threshold: warning
 
   dotenv-linter:
     name: runner / dotenv-linter
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dotenv-linter/action-dotenv-linter@v3
-        with:
-          reporter: github-pr-review
+      - name: Run dotenv-linter
+        run: >-
+          docker run --rm
+          -v "${{ github.workspace }}:/app:ro"
+          -w /app
+          dotenvlinter/dotenv-linter:4.0.0
+          check --skip-updates --plain --recursive --ignore-checks UnorderedKey .
 
   check-dependencies:
     name: runner / check-dependencies

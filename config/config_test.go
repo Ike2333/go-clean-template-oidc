@@ -4,8 +4,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/caarlos0/env/v11"
 	"github.com/stretchr/testify/require"
 )
+
+func TestTranslationProxyDefault(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := env.ParseAsWithOptions[Config](env.Options{Environment: map[string]string{}})
+	require.NoError(t, err)
+	require.Empty(t, cfg.TranslationProxy)
+}
 
 func TestOIDCIssuer(t *testing.T) {
 	t.Parallel()
