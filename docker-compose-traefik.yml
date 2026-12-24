@@ -7,7 +7,7 @@
 # Direct host HTTP ports (9001, 5080) and standalone Nginx HTTPS port (5173) are closed.
 x-traefik-trust: &traefik-trust
   type: bind
-  source: ${TRAEFIK_TRUST_CERT:-${DEV_TLS_DIR:-./.local-tls}/${DEV_TLS_TRUST_CERT:-dev-ca.crt}}
+  source: ${TRAEFIK_TRUST_CERT:?TRAEFIK_TRUST_CERT must be set to the public CA certificate that signed Traefik's TLS certificate}
   target: /certs/web-trust.crt
   read_only: true
   bind:

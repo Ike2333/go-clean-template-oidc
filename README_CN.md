@@ -243,7 +243,7 @@ Redis 键直接使用 `APP_NAME` 的值作为前缀，默认为 `go-clean-templa
 | `CONSOLE_BIND_IP` | `127.0.0.1` | 纯 Nginx 模式下通过 HTTP 直连 RustFS 和 OpenObserve 控制台时使用的宿主机 IP。 |
 | `TRAEFIK_HOST` | `docker.localhost` | Traefik 模式的基础域名（`platform`、`rustfs` 与 `openobserve` 子域），不含协议、端口和路径。 |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | 可通过 Traefik 访问 RustFS 和 OpenObserve 控制台的来源网段。 |
-| `TRAEFIK_TRUST_CERT` | `${DEV_TLS_DIR}/${DEV_TLS_TRUST_CERT}` | 可选，签发 Traefik TLS 证书的 CA 公钥文件路径，Traefik 模式下挂载至 `/certs/web-trust.crt`。 |
+| `TRAEFIK_TRUST_CERT` | 无（Traefik 模式必填） | 签发 Traefik TLS 证书的 CA 公钥文件路径，Traefik 模式下挂载至 `/certs/web-trust.crt`，无回退默认值。 |
 | `DEV_TLS_DIR` | `./.local-tls` | 包含 `dev-ca.crt`、`dev-server.crt` 和 `dev-server.key` 的目录。 |
 | `DEV_TLS_TRUST_CERT` | `dev-ca.crt` | 容器验证 HTTPS 时信任的公钥证书文件名，位于 `DEV_TLS_DIR`（`scripts/dev-tls.sh` 生成 `dev-ca.crt`，单张自签名证书可设为 `dev-server.crt`）。 |
 | `TLS_EXTRA_SANS` | 空 | 可选，传给 `scripts/dev-tls.sh` 的额外逗号分隔 IP 或域名列表。 |

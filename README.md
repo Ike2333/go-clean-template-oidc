@@ -246,7 +246,7 @@ Signup and administrator-created users populate the current generation. Only def
 | `CONSOLE_BIND_IP` | `127.0.0.1` | Host IP for direct HTTP access to the RustFS and OpenObserve consoles in standalone Nginx mode. |
 | `TRAEFIK_HOST` | `docker.localhost` | Base domain for Traefik mode (`platform`, `rustfs` and `openobserve` subdomains), without a scheme, port or path. |
 | `TRAEFIK_LOCAL_CIDRS` | `127.0.0.1/32,::1/128` | Client networks allowed to access the RustFS and OpenObserve consoles through Traefik. |
-| `TRAEFIK_TRUST_CERT` | `${DEV_TLS_DIR}/${DEV_TLS_TRUST_CERT}` | Optional path to the public CA certificate that signed Traefik's TLS certificate, mounted at `/certs/web-trust.crt` in Traefik mode. |
+| `TRAEFIK_TRUST_CERT` | none (required in Traefik mode) | Path to the public CA certificate that signed Traefik's TLS certificate, mounted at `/certs/web-trust.crt` in Traefik mode. No fallback. |
 | `DEV_TLS_DIR` | `./.local-tls` | Directory containing `dev-ca.crt`, `dev-server.crt` and `dev-server.key`. |
 | `DEV_TLS_TRUST_CERT` | `dev-ca.crt` | Public certificate in `DEV_TLS_DIR` that containers trust for HTTPS (`dev-ca.crt` from `scripts/dev-tls.sh`, or `dev-server.crt` for a single self-signed cert). |
 | `TLS_EXTRA_SANS` | empty | Optional extra comma-separated IPs or DNS names passed to `scripts/dev-tls.sh`. |
