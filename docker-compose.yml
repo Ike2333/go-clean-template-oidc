@@ -143,7 +143,7 @@ services:
 
   redis:
     container_name: redis
-    image: redis:8.8.4-trixie
+    image: redis:8.12.1-trixie
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-}"]
     ports:
       - "127.0.0.1:6379:6379"
