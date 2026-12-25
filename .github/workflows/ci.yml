@@ -86,4 +86,6 @@ jobs:
       - name: Provide a one-day certificate for the S3 upload test
         run: sh scripts/dev-tls.sh --force --dir .local-tls --days 1 example-web
       - name: Integration tests
+        env:
+          SKIP_EXTERNAL_TRANSLATION: "true"
         run: "make compose-up-integration-test"

@@ -41,6 +41,7 @@ restart-rustfs: ## Restart RustFS after changing its console settings
 compose-up-integration-test: ## Run the integration suite and its dependencies
 	$(INTEGRATION_TEST_STACK) up --build -d example-server && \
 	$(INTEGRATION_TEST_STACK) run --rm --no-deps --build integration-test; exit_code=$$?; \
+	if [ $$exit_code -ne 0 ]; then $(INTEGRATION_TEST_STACK) logs --no-color --tail 100 example-server; fi; \
 	$(INTEGRATION_TEST_STACK) down --remove-orphans; exit $$exit_code
 
 compose-down: ## Down docker compose

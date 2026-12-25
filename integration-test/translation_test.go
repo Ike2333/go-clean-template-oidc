@@ -4,12 +4,22 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"os"
+	"strconv"
 	"testing"
 
 	protov1 "github.com/evrone/go-clean-template/docs/proto/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
+
+func requireExternalTranslation(t *testing.T) {
+	t.Helper()
+
+	if skip, err := strconv.ParseBool(os.Getenv("SKIP_EXTERNAL_TRANSLATION")); err == nil && skip {
+		t.Skip("skipping live Google Translate test (SKIP_EXTERNAL_TRANSLATION=true)")
+	}
+}
 
 // HTTP POST: /v1/translation/do-translate.
 func TestHTTPDoTranslateV1(t *testing.T) {
@@ -20,6 +30,7 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 		description string
 		body        string
 		expected    int
+		external    bool
 	}{
 		{
 			description: "DoTranslate Success auto",
@@ -29,6 +40,7 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 				"source": "auto"
 			}`,
 			expected: http.StatusOK,
+			external: true,
 		},
 		{
 			description: "DoTranslate Success ru",
@@ -38,6 +50,7 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 				"source": "ru"
 			}`,
 			expected: http.StatusOK,
+			external: true,
 		},
 		{
 			description: "DoTranslate Fail",
@@ -51,6 +64,10 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.description, func(t *testing.T) {
+			if tt.external {
+				requireExternalTranslation(t)
+			}
+
 			url := basePathV1 + "/translation/do-translate"
 			ctx, cancel := context.WithTimeout(t.Context(), requestTimeout)
 
@@ -72,6 +89,8 @@ func TestHTTPDoTranslateV1(t *testing.T) {
 
 // HTTP GET: /v1/translation/history.
 func TestHTTPHistoryV1(t *testing.T) {
+	requireExternalTranslation(t)
+
 	token := registerAndLogin(t)
 	grantWorkspace(t)
 
