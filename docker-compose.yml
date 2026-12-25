@@ -153,7 +153,7 @@ services:
 
   db:
     container_name: db
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     environment:
       <<: *x-db-environment
       HYDRA_DB_PASSWORD: "${HYDRA_DB_PASSWORD:-hydra-dev-only}"
